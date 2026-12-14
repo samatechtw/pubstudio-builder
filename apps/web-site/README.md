@@ -15,15 +15,12 @@ pnpm i
 
 ## Run
 
+The Vite dev server is disabled (see the [root README](../../README.md#development)).
+Build, then serve the build with the preview server:
+
 ```bash
-# Dev server with hot-reloading
-npx nx serve web-site
-
-# Build for production/preview
 npx nx build web-site
-
-# Preview server, requires rebuild to see changes
-npx nx preview web-site
+npx nx preview web-site   # serves dist/apps/web-site on 127.0.0.1:8101; rebuild to see changes
 ```
 
 ### Environment

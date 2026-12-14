@@ -4,7 +4,8 @@
     "strict": true,
     "outDir": "../../../dist/out-tsc",
     "declaration": true,
-    "target": "ESNext"
+    "target": "ESNext",
+    "moduleResolution": "bundler"
   },
   "include": ["**/*.ts", "**/*.vue"],
   "exclude": ["**/*.spec.ts"]

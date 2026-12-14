@@ -7,8 +7,9 @@ import { viteSingleFile } from 'vite-plugin-singlefile'
 // eslint-disable-next-line @nx/enforce-module-boundaries
 import {
   appConfigBuild,
-  appConfigServer,
+  appConfigPreview,
   assetsInclude,
+  refuseDevServer,
 } from '../../libs/frontend/util-vite-config/src'
 
 const resolve = (p: string): string => path.resolve(__dirname, p)
@@ -47,13 +48,14 @@ export default defineConfig({
     ...appConfigBuild,
     cssMinify: 'lightningcss',
   },
-  server: appConfigServer,
+  preview: appConfigPreview,
   publicDir: resolve('./src/public'),
   optimizeDeps: {
     include: ['@sampullman/fetch-api'],
   },
   plugins: [
     Vue(),
+    refuseDevServer(),
     viteSingleFile(),
     visualizer({
       template: 'treemap', // or sunburst

@@ -2,7 +2,7 @@ import Vue from '@vitejs/plugin-vue'
 import path from 'path'
 import { defineConfig } from 'vite'
 // eslint-disable-next-line @nx/enforce-module-boundaries
-import { assetsInclude } from '../../libs/frontend/util-vite-config/src'
+import { assetsInclude, refuseDevServer } from '../../libs/frontend/util-vite-config/src'
 
 // Builds the shared SSG hydration runtime (site.js) served to all statically
 // generated sites at /_ps/site.js. See src/main-hydrate.ts and apps/ssg.
@@ -47,16 +47,15 @@ export default defineConfig({
       input: resolve('src/main-hydrate.ts'),
       output: {
         format: 'iife',
+        // IIFE output is a single self-contained file
         entryFileNames: 'site.js',
-        // Single self-contained file; no code-splitting or asset emission
-        inlineDynamicImports: true,
       },
     },
   },
   optimizeDeps: {
     include: ['@sampullman/fetch-api'],
   },
-  plugins: [Vue()],
+  plugins: [Vue(), refuseDevServer()],
   define: {
     __VUE_OPTIONS_API__: false,
     __VUE_PROD_DEVTOOLS__: false,

@@ -67,3 +67,16 @@ docker run -p 8080:80 -e VITE_API_HOST='host.docker.internal:3100' ghcr.io/samat
 Frontend, integration test, and E2E test apps are organized as an [Nx](https://github.com/nrwl/nx) monorepo. A custom plugin called [nx-vue3-vite](https://github.com/samatechtw/nx-vue3-vite/issues) is used for Vue3/Vite app support.
 
 The Site API and backend libraries are a Cargo workspace in the `backend/` folder.
+
+### No Vite dev server
+
+The Vite dev server (`vite`, `vite dev`, `nx serve`) is never used, even locally: it serves
+workspace source files over HTTP and has a history of file-read vulnerabilities. Build the
+app and serve the output with `vite preview` (`npx nx preview web-site`) instead.
+
+- App Vite configs include `refuseDevServer()`, so `vite` exits with an error instead of
+  starting, and there are no `serve` targets.
+- The preview server binds `127.0.0.1` and only accepts `localhost` Host headers. Expose it
+  through a reverse proxy and list the proxy hostname in `PUBSTUDIO_ALLOWED_HOSTS`
+  (comma-separated); never bind `0.0.0.0` or set `allowedHosts: true`.
+- `VITE_*` variables are baked in at build time, so changing one needs a rebuild.
