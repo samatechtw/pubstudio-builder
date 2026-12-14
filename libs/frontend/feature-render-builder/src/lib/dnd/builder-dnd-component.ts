@@ -109,9 +109,8 @@ export const BuilderDndComponent = defineComponent({
         tabindex: '-1',
       } as Record<string, unknown>
 
-      // Img can't contain divs, so add a wrapper for the hover UI
       if (tag === Tag.Vue) {
-        return h('div', props, 'View in preview')
+        return h('div', props, component.value.name)
       } else if (tag === Tag.Svg) {
         return h(Tag.Div, props, propsContent.content)
       } else if (tag === Tag.Button) {

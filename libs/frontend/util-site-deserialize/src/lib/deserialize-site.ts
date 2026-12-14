@@ -190,6 +190,7 @@ export const deserializedHelper = (serialized: ISerializedSite): ISite => {
     breakpoints: context.breakpoints,
     // Added 231105
     i18n: context.i18n ?? {},
+    vueComponents: context.vueComponents,
     activeI18n: context.activeI18n,
     // Added 240417
     globalStyles: context.globalStyles ?? {},

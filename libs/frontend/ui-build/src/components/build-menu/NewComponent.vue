@@ -4,7 +4,7 @@
     ref="elementRef"
     class="new-component"
     :class="{ dragging: dndState?.dragging }"
-    :draggable="true"
+    :draggable="!skipAdd"
     @dragenter="dragenter"
     @dragover="dragover"
     @dragleave="dragleave"

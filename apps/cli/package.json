@@ -1,0 +1,30 @@
+{
+  "name": "@pubstudio/cli",
+  "version": "0.1.0",
+  "description": "Link a project and register Vue components with PubStudio",
+  "type": "module",
+  "license": "SEE LICENSE IN LICENSE",
+  "bin": {
+    "pubstudio": "./pubstudio.js"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "files": [
+    "*.js",
+    "npm-shrinkwrap.json"
+  ],
+  "dependencies": {
+    "@vitejs/plugin-vue": "6.0.7",
+    "vite": "7.3.8",
+    "vue": "3.5.46"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/samatechtw/pubstudio-builder.git",
+    "directory": "apps/cli"
+  },
+  "scripts": {
+    "prepack": "node -e \"const fs = require('node:fs'); if (fs.existsSync('../../LICENSE')) fs.copyFileSync('../../LICENSE', 'LICENSE')\""
+  }
+}

@@ -16,6 +16,7 @@ export const selectAddParent = (
     tag === Tag.Img ||
     tag === Tag.Input ||
     tag === Tag.Textarea ||
+    tag === Tag.Vue ||
     tag === Tag.Span ||
     customSourceId
   ) {

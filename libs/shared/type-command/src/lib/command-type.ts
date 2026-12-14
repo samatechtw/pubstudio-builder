@@ -42,6 +42,7 @@ export enum CommandType {
   ReplacePageRoot = 'rpPR',
   SetDefaultsHead = 'setDH',
   SetPageHead = 'setPH',
+  SetVueVersion = 'setVueVersion',
   SetBreakpoint = 'setBP',
   SetTranslations = 'setT',
   ReplaceTranslations = 'rT',

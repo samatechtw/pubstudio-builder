@@ -69,6 +69,7 @@ pub async fn restore_backup(
     let _ = backup_site(&context, site).await;
 
     restore_backup_helper(&context, &site_id, &backup.url).await?;
+    context.cache.remove_site(&site_id).await;
     publish_snapshot_reset(&context, &site_id).await;
 
     Ok(())

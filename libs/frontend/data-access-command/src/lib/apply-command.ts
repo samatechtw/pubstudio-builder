@@ -1,3 +1,4 @@
+import { applyVueVersion } from './set-vue-version'
 import { CommandType, ICommand } from '@pubstudio/shared/type-command'
 import { ISite } from '@pubstudio/shared/type-site'
 import { applySetBehavior } from './behavior/set-behavior'
@@ -100,6 +101,7 @@ export const applyCommand = (
     [CommandType.SetPageHead]: applySetPageHead,
     [CommandType.MoveComponent]: applyMoveComponent,
     [CommandType.SetDefaultsHead]: applySetDefaultsHead,
+    [CommandType.SetVueVersion]: applyVueVersion,
     [CommandType.SetBreakpoint]: applySetBreakpoint,
     [CommandType.SetGlobalStyle]: applySetGlobalStyle,
     [CommandType.UpdateUi]: applyUpdateUi,

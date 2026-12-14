@@ -1,6 +1,7 @@
 import { makeAddBuiltinStyleMixin } from '@pubstudio/frontend/data-access-command'
 import { builtinBehaviors, builtinStyles } from '@pubstudio/frontend/util-builtin'
 import { nextBehaviorId, nextStyleId } from '@pubstudio/frontend/util-ids'
+import { vueComponentKey } from '@pubstudio/frontend/util-component'
 import { iterateComponent } from '@pubstudio/frontend/util-render'
 import { resolveBehavior } from '@pubstudio/frontend/util-resolve'
 import {
@@ -74,7 +75,15 @@ export const deduplicateExternalComponent = (
     }
   }
 
+  const vueComponents: NonNullable<ICopiedComponent['vueComponents']> = {}
   iterateComponent(component, (cmp) => {
+    const key = vueComponentKey(cmp)
+    const pin = key && copiedComponent.vueComponents?.[key]
+    if (pin && cmp.inputs) {
+      // External versions have no catalog entry in the destination site.
+      cmp.inputs.managedKey.is = pin.js
+      vueComponents[pin.js] = { ...pin, key: pin.js }
+    }
     cmp.style.mixins = cmp.style.mixins?.map((mId) => styleIdMap[mId] ?? mId)
     // Add used breakpoints to list
     for (const bp of Object.keys(cmp.style.custom)) {
@@ -93,6 +102,7 @@ export const deduplicateExternalComponent = (
   })
   return {
     siteId: copiedComponent.siteId,
+    vueComponents: Object.keys(vueComponents).length ? vueComponents : undefined,
     component,
     breakpoints: newBreakpoints,
     translations,

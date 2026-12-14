@@ -107,7 +107,7 @@ export const addComponentToParent = (
 
   const data = addData(parent)
   if (data) {
-    if (parentIndex) {
+    if (parentIndex !== undefined && parentIndex >= 0) {
       data.parentIndex = parentIndex
     }
   }

@@ -50,6 +50,7 @@ const updateKey = ref(0)
 export const ASSET_PLACEHOLDERS: Record<string, string> = {
   [AssetContentType.Pdf]: PdfPreview,
   [AssetContentType.Wasm]: WasmPreview,
+  [AssetContentType.Css]: JsPreview,
   [AssetContentType.Js]: JsPreview,
   [AssetContentType.Ttf]: FontPreview,
   [AssetContentType.Otf]: FontPreview,

@@ -358,4 +358,3 @@ Included in `identify()`'s orientation payload, but important enough to repeat:
   worth having, and `addComponent` rejects their ids rather than producing an empty tag.
   Recursive `children` lets an agent build equivalent structures in one op, but the builtin
   definitions themselves are still only reachable through `use-build.ts`.
-- Extend browser coverage to saving API-backed sites.

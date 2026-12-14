@@ -10,6 +10,7 @@ export enum AssetContentType {
   Ttf = 'font/ttf',
   Woff2 = 'font/woff2',
   Wasm = 'application/wasm',
+  Css = 'text/css',
   Js = 'text/javascript',
 }
 
@@ -23,6 +24,7 @@ export const MEDIA_CONTENT_TYPES = [
   AssetContentType.Gif,
   AssetContentType.Mp4,
   AssetContentType.Wasm,
+  AssetContentType.Css,
   AssetContentType.Js,
 ]
 
@@ -35,6 +37,7 @@ export const CONTENT_TYPE_EXTS = {
   [AssetContentType.Mp4]: 'mp4',
   [AssetContentType.Pdf]: 'pdf',
   [AssetContentType.Wasm]: 'wasm',
+  [AssetContentType.Css]: 'css',
   [AssetContentType.Js]: 'js',
   [AssetContentType.Otf]: 'otf',
   [AssetContentType.Ttf]: 'ttf',
@@ -54,6 +57,7 @@ export const extFromContentType = (contentType: string): string | undefined => {
     'font/ttf': 'ttf',
     'font/woff2': 'woff2',
     'application/wasm': 'wasm',
+    'text/css': 'css',
     'text/javascript': 'js',
   }[contentType]
 }

@@ -41,6 +41,7 @@ export interface ISerializedComponent extends Omit<IComponent, 'parent' | 'child
 }
 
 export interface ICopiedComponent {
+  vueComponents?: ISiteContext['vueComponents']
   siteId: string
   component: ISerializedComponent
   breakpoints: Record<string, IBreakpoint>

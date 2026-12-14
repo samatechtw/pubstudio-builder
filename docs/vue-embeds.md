@@ -1,30 +1,18 @@
-# Custom Vue embeds
+# Vue embeds
 
-A site can embed a precompiled Vue component from a script the user uploads. The component
-is found by name on `window` and rendered by `render-vue-component.ts`.
+Follow the [Counter example](../examples/vue-embed/README.md) to link a project and
+push a Vue 3 Composition API component to a hosted site.
 
-## Contract
+- Use **Refresh library** after a push. Click or drag a component onto the page.
+  Its first insertion pins the version. Edit each instance's props in the inspector.
+- **Follow updates** tries the last pushed version in this Preview tab. Turn it off to
+  return to the draft. Repeating an earlier build reuses that version.
+- **Use update in draft** changes all instances of a key. Review any incompatible
+  overrides before clearing them. Undo restores the previous version and overrides.
+- Publish to update visitors. Preview isolates instances in sandboxed frames. Published
+  pages run the uploaded JavaScript directly, so only publish code you trust.
+- Static HTML contains a placeholder until hydration. Set a minimum height to reserve space.
+  Copies pasted into another site still use the source site's public files.
 
-- Published pages expose the full Vue runtime namespace as `window.Vue`
-  (`apps/web-site/src/window-vue.ts`). Bundles must externalize `vue` to that global and not
-  ship their own runtime.
-- `componentName` resolves `window[componentName]`. It is a global name, not a package or
-  file name. Nested namespaces need an alias on `window`.
-- Published builds set `__VUE_OPTIONS_API__: false`, so use the Composition API with compiled
-  templates. There is no runtime template compiler, router, or Pinia.
-- Each embed polls for its export after mount, reports one console diagnostic after eight
-  seconds, and keeps polling while mounted. The first hydration render is always the empty
-  placeholder. Set a minimum height in the builder to reserve space until the bundle loads.
-  The static HTML contains only the placeholder, so it has no embed content to index.
-
-## Script ordering
-
-Custom scripts must run after the runtime defines `window.Vue`. Two rules keep that true:
-
-- On static pages, site and page scripts are not emitted in the prerendered head. They are
-  kept in the payload and added by `replaceHead` after the runtime mounts. This delays all
-  configured scripts, including analytics, until hydration.
-- Dynamically created scripts default to `async = false` (the property, set in
-  `page-head.ts`) so classic bundles execute in insertion order. `async: true` is an opt-in
-  for independent scripts. Note `setAttribute('async', 'false')` enables async, since it is
-  a boolean attribute.
+Admins with global-name embeds should push the source with the CLI, replace each embed
+and remove the old script and stylesheet from the site or page head.

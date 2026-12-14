@@ -143,9 +143,8 @@
         @add="showMailingListWalkthrough"
       />
       <NewComponent
-        v-if="store.user.isAdmin.value"
         class="new-vue"
-        :text="t('build.vue')"
+        text="Vue components"
         :skipAdd="true"
         :builtinComponentId="vueComponent.id"
         @add="showVueComponentModal = true"
@@ -208,7 +207,6 @@ import {
 } from '@pubstudio/frontend/feature-vue-component'
 import NewComponent from './NewComponent.vue'
 import { useSiteSource } from '@pubstudio/frontend/feature-site-store'
-import { store } from '@pubstudio/frontend/data-access-web-store'
 import { addLanguageSelect, addLightboxGallery } from '@pubstudio/frontend/feature-build'
 
 const { t } = useI18n()

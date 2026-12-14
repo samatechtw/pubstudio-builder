@@ -374,6 +374,11 @@ export const useBuild = (): IUseBuild => {
       copiedComponent
     const context = site.value.context
     const commands: ICommand[] = []
+    for (const [key, after] of Object.entries(copiedComponent.vueComponents ?? {})) {
+      if (!context.vueComponents?.[key]) {
+        commands.push({ type: CommandType.SetVueVersion, data: { key, after } })
+      }
+    }
     // Breakpoints from external component are merged with current site breakpoints
     // Breakpoint commands are first, so we can predict new breakpoint IDs, which is
     // necessary when mapping them to source site breakpoints.

@@ -1,4 +1,9 @@
-import { IComponentEvents, IComponentInputs } from '@pubstudio/shared/type-site'
+import {
+  IComponent,
+  IComponentEvents,
+  IComponentInputs,
+  Tag,
+} from '@pubstudio/shared/type-site'
 
 export const mergeArr = <T>(
   arr1: T[] | undefined,
@@ -41,4 +46,11 @@ export const omit = <T extends Record<string, any>, K extends keyof T>(
   const obj = { ...target }
   delete obj[key]
   return obj
+}
+
+export const vueComponentKey = (
+  component?: Pick<IComponent, 'tag' | 'inputs'>,
+): string | undefined => {
+  const key = component?.tag === Tag.Vue && component.inputs?.managedKey?.is
+  return typeof key === 'string' ? key : undefined
 }
