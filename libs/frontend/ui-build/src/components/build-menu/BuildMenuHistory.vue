@@ -112,9 +112,6 @@ const clearHistory = () => {
 .commands {
   margin-top: 8px;
 }
-> div:not(:first-child) {
-  margin-top: 4px;
-}
 .no-history {
   @mixin title-medium 15px;
   color: $grey-500;

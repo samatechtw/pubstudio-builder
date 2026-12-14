@@ -19,13 +19,6 @@
         "cwd": "apps/web-site"
       }
     },
-    "serve": {
-      "executor": "nx-vue3-vite:dev-server",
-      "options": {
-        "port": 8100,
-        "host": "127.0.0.1"
-      }
-    },
     "preview": {
       "executor": "nx-vue3-vite:preview-server",
       "options": {

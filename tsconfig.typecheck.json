@@ -7,5 +7,9 @@
     "types": ["node", "vitest/globals", "vite/client"]
   },
   "include": ["apps/**/*.ts", "libs/**/*.ts"],
-  "exclude": ["**/shims-vue.ts", "**/vite.config*.ts"]
+  "exclude": [
+    "**/shims-vue.ts",
+    "**/vite.config*.ts",
+    "libs/frontend/util-vite-config/**"
+  ]
 }
