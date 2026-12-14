@@ -102,6 +102,7 @@ export const serializeSiteContext = (context: ISiteContext): ISerializedSiteCont
     theme: context.theme,
     breakpoints: context.breakpoints,
     i18n: context.i18n,
+    vueComponents: context.vueComponents,
     activeI18n: context.activeI18n,
     globalStyles: context.globalStyles,
   }

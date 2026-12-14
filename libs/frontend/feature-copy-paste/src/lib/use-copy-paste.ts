@@ -1,6 +1,8 @@
 import { useBuild } from '@pubstudio/frontend/feature-build'
 import { i18nVarRegex } from '@pubstudio/frontend/feature-render'
+import { useSiteVersion } from '@pubstudio/frontend/feature-site-version'
 import { useSiteSource } from '@pubstudio/frontend/feature-site-store'
+import { vueComponentKey } from '@pubstudio/frontend/util-component'
 import { iterateComponent } from '@pubstudio/frontend/util-render'
 import {
   resolveBehavior,
@@ -93,6 +95,7 @@ export const useCopyPaste = (): IUseCopyPaste => {
     replacePageRoot,
   } = useBuild()
   const { apiSiteId } = useSiteSource()
+  const { ensureDraft } = useSiteVersion()
 
   const pressCopy = (evt: KeyboardEvent) => {
     evt.stopImmediatePropagation()
@@ -100,6 +103,7 @@ export const useCopyPaste = (): IUseCopyPaste => {
     if (site.value.editor && component && (evt.ctrlKey || evt.metaKey)) {
       const context = site.value.context
       const serialized = serializeComponent(component)
+      const vueComponents: NonNullable<ICopiedComponent['vueComponents']> = {}
       const behaviors: IBehavior[] = []
       const styles: IStyle[] = []
       const theme: ITheme = { variables: {}, fonts: {} }
@@ -107,6 +111,10 @@ export const useCopyPaste = (): IUseCopyPaste => {
       let siteTranslations: [string, ITranslations][] | undefined
       const translations: Record<string, ITranslations> = {}
       iterateComponent(component, (cmp) => {
+        const key = vueComponentKey(cmp)
+        if (key && context.vueComponents?.[key]) {
+          vueComponents[key] = context.vueComponents[key]
+        }
         const cmpBehaviors = Object.values(cmp.events ?? {})
           // Behavior IDs from component events
           .map((ev) => ev.behaviors.map((b) => resolveBehavior(context, b.behaviorId)))
@@ -146,6 +154,7 @@ export const useCopyPaste = (): IUseCopyPaste => {
       const copyData: ICopiedComponent = {
         siteId: apiSiteId.value ?? 'unknown',
         component: serialized,
+        vueComponents: Object.keys(vueComponents).length ? vueComponents : undefined,
         breakpoints: context.breakpoints,
         translations,
         behaviors,
@@ -253,7 +262,20 @@ export const useCopyPaste = (): IUseCopyPaste => {
         pasteStyle(component)
       }
     } else {
-      pasteClipboardComponent(pasteData, selectedComponent, true)
+      if (
+        !pasteData.isLocal &&
+        pasteData.copiedComponent?.vueComponents &&
+        /^[a-f0-9-]{36}$/i.test(apiSiteId.value ?? '')
+      ) {
+        try {
+          await ensureDraft()
+        } catch (error) {
+          addHUD({ text: String(error) })
+          return
+        }
+      }
+      const parent = site.value.context.components[selectedComponent.id]
+      if (parent) pasteClipboardComponent(pasteData, parent, true)
     }
   }
 

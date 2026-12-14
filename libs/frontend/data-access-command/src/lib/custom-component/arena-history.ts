@@ -90,6 +90,7 @@ const commandComponentIds = (command: ICommand): string[] => {
     case CommandType.SetHomePage:
     case CommandType.SetDefaultsHead:
     case CommandType.SetPageHead:
+    case CommandType.SetVueVersion:
     case CommandType.SetBreakpoint:
     case CommandType.SetTranslations:
     case CommandType.ReplaceTranslations:

@@ -103,6 +103,17 @@ const diffValue = (
   if (jsonEqual(previous, next)) {
     return
   }
+  // Keep an immutable version and its manifest together during concurrent updates.
+  if (section === 'context' && path.length === 2 && path[0] === 'vueComponents') {
+    output.push({
+      type: 'set',
+      section,
+      path,
+      expected: expectedValue(previous),
+      value: clone(next),
+    })
+    return
+  }
   if (isObject(previous) && isObject(next)) {
     for (const key of Object.keys(previous)) {
       if (!(key in next)) {

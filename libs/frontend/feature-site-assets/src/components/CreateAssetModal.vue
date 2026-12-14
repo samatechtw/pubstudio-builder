@@ -170,6 +170,7 @@ const handleAssetSelect = (validFile: ValidatedFile) => {
     [
       AssetContentType.Pdf,
       AssetContentType.Wasm,
+      AssetContentType.Css,
       AssetContentType.Js,
       AssetContentType.Otf,
       AssetContentType.Ttf,

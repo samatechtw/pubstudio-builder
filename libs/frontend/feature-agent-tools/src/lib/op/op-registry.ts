@@ -109,6 +109,9 @@ export const OP_REGISTRY: Record<CommandType, OpEntry> = {
 
   [CommandType.SetDefaultsHead]: setSiteHeadOp,
   [CommandType.SetGlobalStyle]: setGlobalStyleOp,
+  [CommandType.SetVueVersion]: excluded(
+    'Version selection requires a site library entry.',
+  ),
   [CommandType.SetBreakpoint]: setBreakpointsOp,
   [CommandType.SetTranslations]: setTranslationsOp,
   [CommandType.ReplaceTranslations]: replaceTranslationsOp,

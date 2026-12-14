@@ -12,6 +12,8 @@
 
 ## Apps
 
+- [pubstudio CLI](apps/cli) - Link a local project and push or watch Vue components.
+
 - [site-api](backend/site-api) - Basic REST API for persisting site data. Supports multiple sites, versioning, automated backups, and usage tracking.
 - [web-site](apps/web-site) - Barebones app that retrieves site data from a source (e.g. the `site-api` backend) and renders it. Built as a single HTML file served by `site-api`.
 - [builder-demo](https://github.com/samatechtw/pubstudio-builder-demo) - Vue app that demonstrates editor functionality. It can be used as a basic standalone site builder, but the main purpose is to provide a usage example for `@pubstudio/editor`.

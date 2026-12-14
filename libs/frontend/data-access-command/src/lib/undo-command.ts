@@ -1,3 +1,4 @@
+import { undoVueVersion } from './set-vue-version'
 import { CommandType, ICommand } from '@pubstudio/shared/type-command'
 import { ISite } from '@pubstudio/shared/type-site'
 import { undoSetBehavior } from './behavior/set-behavior'
@@ -91,6 +92,7 @@ export const undoCommand = (site: ISite, command: ICommand) => {
     [CommandType.SetHomePage]: undoSetHomePage,
     [CommandType.MoveComponent]: undoMoveComponent,
     [CommandType.SetDefaultsHead]: undoSetDefaultsHead,
+    [CommandType.SetVueVersion]: undoVueVersion,
     [CommandType.SetBreakpoint]: undoSetBreakpoint,
     [CommandType.SetGlobalStyle]: undoSetGlobalStyle,
     [CommandType.UpdateUi]: undoUpdateUi,

@@ -5,7 +5,28 @@ import { ITheme } from './i-theme'
 
 export type ITranslations = Record<string, string>
 
+export interface IVueEmbedBundle {
+  key: string
+  versionId: number
+  js: string
+  css?: string | null
+  manifest: {
+    schemaVersion: 1
+    displayName: string
+    props: Record<
+      string,
+      {
+        type: 'string' | 'number' | 'boolean'
+        label?: string
+        required?: boolean
+        default?: string | number | boolean
+      }
+    >
+  }
+}
+
 export interface ISiteContext {
+  vueComponents?: Record<string, IVueEmbedBundle>
   namespace: string
   nextId: number
   components: Record<string, IComponent>

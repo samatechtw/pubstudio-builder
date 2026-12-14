@@ -1,0 +1,4 @@
+dist/
+node_modules/
+.pubstudio/
+package-lock.json

@@ -1,7 +1,7 @@
 <template>
   <div class="component-input-row menu-row">
     <div class="label">
-      {{ property }}
+      {{ label ?? property }}
     </div>
     <div v-if="editing" class="edit">
       <PSToggle
@@ -69,6 +69,7 @@ const { site, editor } = useSiteSource()
 
 const props = withDefaults(
   defineProps<{
+    label?: string
     property: string
     value: string
     argType: ComponentArgType

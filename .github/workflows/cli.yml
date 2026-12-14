@@ -1,0 +1,86 @@
+name: PubStudio CLI
+on:
+  pull_request:
+    paths:
+      - 'apps/cli/**'
+      - 'LICENSE'
+      - 'examples/vue-embed/**'
+      - '.github/workflows/cli.yml'
+      - 'libs/shared/type-site/src/lib/i-site-context.ts'
+      - 'libs/frontend/util-render/src/lib/managed-vue.ts'
+      - 'libs/frontend/feature-preview/src/lib/provide-vue-preview.ts'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/cli/**'
+      - 'LICENSE'
+      - 'libs/shared/type-site/src/lib/i-site-context.ts'
+      - 'libs/frontend/util-render/src/lib/managed-vue.ts'
+      - 'libs/frontend/feature-preview/src/lib/provide-vue-preview.ts'
+  workflow_dispatch:
+    inputs:
+      publish_preview:
+        description: Publish this ref to the npm next tag
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test-package:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [22, 24]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - working-directory: apps/cli
+        run: npm ci
+      - working-directory: apps/cli
+        run: node --test
+      - working-directory: apps/cli
+        run: npm pack --pack-destination ../..
+      - working-directory: examples/vue-embed
+        shell: bash
+        run: |
+          npm install --no-save ../../pubstudio-cli-*.tgz
+          npm exec -- pubstudio --help
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        with:
+          name: pubstudio-cli
+          path: pubstudio-cli-*.tgz
+          if-no-files-found: error
+
+  publish:
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.publish_preview)
+    concurrency:
+      group: cli-publish-${{ github.event_name }}
+      cancel-in-progress: false
+    needs: test-package
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - working-directory: apps/cli
+        run: |
+          version="0.1.${GITHUB_RUN_NUMBER}"
+          tag=latest
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            version="$version-preview.${GITHUB_RUN_ATTEMPT}"
+            tag=next
+          fi
+          npm version "$version" --no-git-tag-version
+          npm publish --tag "$tag" --access public --provenance

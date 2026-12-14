@@ -169,11 +169,9 @@ export const useDragDrop = (props: IUseDragDropProps): IUseDragDrop => {
       const el = getDraggedElement?.(e) ?? document.getElementById(componentId)
       const bound = el?.getBoundingClientRect()
 
-      // Hide overlays
-      document.body.classList.add('dragging-mode')
-
       // Workaround for Chrome calling `dragend` immediately after `dragstart`
       setTimeout(() => {
+        document.body.classList.add('dragging-mode')
         const clickOffset: XYCoord = {
           x: e.clientX,
           y: e.clientY,
@@ -318,7 +316,9 @@ export const useDragDrop = (props: IUseDragDropProps): IUseDragDrop => {
         const addParentId = dndState.value?.hoverSelf ? componentId : getParentId()
         if (addParentId) {
           const { type: addDataType } = dragSource.value.addData
-          if (addDataType === BuilderDragDataType.BuiltinComponent) {
+          if (dragSource.value.addData.type === BuilderDragDataType.VueComponent) {
+            dragSource.value.addData.insert(addParentId, dropProps.value.destinationIndex)
+          } else if (addDataType === BuilderDragDataType.BuiltinComponent) {
             addBuiltinComponent(site, {
               id: dragSource.value.addData.id,
               parentId: addParentId,
@@ -368,6 +368,8 @@ export const useDragDrop = (props: IUseDragDropProps): IUseDragDrop => {
       setBuildSubmenu(site.editor, undefined)
     }
 
+    // The picker can unmount on drop, before its dragend handler runs.
+    document.body.classList.remove('dragging-mode')
     dragSource.value = undefined
     dropProps.value = defaultDropProps()
     hovering.value = false

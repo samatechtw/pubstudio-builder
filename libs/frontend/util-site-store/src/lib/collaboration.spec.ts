@@ -63,6 +63,18 @@ describe('collaboration wire commands', () => {
     }
   })
 
+  it('compares the entire previous Vue pin before replacing it', () => {
+    const pinned = (versionId: number, js: string) =>
+      stored({
+        context: JSON.stringify({ vueComponents: { counter: { versionId, js } } }),
+      })
+    const before = pinned(1, 'counter-1.js')
+    const edit = diffStoredSites(before, pinned(2, 'counter-2.js'))
+    expect(edit).toHaveLength(1)
+    expect(edit[0].path).toEqual(['vueComponents', 'counter'])
+    expect(() => applyWireCommands(pinned(3, 'counter-3.js'), edit)).toThrow()
+  })
+
   it('merges stale non-overlapping edits', () => {
     const base = stored()
     const rename = diffStoredSites(base, stored({ name: 'Renamed' }))

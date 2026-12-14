@@ -21,6 +21,7 @@ export interface IUseSiteVersion {
   error: Ref<string | undefined>
   listVersions: () => Promise<void>
   enablePreview: (enable: boolean) => Promise<void>
+  ensureDraft: () => Promise<void>
   createDraft: () => Promise<void>
   deleteDraft: () => Promise<void>
   publishSite: () => Promise<void>
@@ -59,9 +60,11 @@ export const useSiteVersion = (options?: IUseSiteVersionOptions): IUseSiteVersio
   const listVersions = async () => {
     hasVersions.value = !(siteId === SiteVariant.Local || siteId === SiteVariant.Scratch)
     if (api && hasVersions.value) {
+      error.value = undefined
       try {
         versions.value = await api.listSiteVersions(siteId as string)
       } catch (e) {
+        error.value = parseApiErrorKey(toApiError(e))
         console.log('Failed to list site versions', e)
         const err = e as IApiError
         if (err.status === 401) {
@@ -86,14 +89,15 @@ export const useSiteVersion = (options?: IUseSiteVersionOptions): IUseSiteVersio
 
   const createDraft = async () => {
     error.value = undefined
-    const { siteStore } = useSiteSource()
     loading.value = true
     try {
       versions.value = await api.createDraft(siteId as string)
-      // Set the update key, since the new draft's `updated_at` will be different
-      if (versions.value[0]) {
-        siteStore.setUpdateKey(versions.value[0].updated_at.toString())
-      }
+      store.version.setActiveVersion(undefined)
+      // The new draft starts its own collaboration history.
+      const restored = await siteStore.restore()
+      if (!restored || restored.error)
+        throw Error(restored?.error ?? 'Draft could not be loaded')
+      setRestoredSite(restored)
     } catch (e) {
       console.log('Failed to create draft', e)
       error.value = parseApiErrorKey(toApiError(e))
@@ -103,7 +107,6 @@ export const useSiteVersion = (options?: IUseSiteVersionOptions): IUseSiteVersio
 
   const deleteDraft = async () => {
     error.value = undefined
-    const { siteStore } = useSiteSource()
     loading.value = true
     try {
       await api.deleteDraft(siteId as string)
@@ -160,7 +163,18 @@ export const useSiteVersion = (options?: IUseSiteVersionOptions): IUseSiteVersio
     }
   }
 
+  const ensureDraft = async () => {
+    await listVersions()
+    if (error.value || !versions.value.length) throw Error('Could not verify the draft')
+    if (sitePublished.value && !hasDraft.value) {
+      await createDraft()
+      if (error.value) throw Error(error.value)
+    }
+    if (store.version.activeVersionId.value) await setActiveVersion(VersionOption.Draft)
+  }
+
   return {
+    ensureDraft,
     hasVersions,
     versions,
     hasDraft,

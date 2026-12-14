@@ -63,6 +63,10 @@ pub enum AssetContentType {
     #[sqlx(rename = "text/javascript")]
     #[strum(serialize = "text/javascript")]
     Js,
+    #[serde(rename = "text/css")]
+    #[sqlx(rename = "text/css")]
+    #[strum(serialize = "text/css")]
+    Css,
 }
 
 impl AssetContentType {
@@ -76,6 +80,7 @@ impl AssetContentType {
             AssetContentType::Mp4 => "mp4",
             AssetContentType::Pdf => "pdf",
             AssetContentType::Wasm => "wasm",
+            AssetContentType::Css => "css",
             AssetContentType::Js => "js",
             AssetContentType::Otf => "otf",
             AssetContentType::Ttf => "ttf",

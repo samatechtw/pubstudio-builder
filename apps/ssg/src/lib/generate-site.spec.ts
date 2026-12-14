@@ -189,12 +189,20 @@ describe('generateSite', () => {
     const input = makeInput((site) => {
       const child = site.pages['/home'].root.children?.[0]
       if (child) {
+        site.context.vueComponents = {
+          counter: {
+            key: 'counter',
+            versionId: 1,
+            js: '/counter.js',
+            manifest: { schemaVersion: 1, displayName: 'Counter', props: {} },
+          },
+        }
         child.tag = Tag.Vue
         child.inputs = {
-          componentName: {
+          managedKey: {
             type: ComponentArgPrimitive.String,
-            name: 'componentName',
-            is: 'MyWidget',
+            name: 'managedKey',
+            is: 'counter',
           },
         }
       }
@@ -205,7 +213,7 @@ describe('generateSite', () => {
     // The initial client render must match this placeholder, even for cached bundles.
     expect(result.warnings).toEqual([])
     expect(home?.body).toContain(
-      'id="test-c-0"><div id="test-c-1" class="global-s-0 test-c-1" style=""></div></div>',
+      'id="test-c-0"><div class="global-s-0 test-c-1" id="test-c-1"></div></div>',
     )
     // Custom components need the runtime, so they block noJs output
     expect(result.blockers.join(' ')).toContain('custom Vue component')

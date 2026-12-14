@@ -2,7 +2,7 @@
   <div class="component-inputs">
     <EditMenuTitle
       :title="t('inputs')"
-      :showAdd="!isCustomInstance"
+      :showAdd="!isCustomInstance && !managedPin"
       @add="
         emit('showEditInput', {
           name: '',
@@ -17,11 +17,12 @@
       v-for="input in inputArray"
       :key="input[0]"
       :property="input[0]"
+      :label="managedPin?.manifest.props[input[0]]?.label"
       :value="(input[1] ?? '').toString()"
       :argType="getArgType(input[0])"
       :tag="component.tag"
       :componentId="component.id"
-      :showEditInput="!isCustomInstance"
+      :showEditInput="!isCustomInstance && !managedPin"
       :showReset="mergedInputs[input[0]]?.source === ComponentInputSource.Self"
       :error="getError(input[0], input[1])"
       @editInput="emit('showEditInput', mergedInputs[input[0]])"
@@ -48,8 +49,13 @@
 
 <script lang="ts">
 import { resolveComponent } from '@pubstudio/frontend/util-resolve'
-import { IComponent, IComponentInput, ISite } from '@pubstudio/shared/type-site'
-import { omit } from '@pubstudio/frontend/util-component'
+import {
+  IComponent,
+  IComponentInput,
+  ISite,
+  IVueEmbedBundle,
+} from '@pubstudio/shared/type-site'
+import { omit, vueComponentKey } from '@pubstudio/frontend/util-component'
 import { maxLinesInput, resolveInput } from '@pubstudio/frontend/util-render'
 import { useSiteSource } from '@pubstudio/frontend/feature-site-store'
 
@@ -65,8 +71,21 @@ enum ComponentInputSource {
 const computeComponentInputs = (
   site: ISite,
   component: IComponent,
+  pin: IVueEmbedBundle | undefined,
 ): Record<string, IComponentInputWithSource> => {
   const mergedInputs: Record<string, IComponentInputWithSource> = {}
+
+  if (pin) {
+    for (const [name, prop] of Object.entries(pin.manifest.props)) {
+      mergedInputs[name] = {
+        name,
+        type: prop.type as ComponentArgPrimitive,
+        is: undefined,
+        default: prop.default,
+        source: ComponentInputSource.Custom,
+      }
+    }
+  }
 
   // Append custom component inputs
   const customCmp = resolveComponent(site.context, component.customSourceId)
@@ -120,23 +139,34 @@ const emit = defineEmits<{
 }>()
 
 const getError = (property: string, value: unknown): boolean => {
+  const prop = managedPin.value?.manifest.props[property]
+  if (prop && value === undefined) return !!prop.required
   const argType = getArgType(property)
   return !validateComponentArg(argType, value)
 }
 
+const managedPin = computed(() => {
+  const key = vueComponentKey(component.value)
+  return key ? site.value.context.vueComponents?.[key] : undefined
+})
 const getArgType = (property: string): ComponentArgType => {
-  return component.value.inputs?.[property]?.type ?? ComponentArgPrimitive.String
+  return mergedInputs.value[property]?.type ?? ComponentArgPrimitive.String
 }
 
-const mergedInputs = computed(() => computeComponentInputs(site.value, component.value))
+const mergedInputs = computed(() =>
+  computeComponentInputs(site.value, component.value, managedPin.value),
+)
 
 const inputArray = computed(() => {
   const inputs: Record<string, unknown> = {}
-  const cmp = component.value
-  const custom = resolveComponent(site.value.context, cmp.customSourceId)
 
-  for (const [key, input] of Object.entries({ ...custom?.inputs, ...cmp.inputs })) {
-    if (key === maxLinesInput) continue
+  for (const [key, input] of Object.entries(mergedInputs.value)) {
+    if (
+      key === maxLinesInput ||
+      (managedPin.value &&
+        !Object.prototype.hasOwnProperty.call(managedPin.value.manifest.props, key))
+    )
+      continue
     inputs[key] = resolveInput(site.value.context, input.is ?? input.default, false)
   }
   return Object.entries(inputs).sort((entryA, entryB) =>
@@ -149,6 +179,7 @@ const setInput = (property: string, newValue: unknown) => {
   // Delete extra fields from `IComponentInputWithSource` before
   // data being pushed to the command history.
   const newInput: IComponentInput = omit(input, 'source')
+  if (managedPin.value) delete newInput.default
   newInput.is = newValue
   emit('setInput', newInput)
 }

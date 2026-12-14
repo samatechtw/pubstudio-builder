@@ -1,0 +1,13 @@
+{
+  "name": "pubstudio-vue-embed-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "cli:local": "npm install --no-save --install-links=false ../../apps/cli",
+    "cli:npm": "npm install --no-save @pubstudio/cli@latest",
+    "cli:next": "npm install --no-save @pubstudio/cli@next",
+    "link:site": "pubstudio link",
+    "push": "pubstudio components push Counter.vue",
+    "watch": "pubstudio components watch Counter.vue"
+  }
+}

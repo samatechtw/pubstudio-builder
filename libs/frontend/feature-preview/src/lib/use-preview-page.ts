@@ -1,3 +1,4 @@
+import { provideVuePreview } from './provide-vue-preview'
 import { restoreSiteHelper } from '@pubstudio/frontend/data-access-command'
 import { checkSiteNeedsUpdate, store } from '@pubstudio/frontend/data-access-web-store'
 import { useSiteSource } from '@pubstudio/frontend/feature-site-store'
@@ -26,6 +27,7 @@ export enum InitializeResult {
 const API_RESTORE_TIMEOUT = 5
 
 export const usePreviewPage = (siteId: string | undefined): IUsePreviewPage => {
+  provideVuePreview(siteId)
   const { site, siteStore, setRestoredSite } = useSiteSource()
 
   const loading = ref(true)
