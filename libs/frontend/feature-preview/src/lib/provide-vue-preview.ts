@@ -22,12 +22,12 @@ export function provideVuePreview(siteId?: string) {
             url: 'sites/' + siteId + '/vue-components?latest=true',
           })
           if (active) {
-            const versions = data as IVueEmbedBundle[]
-            for (const key of keys)
-              following.set(
-                key,
-                versions.find((version) => version.key === key),
-              )
+            const latest = new Map((data as IVueEmbedBundle[]).map((v) => [v.key, v]))
+            for (const key of keys) {
+              const version = latest.get(key)
+              if (following.get(key)?.versionId !== version?.versionId)
+                following.set(key, version)
+            }
           }
         } catch (error) {
           if (active) console.warn('Could not refresh component library', error)

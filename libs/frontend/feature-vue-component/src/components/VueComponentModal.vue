@@ -8,9 +8,7 @@
       <div v-if="command">
         <p>Run this command in your Vue project within 10 minutes.</p>
         <code>{{ command }}</code>
-        <button @click="run(() => navigator.clipboard.writeText(command))">
-          Copy command
-        </button>
+        <button :disabled="busy" @click="copyCommand">Copy command</button>
       </div>
       <p v-if="!versions.length && !busy">
         Push a component from a linked project to add it here.
@@ -152,6 +150,16 @@ const pair = () =>
     command.value = `pubstudio link ${code} --api ${origin}`
   })
 
+const copyCommand = () => run(() => navigator.clipboard.writeText(command.value))
+
+const disconnect = () =>
+  run(async (current) => {
+    if (!window.confirm('Revoke all upload credentials and pairing codes for this site?'))
+      return
+    await api!.authRequest({ method: 'DELETE', url: url() + '/pairing' })
+    if (current()) command.value = ''
+  })
+
 type Prop = IVueEmbedBundle['manifest']['props'][string]
 const describe = (prop: Prop) =>
   [
@@ -162,13 +170,7 @@ const describe = (prop: Prop) =>
   ]
     .filter(Boolean)
     .join(', ')
-const disconnect = () =>
-  run(async (current) => {
-    if (!window.confirm('Revoke all upload credentials and pairing codes for this site?'))
-      return
-    await api!.authRequest({ method: 'DELETE', url: url() + '/pairing' })
-    if (current()) command.value = ''
-  })
+
 const changes = computed(() => {
   if (
     !pinned.value ||
@@ -178,16 +180,16 @@ const changes = computed(() => {
     return []
   const before = pinned.value.manifest.props
   const after = selected.value.manifest.props
-  return [...new Set([...Object.keys(before), ...Object.keys(after)])]
-    .filter((name) => JSON.stringify(before[name]) !== JSON.stringify(after[name]))
-    .map((name) => {
-      if (!before[name]) return 'Added ' + name + ' (' + describe(after[name]) + ')'
-      if (!after[name]) return 'Removed ' + name
-      return (
-        name + ' changed from ' + describe(before[name]) + ' to ' + describe(after[name])
-      )
-    })
+  const names = new Set([...Object.keys(before), ...Object.keys(after)])
+  return [...names].flatMap((name) => {
+    if (!Object.hasOwn(before, name)) return [`Added ${name} (${describe(after[name])})`]
+    if (!Object.hasOwn(after, name)) return [`Removed ${name}`]
+    const from = describe(before[name])
+    const to = describe(after[name])
+    return from === to ? [] : [`${name} changed from ${from} to ${to}`]
+  })
 })
+
 const affected = computed(() => {
   const next = selected.value
   if (!next) return []
@@ -277,6 +279,9 @@ const update = () =>
 }
 .vue-component-modal :deep(.modal-inner) {
   width: min(600px, 95vw);
+  max-height: 90vh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
 }
 h2 {
   margin-bottom: 14px;

@@ -7,8 +7,9 @@ Use Node 22.12 or newer. From this directory, choose a CLI installation.
 - For a pull request, download and unpack the **pubstudio-cli** workflow artifact,
   then run `npm install --no-save /path/to/pubstudio-cli-0.1.0.tgz`.
 
-In the builder, open **Add → Vue components → Connect a local project**. Run its
-command with `npm exec --` in front of `pubstudio` to use the example's installation.
+In the builder, open **Add → Vue components → Connect a local project**. Click
+**Copy command**, then prefix the command with `npm exec --` to use the local CLI.
+Run push once or keep watch running while you edit.
 
 ```sh
 npm run push
@@ -37,5 +38,6 @@ For explicit prop metadata, add `Counter.pubstudio.json` alongside the component
 
 The CLI infers the string type and default from Counter. For props it cannot infer,
 provide a `type` of `string`, `number` or `boolean` and optionally `required`, `default`
-and `label`. Use literal defaults matching the prop type. The build must fit in 2 MiB
-including the manifest (up to 64 KiB). Dynamic imports are unsupported.
+and `label`. If Vue computes a default, supply a literal `default` of the same type in
+the JSON file. The build must fit in 2 MiB including the manifest (up to 64 KiB).
+Dynamic imports are unsupported.

@@ -17,7 +17,10 @@ it('hydrates two instances from the same pinned bundle and stylesheet', async ()
         manifest: {
           schemaVersion: 1,
           displayName: 'Counter',
-          props: { label: { type: 'string', default: 'default label' } },
+          props: {
+            label: { type: 'string', default: 'default label' },
+            id: { type: 'string', default: 'component-id' },
+          },
         },
       },
     },
@@ -61,11 +64,14 @@ it('hydrates two instances from the same pinned bundle and stylesheet', async ()
     expect(script.getAttribute('src')).toBe('/counter.js')
     expect(style.getAttribute('href')).toBe('/counter.css')
     Object.assign(script, {
-      pubstudioComponent: ({ label }: { label: string }) => h('button', label),
+      pubstudioComponent: ({ label, id }: { label: string; id: string }) =>
+        h('button', { 'data-id': id }, label),
     })
     script.dispatchEvent(new Event('load'))
     style.dispatchEvent(new Event('load'))
     await vi.waitFor(() => expect(root.textContent).toBe('onedefault label'))
+    expect(root.querySelector('#one')).toBe(placeholder)
+    expect(placeholder?.querySelector('button')?.dataset.id).toBe('component-id')
   } finally {
     app.unmount()
     vi.restoreAllMocks()
