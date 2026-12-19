@@ -1,74 +1,133 @@
 <template>
   <Modal :show="showVueComponentModal" cls="vue-component-modal" @cancel="hide">
-    <h2>Vue components</h2>
-    <template v-if="hosted">
-      <button :disabled="busy" @click="refresh">Refresh library</button>
-      <button :disabled="busy" @click="pair">Connect a local project</button>
-      <button :disabled="busy" @click="disconnect">Disconnect projects</button>
-      <div v-if="command">
-        <p>Run this command in your Vue project within 10 minutes.</p>
-        <code>{{ command }}</code>
-        <button :disabled="busy" @click="copyCommand">Copy command</button>
-      </div>
-      <p v-if="!versions.length && !busy">
-        Push a component from a linked project to add it here.
-      </p>
-      <label v-if="versions.length"
-        >Library version
-        <select v-model="selectedId" :disabled="busy">
-          <option v-for="v in versions" :key="v.versionId" :value="v.versionId">
-            {{ v.manifest.displayName }} · {{ v.key }} · v{{ v.versionId }}
-          </option>
-        </select>
-      </label>
-      <template v-if="selected">
-        <p v-if="pinned && pinned.versionId !== selected.versionId">
-          {{
-            selected.versionId > pinned.versionId ? 'Update available' : 'Earlier version'
-          }}
-          · New instances use draft v{{ pinned.versionId }}.
+    <section role="dialog" aria-labelledby="vue-title" class="picker">
+      <h2 id="vue-title" ref="title" tabindex="-1" @vue:mounted="title?.focus()">
+        Vue components
+      </h2>
+      <template v-if="hosted">
+        <div class="row">
+          <strong>Site library</strong>
+          <button class="link" :disabled="busy" @click="refresh">
+            <Reload color="currentColor" /> Refresh library
+          </button>
+        </div>
+        <template v-if="selected && adding">
+          <div class="fields">
+            <label>
+              <span>Component</span>
+              <select
+                :value="key"
+                :disabled="busy"
+                @change="selectComponent(($event.target as HTMLSelectElement).value)"
+              >
+                <option v-for="[id, group] in library" :key="id" :value="id">
+                  {{ group[0].manifest.displayName }} · {{ id }}
+                </option>
+              </select>
+            </label>
+            <label>
+              <span>Version</span>
+              <select v-model="versionId" :disabled="busy">
+                <option
+                  v-for="(v, i) in versions"
+                  :key="v.versionId"
+                  :value="v.versionId"
+                >
+                  {{ versionLabel(v.versionId, i === 0) }}
+                </option>
+              </select>
+            </label>
+          </div>
+          <div v-if="switching && pinned" class="review">
+            <strong>
+              Switch the draft from v{{ pinned.versionId }} to v{{ selected.versionId }}?
+            </strong>
+            <p>
+              This updates all instances of {{ pinned.manifest.displayName }}. Publish
+              when you’re ready for visitors to see the change.
+            </p>
+            <ul v-if="changes.length">
+              <li v-for="change in changes" :key="change">
+                {{ change }}
+              </li>
+            </ul>
+            <label v-if="affected.length" class="confirm">
+              <input v-model="reset" type="checkbox" :disabled="busy" />
+              Clear incompatible overrides on
+              {{ affected.map((a) => a.description).join(', ') }}
+            </label>
+            <PSButton
+              size="small"
+              :disabled="busy || (!!affected.length && !reset)"
+              text="Use update in draft"
+              @click="update"
+            />
+          </div>
+          <div class="row add">
+            <p>Click to add or drag onto the page.</p>
+            <PSButton
+              :text="`Add ${adding.manifest.displayName} · v${adding.versionId}`"
+              size="small"
+              :secondary="!!switching"
+              :disabled="busy"
+              :draggable="!busy"
+              @dragstart="drag.dragstart"
+              @drag="drag.drag"
+              @dragend="drag.dragend"
+              @click="insert()"
+            />
+          </div>
+        </template>
+        <span v-else-if="busy && !setupOpen" role="status">Loading components…</span>
+        <p v-else-if="!error">
+          Push a Vue 3 component from your project, then refresh the library.
         </p>
-        <ul v-if="changes.length">
-          <li v-for="change in changes" :key="change">{{ change }}</li>
-        </ul>
-        <label v-if="affected.length"
-          ><input v-model="reset" type="checkbox" :disabled="busy" /> Clear incompatible
-          overrides on
-          {{ affected.map((a) => a.description).join(', ') }}
-        </label>
-        <button
-          :disabled="busy"
-          draggable="true"
-          title="Click to add or drag onto the page"
-          @dragstart="drag.dragstart"
-          @drag="drag.drag"
-          @dragend="drag.dragend"
-          @click="insert()"
-        >
-          Add {{ (pinned ?? selected).manifest.displayName }}
-        </button>
-        <button
-          v-if="pinned && pinned.versionId !== selected.versionId"
-          :disabled="busy || (!!affected.length && !reset)"
-          @click="update"
-        >
-          Use update in draft
-        </button>
+        <div class="setup">
+          <button class="link" :aria-expanded="setupOpen" @click="setupOpen = !setupOpen">
+            <span aria-hidden="true" class="chevron"></span> Connect a local project
+          </button>
+          <div v-if="setupOpen" class="steps">
+            <p>
+              Run the link command in your Vue project with the PubStudio CLI. It works
+              once and expires in 10 minutes.
+            </p>
+            <p v-if="notice" role="status">
+              {{ notice }}
+            </p>
+            <code v-if="command">{{ command }}</code>
+            <div class="row">
+              <PSButton
+                size="small"
+                :disabled="busy"
+                :text="
+                  command ? (copied ? 'Copied' : 'Copy command') : 'Generate link command'
+                "
+                @click="command ? copyCommand() : pair()"
+              />
+              <button v-if="command" class="link" :disabled="busy" @click="pair">
+                Generate new command
+              </button>
+            </div>
+            <p>Replace the example path with your component’s file path.</p>
+            <code>pubstudio components push ./src/Counter.vue</code>
+            <button class="link disconnect" :disabled="busy" @click="disconnect">
+              Disconnect projects
+            </button>
+          </div>
+        </div>
       </template>
-    </template>
-    <p v-else>Connect a platform-hosted site to use the component library.</p>
-    <p v-if="error" role="alert">{{ error }}</p>
-    <div class="modal-actions">
-      <button @click="hide">Close</button>
-    </div>
+      <span v-else>Open a hosted site you own to connect a Vue project.</span>
+      <p v-if="error" role="alert">
+        {{ error }}
+      </p>
+    </section>
   </Modal>
 </template>
 
 <script lang="ts" setup>
-import { computed, inject, ref, watch } from 'vue'
-import { Modal } from '@pubstudio/frontend/ui-widgets'
+import { computed, ref, watch } from 'vue'
+import { Modal, PSButton, Reload } from '@pubstudio/frontend/ui-widgets'
 import { pushCommand } from '@pubstudio/frontend/data-access-command'
-import { ApiInjectionKey } from '@pubstudio/frontend/data-access-injection'
 import { addComponentToParent } from '@pubstudio/frontend/feature-build'
 import { useSiteSource } from '@pubstudio/frontend/feature-site-store'
 import { useSiteVersion } from '@pubstudio/frontend/feature-site-version'
@@ -79,120 +138,68 @@ import { vueComponentKey } from '@pubstudio/frontend/util-component'
 import { vueComponentId } from '@pubstudio/frontend/util-ids'
 import { CommandType, ICommand } from '@pubstudio/shared/type-command'
 import { ComponentArgPrimitive, IVueEmbedBundle } from '@pubstudio/shared/type-site'
-import { useVueComponent } from '../lib/use-vue-component'
+import { useVueLibrary } from '../lib/use-vue-library'
+import { propChanges } from '../lib/prop-changes'
 
-const api = inject(ApiInjectionKey)
-const { site, apiSiteId, siteStore } = useSiteSource()
+const { site, siteStore } = useSiteSource()
 const draft = useSiteVersion()
-const { showVueComponentModal } = useVueComponent()
-const versions = ref<IVueEmbedBundle[]>([])
-const selectedId = ref<number>()
-const selected = computed(() =>
-  versions.value.find((v) => v.versionId === selectedId.value),
-)
-const pinned = computed(
-  () => selected.value && site.value.context.vueComponents?.[selected.value.key],
-)
-const command = ref('')
-const error = ref('')
-const busy = ref(false)
-const reset = ref(false)
-const hosted = computed(() => !!api && /^[a-f0-9-]{36}$/i.test(apiSiteId.value ?? ''))
-const url = () => 'sites/' + apiSiteId.value + '/vue-components'
+const {
+  showVueComponentModal,
+  hosted,
+  notice,
+  busy,
+  error,
+  run,
+  refresh,
+  library,
+  key,
+  selectComponent,
+  versions,
+  versionId,
+  selected,
+  pinned,
+  setupOpen,
+  command,
+  pair,
+  disconnect,
+} = useVueLibrary()
+const title = ref<HTMLElement>()
 const hide = () => {
   showVueComponentModal.value = false
 }
-// Ignore responses from a previous site or a closed picker.
-let session = 0
-async function run(action: (current: () => boolean) => Promise<void>) {
-  if (busy.value) return
-  const id = session
-  const current = () => id === session
-  busy.value = true
-  error.value = ''
-  try {
-    await action(current)
-  } catch (e) {
-    if (current()) error.value = e instanceof Error ? e.message : JSON.stringify(e)
-  } finally {
-    if (current()) busy.value = false
-  }
+function versionLabel(id: number, lastPush: boolean) {
+  return ['v' + id, lastPush && 'Last push', id === pinned.value?.versionId && 'Draft']
+    .filter(Boolean)
+    .join(' · ')
 }
 
-const refresh = () =>
-  run(async (current) => {
-    const res = await api!.authRequest({ method: 'GET', url: url() })
-    if (!current()) return
-    const key =
-      selected.value?.key ?? vueComponentKey(site.value.editor?.selectedComponent)
-    versions.value = res.data as IVueEmbedBundle[]
-    selectedId.value = (
-      versions.value.find((version) => version.key === key) ?? versions.value[0]
-    )?.versionId
-  })
-
-watch([showVueComponentModal, apiSiteId], ([show]) => {
-  session++
-  busy.value = false
-  command.value = ''
-  reset.value = false
-  error.value = ''
-  versions.value = []
-  if (show && hosted.value) void refresh()
+const adding = computed(() => pinned.value ?? selected.value)
+const switching = computed(
+  () => pinned.value && pinned.value.versionId !== versionId.value,
+)
+const changes = computed(() =>
+  switching.value && pinned.value && selected.value
+    ? propChanges(pinned.value, selected.value)
+    : [],
+)
+const reset = ref(false)
+const copied = ref(false)
+watch(command, () => {
+  copied.value = false
 })
-
-const pair = () =>
+const copyCommand = () =>
   run(async (current) => {
-    const res = await api!.authRequest({ method: 'POST', url: url() + '/pairing' })
-    if (!current()) return
-    const { code } = res.data as { code: string }
-    const origin = new URL(api!.baseUrl, location.href).origin
-    command.value = `pubstudio link ${code} --api ${origin}`
+    try {
+      await navigator.clipboard.writeText(command.value)
+      if (current()) copied.value = true
+    } catch {
+      throw Error('Select the command and copy it manually.')
+    }
   })
-
-const copyCommand = () => run(() => navigator.clipboard.writeText(command.value))
-
-const disconnect = () =>
-  run(async (current) => {
-    if (!window.confirm('Revoke all upload credentials and pairing codes for this site?'))
-      return
-    await api!.authRequest({ method: 'DELETE', url: url() + '/pairing' })
-    if (current()) command.value = ''
-  })
-
-type Prop = IVueEmbedBundle['manifest']['props'][string]
-const describe = (prop: Prop) =>
-  [
-    prop.type,
-    prop.required ? 'required' : 'optional',
-    prop.default !== undefined && 'default ' + JSON.stringify(prop.default),
-    prop.label && 'label ' + prop.label,
-  ]
-    .filter(Boolean)
-    .join(', ')
-
-const changes = computed(() => {
-  if (
-    !pinned.value ||
-    !selected.value ||
-    pinned.value.versionId === selected.value.versionId
-  )
-    return []
-  const before = pinned.value.manifest.props
-  const after = selected.value.manifest.props
-  const names = new Set([...Object.keys(before), ...Object.keys(after)])
-  return [...names].flatMap((name) => {
-    if (!Object.hasOwn(before, name)) return [`Added ${name} (${describe(after[name])})`]
-    if (!Object.hasOwn(after, name)) return [`Removed ${name}`]
-    const from = describe(before[name])
-    const to = describe(after[name])
-    return from === to ? [] : [`${name} changed from ${from} to ${to}`]
-  })
-})
 
 const affected = computed(() => {
   const next = selected.value
-  if (!next) return []
+  if (!switching.value || !next) return []
   return Object.values(site.value.context.components)
     .filter((c) => vueComponentKey(c) === next.key)
     .flatMap((c) =>
@@ -211,7 +218,12 @@ const affected = computed(() => {
     )
 })
 watch(
-  () => [selectedId.value, ...affected.value.map((a) => a.description)].join('|'),
+  () =>
+    [
+      pinned.value?.versionId,
+      versionId.value,
+      ...affected.value.map((a) => a.description),
+    ].join('|'),
   () => {
     reset.value = false
   },
@@ -220,18 +232,25 @@ const pinCommand = (after: IVueEmbedBundle): ICommand => ({
   type: CommandType.SetVueVersion,
   data: { key: after.key, before: pinned.value, after },
 })
-async function saveEdit(commands: ICommand[]) {
-  const id = session
+async function saveEdit(commands: ICommand[], current: () => boolean) {
   pushCommand(site.value, CommandType.Group, { commands })
   await siteStore.save(site.value, { immediate: true })
   if (siteStore.saveError) throw Error(siteStore.saveError.message)
-  if (id === session) hide()
+  if (current()) hide()
+}
+async function prepareDraft(current: () => boolean) {
+  const before = pinned.value?.versionId
+  await draft.ensureDraft()
+  if (!current()) return false
+  if (before !== pinned.value?.versionId)
+    throw Error('The draft version changed. Review it before continuing.')
+  return true
 }
 const insert = (parentId?: string, parentIndex?: number) =>
   run(async (current) => {
-    await draft.ensureDraft()
-    if (!current()) return
-    const pin = pinned.value ?? selected.value!
+    if (!(await prepareDraft(current))) return
+    const pin = adding.value
+    if (!pin) return
     const data = addComponentToParent(
       site.value,
       { id: vueComponentId, parentId, parentIndex },
@@ -250,7 +269,7 @@ const insert = (parentId?: string, parentIndex?: number) =>
     }
     const commands: ICommand[] = pinned.value ? [] : [pinCommand(pin)]
     commands.push({ type: CommandType.AddComponent, data })
-    await saveEdit(commands)
+    await saveEdit(commands, current)
   })
 const drag = computed(() =>
   useDragDrop({
@@ -264,51 +283,180 @@ const drag = computed(() =>
 )
 const update = () =>
   run(async (current) => {
-    await draft.ensureDraft()
-    if (!current()) return
+    if (!(await prepareDraft(current))) return
+    if (!selected.value || !switching.value) return
     if (affected.value.length && !reset.value)
       throw Error('Confirm which overrides to clear')
-    await saveEdit([pinCommand(selected.value!), ...affected.value.map((a) => a.command)])
+    await saveEdit(
+      [pinCommand(selected.value), ...affected.value.map((a) => a.command)],
+      current,
+    )
   })
 </script>
 
-<style scoped>
-:global(body.dragging-mode .vue-component-modal) {
+<style lang="postcss">
+@import '@theme/css/mixins.postcss';
+
+body.dragging-mode .vue-component-modal {
   opacity: 0;
   pointer-events: none;
 }
-.vue-component-modal :deep(.modal-inner) {
-  width: min(600px, 95vw);
-  max-height: 90vh;
+.vue-component-modal .modal-inner {
+  width: min(560px, 94vw);
+  max-height: 92dvh;
   overflow-y: auto;
   overflow-wrap: anywhere;
-}
-h2 {
-  margin-bottom: 14px;
-}
-label,
-code,
-p,
-ul {
-  display: block;
-  margin: 12px 0;
-}
-code {
-  padding: 10px;
-  background: #f1f3f4;
-  overflow-wrap: anywhere;
-  user-select: all;
-}
-select {
-  max-width: 100%;
-  margin-left: 8px;
-}
-button {
-  margin: 4px;
-  cursor: pointer;
-}
-button:disabled {
-  cursor: default;
-  opacity: 0.6;
+  border-radius: 12px;
+  color: $color-title;
+  .picker,
+  .steps,
+  .review {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  h2 {
+    @mixin title 25px;
+    padding-right: 24px;
+    outline: none;
+  }
+  p {
+    color: $grey-700;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border: 0;
+    background: none;
+    padding: 3px 0;
+    font: inherit;
+    font-weight: 600;
+    color: $color-primary;
+    cursor: pointer;
+    svg {
+      @mixin size 16px;
+    }
+    &:hover {
+      text-decoration: underline;
+    }
+    &:disabled {
+      color: $color-disabled;
+      cursor: default;
+    }
+  }
+  .fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 170px;
+    gap: 12px;
+  }
+  select {
+    display: block;
+    width: 100%;
+    margin-top: 5px;
+    padding: 9px;
+    border: 1px solid $grey-300;
+    border-radius: 6px;
+    background: white;
+    color: inherit;
+    font: inherit;
+    text-overflow: ellipsis;
+  }
+  .review {
+    background: $blue-100;
+    border-radius: 8px;
+    padding: 14px;
+    gap: 8px;
+    justify-items: start;
+  }
+  ul {
+    margin: 0;
+    list-style: disc;
+    padding-left: 18px;
+  }
+  .confirm {
+    cursor: pointer;
+  }
+  .p-button {
+    max-width: 100%;
+    .button-text {
+      min-width: 0;
+    }
+    height: auto;
+    min-height: 38px;
+    padding: 8px 16px;
+    letter-spacing: normal;
+    white-space: normal;
+    &:enabled {
+      background-color: $color-primary;
+      &:hover {
+        background-color: $blue-700;
+      }
+    }
+    &:focus-visible {
+      outline: 2px solid $color-primary;
+      outline-offset: 2px;
+    }
+    &.secondary:enabled {
+      background: white;
+      border: 1px solid $color-primary;
+      color: $color-primary;
+      &:hover {
+        background: $blue-100;
+      }
+    }
+  }
+  .add .p-button:enabled {
+    margin-left: auto;
+    cursor: grab;
+  }
+  .setup {
+    padding-top: 14px;
+    border-top: 1px solid $divider;
+  }
+  .chevron {
+    @mixin size 8px;
+    margin: 0 4px 0 2px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(-45deg);
+  }
+  [aria-expanded='true'] .chevron {
+    transform: rotate(45deg);
+  }
+  .steps {
+    margin-top: 12px;
+    gap: 10px;
+  }
+  code {
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: $dark-purple-700;
+    font: 13px/1.5 monospace;
+    color: white;
+    user-select: all;
+  }
+  .disconnect,
+  [role='alert'] {
+    color: $color-error-light;
+  }
+  .disconnect {
+    justify-self: start;
+    font-size: 13px;
+  }
+  @media (max-width: 520px) {
+    .fields {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
 }
 </style>

@@ -34,10 +34,11 @@ export async function request(api, path, body, token, signal) {
     },
     body: multipart ? body : JSON.stringify(body),
   })
-  if (!res.ok)
-    throw Object.assign(Error(res.status + ' ' + (await res.text())), {
-      status: res.status,
-    })
+  if (!res.ok) {
+    const error = await res.json().catch(() => null)
+    const message = error?.message || res.statusText
+    throw Object.assign(Error(res.status + ' ' + message), { status: res.status })
+  }
   return res.json()
 }
 function apiOrigin(origin) {
@@ -59,7 +60,13 @@ export async function link(code, origin) {
     api,
     '/api/vue-components/link',
     { code },
-  )
+  ).catch((error) => {
+    if (error.status === 403)
+      throw Error(
+        '403 Invalid or expired code. Generate a new link command in Vue components.',
+      )
+    throw error
+  })
   await save(credential(api, siteId), token)
   await save(project, JSON.stringify({ api, siteId, siteName, builderUrl }, null, 2))
   console.log('Linked ' + siteName + ' (' + api + ')')

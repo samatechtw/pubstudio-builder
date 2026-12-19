@@ -2,6 +2,19 @@ import { readFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import { parse, babelParse } from 'vue/compiler-sfc'
 
+// Keep these in sync with the Platform API and the builder's internal inputs.
+const reservedProps = new Set([
+  '__proto__',
+  'constructor',
+  'prototype',
+  'managedKey',
+  'pubstudio:max-lines',
+  'key',
+  'ref',
+  'innerHTML',
+  'textContent',
+  'is',
+])
 const runtimeTypes = { String: 'string', Number: 'number', Boolean: 'boolean' }
 const tsTypes = {
   TSStringKeyword: 'string',
@@ -125,6 +138,8 @@ export async function manifest(file, sidecar) {
     props[name] = { ...props[name], ...overrides }
   }
   for (const [name, prop] of Object.entries(props)) {
+    if (reservedProps.has(name) || /^on[^a-z]/.test(name))
+      throw Error(file + ': reserved prop name ' + name)
     if (
       !validLabel(name) ||
       !['string', 'boolean', 'number'].includes(prop.type) ||
