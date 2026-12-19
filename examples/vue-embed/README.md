@@ -1,35 +1,27 @@
-# Push the counter to a site
+# Push Counter to a hosted site
 
-Use Node 22.12 or newer. From this directory, choose a CLI installation.
+Use Node 22.12 or later. Run `npm run cli:npm` here to install the published CLI.
+For a local build, run `npm ci --prefix ../../apps/cli` and `npm run cli:local` instead.
+For a prerelease, use `npm run cli:next` or install the workflow tarball with
+`npm install --no-save <path-to-tarball>`.
 
-- For the checkout, run `npm ci --prefix ../../apps/cli`, then `npm run cli:local`.
-- For the published package, run `npm run cli:npm`, or `npm run cli:next` for a prerelease.
-- For a pull request, download and unpack the **pubstudio-cli** workflow artifact,
-  then run `npm install --no-save /path/to/pubstudio-cli-0.1.0.tgz`.
+1. For staging or local testing, set `PUBSTUDIO_ENV=staging` or `PUBSTUDIO_ENV=local`
+   in your shell and keep it set for all commands.
+2. In a site you own, open **Add → Vue components → Connect a local project**.
+   Generate and copy the link command. Run it here within ten minutes, prefixed with
+   `npm exec --` to use the installed CLI.
+3. Run `npm run push` once or `npm run watch` while editing.
+   Append `-- --key my-counter` to override the filename-based key.
+4. Choose **Refresh library**, add Counter and edit its label under **Inputs**.
+   [Preview, update the draft and publish](../../docs/vue-embeds.md).
 
-In a hosted site you own, open **Add → Vue components**. Expand **Connect a local project**
-if needed. Choose **Generate link command**, then **Copy command**. Run it here within
-ten minutes, prefixed with `npm exec --` to use the local CLI.
+Project links in `.pubstudio/` contain the API origin, site ID, site name and builder URL.
+Keep credentials separate in `$XDG_CONFIG_HOME/pubstudio` (default `~/.config/pubstudio`)
+or use `PUBSTUDIO_TOKEN` in CI.
 
-Push once or keep watch running while you edit.
+## Optional prop metadata
 
-```sh
-npm run push
-npm run watch
-```
-
-Choose **Refresh library**, add Counter, and edit its label in the inspector. In Preview,
-click the button and enable **Follow updates**. Edit the component while watch runs.
-See [Vue embeds](../../docs/vue-embeds.md) for updating the draft and publishing.
-
-Set `PUBSTUDIO_ENV=staging` or `PUBSTUDIO_ENV=local` before linking and use the same
-setting for push and watch. Each profile has a separate link in `.pubstudio/`. Links
-contain only the API origin, site ID, site name and builder URL. CI can supply a link
-file and a matching `PUBSTUDIO_TOKEN`. Interactive credentials live under
-`$XDG_CONFIG_HOME/pubstudio` (default `~/.config/pubstudio`).
-
-Pass `-- --key my-counter` to either npm script to override the filename-derived key.
-For explicit prop metadata, add `Counter.pubstudio.json` alongside the component.
+Add `Counter.pubstudio.json` alongside the component.
 
 ```json
 {

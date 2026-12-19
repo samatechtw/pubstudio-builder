@@ -1,8 +1,7 @@
 # PubStudio CLI
 
-Use Node 22.12 or later. For a checkout or workflow tarball, follow the
-[Counter example](../../examples/vue-embed/README.md). Once the package is published,
-install it with `npm install -g @pubstudio/cli`.
+Install with `npm install -g @pubstudio/cli` on Node 22.12 or later.
+See the [Counter example](../../examples/vue-embed/README.md) for local builds and metadata.
 
 Open **Add → Vue components → Connect a local project** in a hosted site's builder.
 Choose **Generate link command**. Run it from your project root within ten minutes,
@@ -23,11 +22,8 @@ pubstudio components watch ./src/Counter.vue
 
 ## Development and release
 
-Run `npm ci`, `node --test` and `npm pack` from this directory. The
-[workflow](../../.github/workflows/cli.yml) tests Node 22 and 24 on Linux, macOS and
-Windows. Pull requests produce a tarball. Relevant pushes to main publish to `latest`.
-Manual dispatch with **Publish this ref to the npm next tag** publishes a prerelease.
-
-Configure npm trusted publishing for `@pubstudio/cli`, repository
-`samatechtw/pubstudio-builder`, workflow `cli.yml`, and GitHub environment `npm`.
-The workflow run number supplies the patch version.
+- Run `npm ci`, `node --test` and `npm pack` in this directory.
+- The [CLI workflow](../../.github/workflows/cli.yml) builds a tarball for pull requests.
+  Relevant pushes to main publish `0.1.<run number>` to `latest`. Manual releases use `next`.
+- npm trusted publishing requires `samatechtw/pubstudio-builder`, workflow `cli.yml`,
+  environment `npm` and permission for direct `npm publish`.
