@@ -83,6 +83,7 @@
         <File></File>
       </BuildMenuIcon>
     </div>
+    <VueComponentModal />
     <TranslationsModal :show="!!editor?.translations" />
     <CustomDataModal :show="showCustomDataModal" @cancel="showCustomDataModal = false" />
     <Transition name="submenu">
@@ -122,6 +123,7 @@ import {
 import { TranslationsModal } from '@pubstudio/frontend/feature-site-translations'
 import { BuildSubmenu } from '@pubstudio/shared/type-site'
 import { dragSource } from '@pubstudio/frontend/feature-render-builder'
+import { VueComponentModal } from '@pubstudio/frontend/feature-vue-component'
 import { CustomDataModal } from '@pubstudio/frontend/feature-custom-data'
 import { canBecomeCustom } from '@pubstudio/frontend/util-component'
 import BuildMenuIcon from './BuildMenuIcon.vue'

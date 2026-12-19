@@ -64,6 +64,8 @@ test('typed defaults, explicit metadata, and build diagnostics', async (t) => {
   assert.equal(props.active.required, true)
   await write('withDefaults(defineProps<{ size?: number }>(), { size: "large" })')
   await assert.rejects(compile(), /specify a default for size/)
+  await write('defineProps<{ onClick: string }>()')
+  await assert.rejects(compile(), /reserved prop name onClick/)
   await write('defineProps<{ unknown: { nested: string } }>()')
   await assert.rejects(compile(), /describe prop unknown/)
   await write('defineProps({ size: { type: Number, default: () => 42 } })')

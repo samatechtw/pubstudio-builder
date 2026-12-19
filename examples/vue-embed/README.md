@@ -7,9 +7,11 @@ Use Node 22.12 or newer. From this directory, choose a CLI installation.
 - For a pull request, download and unpack the **pubstudio-cli** workflow artifact,
   then run `npm install --no-save /path/to/pubstudio-cli-0.1.0.tgz`.
 
-In the builder, open **Add → Vue components → Connect a local project**. Click
-**Copy command**, then prefix the command with `npm exec --` to use the local CLI.
-Run push once or keep watch running while you edit.
+In a hosted site you own, open **Add → Vue components**. Expand **Connect a local project**
+if needed. Choose **Generate link command**, then **Copy command**. Run it here within
+ten minutes, prefixed with `npm exec --` to use the local CLI.
+
+Push once or keep watch running while you edit.
 
 ```sh
 npm run push

@@ -5,7 +5,8 @@ Use Node 22.12 or later. For a checkout or workflow tarball, follow the
 install it with `npm install -g @pubstudio/cli`.
 
 Open **Add → Vue components → Connect a local project** in a hosted site's builder.
-Run the pairing command from your project root within ten minutes, then push or watch.
+Choose **Generate link command**. Run it from your project root within ten minutes,
+then push or watch.
 
 ```sh
 pubstudio link <pairing-code> --api <platform-origin>

@@ -47,7 +47,9 @@ PUBSTUDIO_ENV selects a project link. PUBSTUDIO_TOKEN overrides its upload crede
   const { buildComponent, componentKey } = await import('./build.js')
   const key = values.key ?? componentKey(file)
   if (key === 'constructor' || !/^[a-z][a-z0-9-]{0,63}$/.test(key))
-    throw Error('Choose a lowercase component key with --key')
+    throw Error(
+      'Use --key with 1–64 lowercase letters, digits or hyphens. Start with a letter and avoid constructor.',
+    )
   const site = await destination()
   await uploadComponent(buildComponent, site, key, file, action === 'watch')
 }
@@ -70,7 +72,9 @@ async function uploadComponent(buildComponent, site, key, file, watch) {
             controller.signal,
           )
           last = digest
-          console.log(site.siteName, key, result.versionId, site.builderUrl)
+          console.log(
+            `Pushed ${key} v${result.versionId} to ${site.siteName}\n${site.builderUrl}`,
+          )
           break
         } catch (error) {
           if (controller.signal.aborted) return

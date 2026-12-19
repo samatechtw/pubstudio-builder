@@ -152,7 +152,6 @@
     </div>
     <ContactFormWalkthroughModal />
     <MailingListWalkthroughModal />
-    <VueComponentModal />
   </div>
 </template>
 
@@ -201,10 +200,7 @@ import {
   MailingListWalkthroughModal,
   useMailingListForm,
 } from '@pubstudio/frontend/feature-mailing-list-form'
-import {
-  useVueComponent,
-  VueComponentModal,
-} from '@pubstudio/frontend/feature-vue-component'
+import { useVueComponent } from '@pubstudio/frontend/feature-vue-component'
 import NewComponent from './NewComponent.vue'
 import { useSiteSource } from '@pubstudio/frontend/feature-site-store'
 import { addLanguageSelect, addLightboxGallery } from '@pubstudio/frontend/feature-build'
