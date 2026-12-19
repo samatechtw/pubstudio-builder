@@ -2,7 +2,12 @@ import { readFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import { parse, babelParse } from 'vue/compiler-sfc'
 
-const types = { String: 'string', Number: 'number', Boolean: 'boolean' }
+const runtimeTypes = { String: 'string', Number: 'number', Boolean: 'boolean' }
+const tsTypes = {
+  TSStringKeyword: 'string',
+  TSNumberKeyword: 'number',
+  TSBooleanKeyword: 'boolean',
+}
 const isObject = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
 const validLabel = (value) =>
@@ -47,43 +52,39 @@ export async function manifest(file, sidecar) {
       throw Error(file + ': specify a default for ' + name + ' in ' + sidecar)
   }
 
+  function inferProps(call) {
+    const runtime = call.arguments[0]
+    const typed = call.typeParameters?.params[0]
+    if (runtime?.type === 'ObjectExpression') {
+      for (const [name, value] of Object.entries(fields(runtime))) {
+        const options = fields(value)
+        const constructor = (options.type ?? value)?.name
+        const required = literal(options.required)
+        if (
+          !Object.hasOwn(runtimeTypes, constructor) ||
+          (options.required && typeof required !== 'boolean')
+        ) {
+          unresolved.add(name)
+          continue
+        }
+        props[name] = { type: runtimeTypes[constructor], required: required ?? false }
+        if (Object.hasOwn(options, 'default')) setDefault(name, options.default)
+      }
+    } else if (typed?.type === 'TSTypeLiteral') {
+      for (const member of typed.members) {
+        const name = member.key?.name ?? member.key?.value
+        const type = tsTypes[member.typeAnnotation?.typeAnnotation.type]
+        if (type) props[name] = { type, required: !member.optional }
+        else unresolved.add(name)
+      }
+    } else if (!metadata.props) throw Error(file + ': declare props in ' + sidecar)
+  }
+
   function inspect(node) {
     if (!node || typeof node !== 'object') return
-    if (node.type === 'CallExpression' && node.callee?.name === 'defineProps') {
-      const runtime = node.arguments[0]
-      const typed = node.typeParameters?.params[0]
-      if (runtime?.type === 'ObjectExpression') {
-        for (const [name, value] of Object.entries(fields(runtime))) {
-          const options = fields(value)
-          const constructor = (options.type ?? value)?.name
-          const type = Object.hasOwn(types, constructor) && types[constructor]
-          const fallback = literal(options.default)
-          if (
-            !type ||
-            (options.default && typeof fallback !== type) ||
-            (options.required && typeof literal(options.required) !== 'boolean')
-          )
-            unresolved.add(name)
-          else
-            props[name] = {
-              type,
-              required: literal(options.required) === true,
-              default: fallback,
-            }
-        }
-      } else if (typed?.type === 'TSTypeLiteral') {
-        for (const member of typed.members) {
-          const name = member.key?.name ?? member.key?.value
-          const type = {
-            TSStringKeyword: 'string',
-            TSNumberKeyword: 'number',
-            TSBooleanKeyword: 'boolean',
-          }[member.typeAnnotation?.typeAnnotation.type]
-          if (type) props[name] = { type, required: !member.optional }
-          else unresolved.add(name)
-        }
-      } else if (!metadata.props) throw Error(file + ': declare props in ' + sidecar)
-    }
+    if (node.type === 'CallExpression' && node.callee?.name === 'defineProps')
+      inferProps(node)
+    // Infer the declaration before handling defaults on its enclosing expression.
     for (const child of Object.values(node)) inspect(child)
     if (
       node.type === 'VariableDeclarator' &&
@@ -120,14 +121,17 @@ export async function manifest(file, sidecar) {
       throw Error(file + ': describe prop ' + name + ' in ' + sidecar)
   }
   for (const [name, overrides] of Object.entries(metadata.props ?? {})) {
+    if (!isObject(overrides)) throw Error(sidecar + ': invalid metadata for ' + name)
     props[name] = { ...props[name], ...overrides }
-    const prop = props[name]
+  }
+  for (const [name, prop] of Object.entries(props)) {
     if (
-      !isObject(overrides) ||
+      !validLabel(name) ||
       !['string', 'boolean', 'number'].includes(prop.type) ||
       (prop.required !== undefined && typeof prop.required !== 'boolean') ||
       (prop.label !== undefined && !validLabel(prop.label)) ||
-      (prop.default !== undefined && typeof prop.default !== prop.type)
+      (prop.default !== undefined && typeof prop.default !== prop.type) ||
+      (typeof prop.default === 'number' && !Number.isFinite(prop.default))
     ) {
       throw Error(sidecar + ': invalid metadata for ' + name)
     }

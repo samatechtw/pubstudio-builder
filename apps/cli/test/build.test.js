@@ -66,6 +66,17 @@ test('typed defaults, explicit metadata, and build diagnostics', async (t) => {
   await assert.rejects(compile(), /specify a default for size/)
   await write('defineProps<{ unknown: { nested: string } }>()')
   await assert.rejects(compile(), /describe prop unknown/)
+  await write('defineProps({ size: { type: Number, default: () => 42 } })')
+  await assert.rejects(compile(), /specify a default for size/)
+  await writeFile(
+    join(project, 'Badge.pubstudio.json'),
+    '{"props":{"size":{"default":0}}}',
+  )
+  assert.deepEqual((await compile()).size, {
+    type: 'number',
+    required: false,
+    default: 0,
+  })
   await write('defineProps({ size: Number })')
   await writeFile(
     join(project, 'Badge.pubstudio.json'),

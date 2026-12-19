@@ -86,6 +86,12 @@ test('watch recovers from compilation errors and uploads the latest pending buil
     await delay(500)
     assert.match(requests[2], /Watched counter/)
     assert.equal(requests.length, 3)
+    await writeFile(sidecar, '{"displayName":"Renamed counter"}')
+    await waitUntil(() => requests.length === 4)
+    assert.match(requests[3], /Renamed counter/)
+    await rm(sidecar)
+    await waitUntil(() => requests.length === 5)
+    assert.match(requests[4], /"displayName":"Counter"/)
   } finally {
     release()
     processWatch.kill('SIGINT')

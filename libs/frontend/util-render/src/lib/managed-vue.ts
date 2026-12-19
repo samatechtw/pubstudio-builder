@@ -125,7 +125,8 @@ export const ManagedVue = defineComponent({
           }),
         ])
       if (component.value && !error.value)
-        return h(component.value, { ...inputs, ...attrs })
+        // Keep builder attributes on the placeholder, even for multi-root components.
+        return h('div', attrs, [h(component.value, inputs)])
       return h('div', attrs)
     }
   },

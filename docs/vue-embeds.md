@@ -1,7 +1,7 @@
 # Vue embeds
 
 Follow the [Counter example](../examples/vue-embed/README.md) to link a project and
-push a Vue 3 Composition API component to a hosted site.
+push a Vue 3 Composition API component to a hosted site you own.
 
 - Use **Refresh library** after a push. Click or drag a component onto the page.
   Its first insertion pins the version. Edit each instance's props in the inspector.
@@ -12,7 +12,8 @@ push a Vue 3 Composition API component to a hosted site.
 - Publish to update visitors. Preview isolates instances in sandboxed frames. Published
   pages run the uploaded JavaScript directly, so only publish code you trust.
 - Static HTML contains a placeholder until hydration. Set a minimum height to reserve space.
-  Copies pasted into another site still use the source site's public files.
+  The builder ID and styles stay on the wrapper around your component.
+- Cross-site copies load the source site's public files and cannot follow its updates.
 
 Admins with global-name embeds should push the source with the CLI, replace each embed
 and remove the old script and stylesheet from the site or page head.
