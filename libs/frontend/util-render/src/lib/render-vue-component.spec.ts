@@ -47,7 +47,7 @@ it('hydrates two instances from the same pinned bundle and stylesheet', async ()
   const root = document.createElement('div')
   root.innerHTML = '<main><div id="one"></div><div id="two"></div></main>'
   const placeholder = root.querySelector('#one')
-  const append = vi.spyOn(document.head, 'append').mockImplementation(() => {})
+  const append = vi.spyOn(document.head, 'append').mockReturnValue(undefined)
   const app = createSSRApp({
     render: () => h('main', [embed('one', 'one'), embed('two')]),
   })
