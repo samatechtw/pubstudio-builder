@@ -16,6 +16,10 @@ pub struct Config {
     #[clap(long, env = "EXEC_ENV")]
     pub exec_env: ExecEnv,
 
+    /// Session validation for platform-managed sites. Standalone servers omit this.
+    #[clap(long, env = "PLATFORM_API_URL")]
+    pub platform_api_url: Option<String>,
+
     /// The web URL where the site builder/platform is hosted
     #[clap(long, env = "PLATFORM_WEB_URL")]
     pub platform_web_url: String,

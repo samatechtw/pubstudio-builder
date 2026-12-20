@@ -14,6 +14,7 @@ use std::sync::Arc;
 #[derive(Clone)]
 pub struct ApiContext {
     pub config: Arc<Config>,
+    pub session_client: lib_shared_site_api::reqwest::Client,
     pub s3_client: S3Client,
     pub metadata_repo: DynSitesMetadataRepo,
     pub backup_repo: DynBackupRepo,

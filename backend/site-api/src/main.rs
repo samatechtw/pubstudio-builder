@@ -106,6 +106,11 @@ async fn main() {
 
     let context = ApiContext {
         config: Arc::new(config),
+        session_client: lib_shared_site_api::reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(3))
+            .redirect(lib_shared_site_api::reqwest::redirect::Policy::none())
+            .build()
+            .expect("Failed to build session client"),
         s3_client,
         metadata_repo,
         backup_repo,

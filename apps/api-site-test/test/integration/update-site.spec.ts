@@ -169,6 +169,14 @@ describe('Update Site', () => {
         })
     })
 
+    it('preserves the auth error when the site is missing', () => {
+      return api
+        .patch(`${testEndpoint}/00000000-0000-0000-0000-000000000000`)
+        .set('Authorization', 'Bearer invalid')
+        .send(payload)
+        .expect(401)
+    })
+
     it('when requester is anonymous', () => {
       return api.patch(`${testEndpoint}/${siteId}`).send(payload).expect(401, {
         code: 'Unauthorized',

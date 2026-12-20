@@ -44,6 +44,7 @@ Environment variables are used to configure the `site-api` deployment. See the `
 Name                    | Description
 ----------------------- | ----------------------------
 EXEC_ENV                | Execution environment: dev, ci, stg, prod
+PLATFORM_API_URL        | Platform API base URL for session checks. Omit for standalone use.
 PLATFORM_WEB_URL        | URL used for linking to sites (e.g. in notification emails)
 DATABASE_URL            | URL of the site metadata SQLite database
 SITE_API_HOST           | API host address

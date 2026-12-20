@@ -11,11 +11,12 @@ use crate::error::api_error::ApiError;
 use super::types::{ConfirmClaims, JwtClaims, UserToken};
 
 pub fn generate_admin_jwt(private_key: String) -> Result<UserToken, ApiError> {
-    generate_jwt(
+    sign_jwt(
         Uuid::from_str("b8d4843e-4b83-4340-9104-5b225ae551d5").unwrap(),
         UserType::Admin,
         0,
         52034400,
+        true,
         private_key,
     )
 }
@@ -26,6 +27,17 @@ pub fn generate_jwt(
     token_version: i32,
     // TTL in minutes
     ttl: i64,
+    private_key: String,
+) -> Result<UserToken, ApiError> {
+    sign_jwt(user_id, user_type, token_version, ttl, false, private_key)
+}
+
+fn sign_jwt(
+    user_id: Uuid,
+    user_type: UserType,
+    token_version: i32,
+    ttl: i64,
+    service: bool,
     private_key: String,
 ) -> Result<UserToken, ApiError> {
     let bytes_private_key = general_purpose::STANDARD
@@ -41,6 +53,7 @@ pub fn generate_jwt(
         expires_in: Some((now + Duration::minutes(ttl)).timestamp()),
         token: None,
         token_version,
+        service,
     };
 
     let claims = JwtClaims {
@@ -48,6 +61,7 @@ pub fn generate_jwt(
         user_type: user_type.to_string(),
         exp: token_details.expires_in.ok_or(ApiError::internal_error())?,
         ver: token_version,
+        service,
     };
 
     let header = jsonwebtoken::Header::new(jsonwebtoken::Algorithm::RS256);
