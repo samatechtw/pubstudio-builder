@@ -9,6 +9,7 @@ pub struct UserToken {
     pub user_id: Uuid,
     pub expires_in: Option<i64>,
     pub token_version: i32,
+    pub service: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -18,6 +19,8 @@ pub struct JwtClaims {
     pub exp: i64,
     #[serde(default)]
     pub ver: i32,
+    #[serde(default)]
+    pub service: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize)]

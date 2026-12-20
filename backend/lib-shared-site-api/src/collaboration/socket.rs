@@ -36,12 +36,14 @@ pub async fn read_authentication(socket: &mut WebSocket) -> Option<(String, i64)
     Some((token, after_revision))
 }
 
-pub async fn serve<F, Fut, E>(
+pub async fn serve<F, Fut, E, Check>(
     mut socket: WebSocket,
     mut receiver: CollaborationSubscription,
     after_revision: i64,
+    check_session: impl Fn() -> Check,
     load: F,
 ) where
+    Check: Future<Output = bool>,
     F: Fn(i64) -> Fut,
     Fut: Future<Output = Result<OperationsResponse, E>>,
 {
@@ -109,6 +111,10 @@ pub async fn serve<F, Fut, E>(
                 Err(broadcast::error::RecvError::Closed) => return,
             },
             _ = heartbeat.tick() => {
+                if !check_session().await {
+                    close_with_error(&mut socket, "InvalidAuth", "session expired").await;
+                    return;
+                }
                 let Ok(response) = load(last_revision).await else { return; };
                 let Some(revision) = send_catchup(&mut socket, last_revision, response).await else { return; };
                 last_revision = revision;

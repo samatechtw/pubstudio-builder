@@ -1,7 +1,7 @@
 use axum::{
     body::Body,
     extract::{Path, State},
-    http::Request,
+    http::{Request, StatusCode},
     middleware::Next,
     response::Response,
 };
@@ -13,6 +13,7 @@ use lib_shared_site_api::{
     },
     error::api_error::ApiError,
 };
+use lib_shared_types::error::api_error::ApiErrorCode;
 use lib_shared_types::shared::user::{RequestUser, UserType};
 
 use crate::{
@@ -50,7 +51,7 @@ pub fn check_auth_bypass(context: &ApiContext, token: &str) -> bool {
     false
 }
 
-pub fn authenticate_token(
+pub async fn authenticate_token(
     context: &ApiContext,
     token: &str,
     expected_types: &[UserType],
@@ -65,10 +66,36 @@ pub fn authenticate_token(
     if !expected_types.contains(&user_token.user_type) {
         return Err(ApiError::forbidden());
     }
+    // Platform-to-site calls use a signed service token independent of admin logins.
+    if !user_token.service {
+        verify_session(context, token).await?;
+    }
     Ok(RequestUser {
         user_type: user_token.user_type,
         user_id: Some(user_token.user_id),
     })
+}
+
+async fn verify_session(context: &ApiContext, token: &str) -> Result<(), ApiError> {
+    let Some(url) = &context.config.platform_api_url else {
+        return Ok(());
+    };
+    let response = context
+        .session_client
+        .get(format!("{}/api/auth/session", url.trim_end_matches('/')))
+        .bearer_auth(token)
+        .send()
+        .await;
+    match response.map(|r| r.status()) {
+        Ok(StatusCode::NO_CONTENT) => Ok(()),
+        Ok(StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN) => {
+            Err(ApiError::unauthorized().code(ApiErrorCode::InvalidAuth))
+        }
+        _ => Err(ApiError {
+            status: StatusCode::SERVICE_UNAVAILABLE,
+            ..ApiError::internal_error().message("Session verification unavailable")
+        }),
+    }
 }
 
 pub async fn auth_admin(
@@ -139,7 +166,7 @@ pub async fn auth_user(
     mut request: Request<Body>,
     next: Next,
 ) -> Result<Response, ApiError> {
-    let user = authenticate_token(&context, auth.token(), &expected_types)?;
+    let user = authenticate_token(&context, auth.token(), &expected_types).await?;
     request.extensions_mut().insert(user);
     Ok(next.run(request).await)
 }
@@ -149,17 +176,24 @@ pub async fn error_cache(
     Path(site_id): Path<String>,
     request: Request<Body>,
     next: Next,
-) -> Result<Response, ApiError> {
+) -> Response {
     let response = next.run(request).await;
-    if response.status() != 200 {
-        let site = get_site_from_cache_or_repo(&context, &site_id).await?.site;
-
-        let metadata = get_metadata_from_cache_or_repo(&context, &site_id).await?;
-
+    if response.status() != StatusCode::OK {
+        // Usage tracking must preserve the original response, including auth failures.
+        let Ok(metadata) = get_metadata_from_cache_or_repo(&context, &site_id).await else {
+            return response;
+        };
+        let Ok(cached) = get_site_from_cache_or_repo(&context, &site_id).await else {
+            return response;
+        };
         context
             .cache
-            .increase_request_error_count(&site_id, site.calculate_site_size(), metadata.site_type)
+            .increase_request_error_count(
+                &site_id,
+                cached.site.calculate_site_size(),
+                metadata.site_type,
+            )
             .await;
     }
-    Ok(response)
+    response
 }

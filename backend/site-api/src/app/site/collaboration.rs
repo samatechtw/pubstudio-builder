@@ -345,7 +345,8 @@ async fn collaboration_socket(mut socket: WebSocket, site_id: String, context: A
         return;
     };
 
-    let user = match authenticate_token(&context, &token, &[UserType::Admin, UserType::Owner]) {
+    let authenticate = || authenticate_token(&context, &token, &[UserType::Admin, UserType::Owner]);
+    let user = match authenticate().await {
         Ok(user) => user,
         Err(_) => {
             close_with_error(&mut socket, "InvalidAuth", "authentication failed").await;
@@ -370,9 +371,13 @@ async fn collaboration_socket(mut socket: WebSocket, site_id: String, context: A
 
     // Subscribe before reading the durable log so racing commits are retained.
     let receiver = context.collaboration.subscribe(site_id.clone());
-    serve(socket, receiver, after_revision, |revision| {
-        load_operations(&context, &site_id, revision)
-    })
+    serve(
+        socket,
+        receiver,
+        after_revision,
+        || async { authenticate().await.is_ok() },
+        |revision| load_operations(&context, &site_id, revision),
+    )
     .await;
 }
 
