@@ -1,6 +1,6 @@
 use axum::{
     extract::{OriginalUri, Query, State},
-    http::{header, StatusCode},
+    http::{header, HeaderMap, StatusCode},
     response::{Html, IntoResponse, Response},
 };
 use lib_shared_site_api::util::domains::RequestHost;
@@ -13,8 +13,7 @@ use lib_shared_site_api::{
     },
 };
 use lib_shared_types::{
-    dto::site_api::get_current_site_dto::GetCurrentSiteQuery,
-    entity::site_api::static_page_entity::StaticPageEntity, shared::core::ExecEnv,
+    dto::site_api::get_current_site_dto::GetCurrentSiteQuery, shared::core::ExecEnv,
 };
 
 use crate::{
@@ -25,15 +24,6 @@ use crate::{
 
 // Path of the shared hydration runtime referenced by generated static pages
 pub const SITE_JS_PATH: &str = "/_ps/site.js";
-
-fn static_page_response(page: StaticPageEntity, status: StatusCode) -> Response {
-    (
-        status,
-        [(header::CONTENT_TYPE, page.content_type)],
-        page.body,
-    )
-        .into_response()
-}
 
 fn serve_site_js(context: &ApiContext) -> Response {
     let js = if context.config.exec_env == ExecEnv::Dev {
@@ -55,29 +45,12 @@ fn serve_site_js(context: &ApiContext) -> Response {
         .into_response()
 }
 
-// Serve a statically generated page when a fresh one exists for the current
-// published content. Returns None to fall back to the SPA shell.
-async fn try_serve_static(
-    context: &ApiContext,
-    site_id: &str,
-    path: &str,
-) -> Result<Option<Response>, ApiError> {
-    let Some(served) = serve_static_page(context, site_id, path).await? else {
-        return Ok(None);
-    };
-    let status = if served.not_found {
-        StatusCode::NOT_FOUND
-    } else {
-        StatusCode::OK
-    };
-    Ok(Some(static_page_response(served.page, status)))
-}
-
 pub async fn serve_web_site_helper(
     context: &ApiContext,
     hostname: String,
     path: &str,
     query: GetCurrentSiteQuery,
+    headers: &HeaderMap,
 ) -> Result<Response, ApiError> {
     let domain = domain_without_port(hostname);
 
@@ -86,8 +59,10 @@ pub async fn serve_web_site_helper(
 
     // Statically generated pages take priority (previews are always dynamic)
     if query.p.is_none() {
-        if let Some(response) = try_serve_static(context, &site_id, path).await? {
-            return Ok(response);
+        if let Some(page) = serve_static_page(context, &site_id, path, headers).await? {
+            return Ok(lib_shared_site_api::util::static_page::response(
+                page, path, headers,
+            ));
         }
     }
 
@@ -115,13 +90,14 @@ pub async fn serve_web_site(
     RequestHost(hostname): RequestHost,
     OriginalUri(uri): OriginalUri,
     Query(query): Query<GetCurrentSiteQuery>,
+    headers: HeaderMap,
 ) -> Response {
     let path = uri.path();
     if path == SITE_JS_PATH {
         return serve_site_js(&context);
     }
 
-    let result = serve_web_site_helper(&context, hostname, path, query).await;
+    let result = serve_web_site_helper(&context, hostname, path, query, &headers).await;
 
     match result {
         Ok(response) => response,

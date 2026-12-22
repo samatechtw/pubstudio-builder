@@ -1,0 +1,4 @@
+interface:
+  display_name: 'PubStudio Builder'
+  short_description: 'Edit sites through PubStudio’s browser tools'
+  default_prompt: 'Use $pubstudio-builder to inspect and edit my open PubStudio site.'

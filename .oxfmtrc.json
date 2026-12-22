@@ -5,6 +5,7 @@
   "printWidth": 90,
   "ignorePatterns": [
     "backend",
+    "docs/agent-tools-reference.md",
     "dist",
     "**/coverage",
     "**/artifacts",

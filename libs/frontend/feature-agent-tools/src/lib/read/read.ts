@@ -262,10 +262,7 @@ export const read = (site: ISite, rawInput: IReadInput): Record<string, unknown>
       })),
       usage:
         'Builtin behaviorIds are usable directly in setComponentEvent({behaviors}). ' +
-        'Builtin components are NOT: addComponent({sourceId}) only copies components ' +
-        'that exist in this site, so these ids are listed for reference only — build ' +
-        'the structure explicitly, then reuse it with sourceId or ' +
-        'convertToCustomComponent.',
+        'Pass a component sourceId to insertBuiltin({parentId, sourceId}).',
     }
   }
   if (input.html) {

@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import {
   applyCommand,
   pushAppliedGroup,
@@ -6,7 +7,7 @@ import {
 import { ICommand } from '@pubstudio/shared/type-command'
 import { ISite } from '@pubstudio/shared/type-site'
 import { MAX_LISTED_OPTIONS } from '../schema/schema'
-import { AnyOpDef } from './define-op'
+import { commandSequence, AnyOpDef } from './define-op'
 import { agentOps } from './op-registry'
 import {
   makeReactiveTestSite,
@@ -16,12 +17,9 @@ import {
   testOpCtx,
 } from './test-site'
 
-const toArray = (commands: ICommand | ICommand[]): ICommand[] =>
-  Array.isArray(commands) ? commands : [commands]
-
-const resolveExample = (op: AnyOpDef, site: ISite): ICommand[] => {
+const resolveExample = (op: AnyOpDef, site: ISite): Iterable<ICommand> => {
   const parsed = op.input.parse(op.example(site), '', [])
-  return toArray(op.resolve(testOpCtx(site), parsed))
+  return commandSequence(op.resolve(testOpCtx(site), parsed))
 }
 
 const roundTrip = (op: AnyOpDef, makeSite: () => ISite) => {
@@ -29,9 +27,12 @@ const roundTrip = (op: AnyOpDef, makeSite: () => ISite) => {
   const before = siteContentSnapshot(site)
   const beforeState = siteStateSnapshot(site)
 
-  const commands = resolveExample(op, site)
+  const commands: ICommand[] = []
+  for (const command of resolveExample(op, site)) {
+    applyCommand(site, command)
+    commands.push(command)
+  }
   expect(commands.length).toBeGreaterThan(0)
-  commands.forEach((command) => applyCommand(site, command))
 
   expect(siteStateSnapshot(site)).not.toEqual(beforeState)
 

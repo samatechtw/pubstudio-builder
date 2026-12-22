@@ -1,4 +1,5 @@
 import { CommandType } from '@pubstudio/shared/type-command'
+import { insertHtmlOp, insertBuiltinOp } from '../ops/insert'
 import { setBehaviorArgOp, setBehaviorOp } from '../ops/behavior'
 import {
   addComponentOp,
@@ -122,7 +123,11 @@ export const OP_REGISTRY: Record<CommandType, OpEntry> = {
   [CommandType.UpdateUi]: excluded('Builder UI state only; no effect on site output.'),
 }
 
-export const agentOps = (): AnyOpDef[] => Object.values(OP_REGISTRY).filter(isOp)
+export const agentOps = (): AnyOpDef[] => [
+  ...Object.values(OP_REGISTRY).filter(isOp),
+  insertHtmlOp,
+  insertBuiltinOp,
+]
 
 const opsByName: Record<string, AnyOpDef> = Object.fromEntries(
   agentOps().map((op) => [op.name, op]),

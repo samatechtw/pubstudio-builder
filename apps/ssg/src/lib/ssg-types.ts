@@ -14,6 +14,8 @@ export interface ISsgSiteInput {
 }
 
 export interface ISsgOptions {
+  // Hosted pages use the API placeholder. Empty disables the API for offline exports.
+  siteApiUrl?: string
   // Canonical site origin (e.g. https://example.com) for sitemap/robots URLs
   baseUrl?: string
   // Omit hydration payload and runtime script
@@ -25,6 +27,7 @@ export interface ISsgOptions {
 }
 
 export interface IStaticPage {
+  language?: string
   route: string
   body: string
   contentType: string

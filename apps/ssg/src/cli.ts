@@ -1,5 +1,6 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { exportAssets } from './lib/export-assets'
 import { generateSite } from './lib/generate-site'
 import { ISsgSiteInput } from './lib/ssg-types'
 
@@ -44,6 +45,9 @@ const parseArgs = (argv: string[]): ICliArgs => {
 }
 
 const routeToFile = (route: string): string => {
+  if (!route.startsWith('/') || route.split('/').includes('..') || route.includes('\\')) {
+    throw new Error('Invalid export route: ' + route)
+  }
   if (route === '/') {
     return 'index.html'
   } else if (route === '/not-found') {
@@ -57,14 +61,27 @@ const routeToFile = (route: string): string => {
 const main = async () => {
   const args = parseArgs(process.argv.slice(2))
   const input = JSON.parse(await readFile(args.site, 'utf8')) as ISsgSiteInput
+  const apiUrl = process.env.VITE_SITE_API_URL?.trim()
   const result = await generateSite(input, {
+    siteApiUrl: apiUrl ? new URL(apiUrl).origin : '',
     baseUrl: args.baseUrl,
     noJs: args.noJs,
     force: args.force,
     runtimeSrc: args.runtime,
   })
+  if (!args.noJs && !args.runtime) {
+    await mkdir(path.join(args.out, '_ps'), { recursive: true })
+    await copyFile(
+      'dist/apps/web-site-hydrate/site.js',
+      path.join(args.out, '_ps/site.js'),
+    )
+  }
+  await exportAssets(result.pages, args.out)
   for (const page of result.pages) {
-    const file = path.join(args.out, routeToFile(page.route))
+    const root = page.language
+      ? path.join(args.out, '_ps', 'languages', page.language)
+      : args.out
+    const file = path.join(root, routeToFile(page.route))
     await mkdir(path.dirname(file), { recursive: true })
     await writeFile(file, page.body)
     console.log(`${page.route} -> ${file} (${page.body.length} bytes)`)

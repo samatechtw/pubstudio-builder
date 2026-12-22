@@ -10,7 +10,7 @@ falls back to the SPA shell, so SSG is an optimization, never a correctness depe
 publish / live-save (site-api)
   └─ spawn_regenerate_static_pages        (async, 2s debounce on live saves)
        └─ POST $SSG_URL/api/generate      (apps/ssg, Node)
-            └─ generateSite(): one HTML document per public page + sitemap.xml + robots.txt
+            └─ generateSite(): public pages in each language + sitemap.xml + robots.txt
        └─ rows replaced in the per-site SQLite `static_pages` table
 
 request, custom domain (site-api)
@@ -42,11 +42,18 @@ Verified custom domains route to site-api; everything else goes through platform
 with Kubernetes service-link vars). The same code is a CLI:
 
 ```sh
-esno apps/ssg/src/cli.ts --site site.json --out dist [--base-url …] [--runtime …] [--no-js [--force]]
+pnpm build:ssg && pnpm build:hydrate
+node dist/apps/ssg/cli.mjs --site site.json --out dist/export [--base-url …] [--runtime …] [--no-js [--force]]
 ```
 
-Per site: one row per public page, plus `/`, `/robots.txt`, and `/sitemap.xml` (only when a
-base URL is known; site-api uses the first configured domain). With a base URL each page gets
+The CLI copies the hydration bundle unless given `--runtime` or `--no-js`. It downloads
+PubStudio uploads once into `/_ps/uploads` and rewrites HTML, CSS and hydration data.
+For page views, set `VITE_SITE_API_URL` to the Site API origin when running the CLI.
+The site ID and registered export domain must match. Omit the variable for offline exports.
+Alternate languages go under `/_ps/languages/<language>` for host-side rewrites.
+
+Each language gets a row per public page plus `/`. The site gets one `/robots.txt` and, when a
+base URL is known, one `/sitemap.xml`. Site API uses the first domain. Each page then gets
 canonical, `og:url` and `twitter:url` tags. Site-defined head tags win. Unpublished and
 disabled sites get no rows.
 
@@ -69,7 +76,7 @@ There is one renderer. The generator runs the existing `h()` tree under
 `@vue/server-renderer`; both sides render `createStaticSiteApp` in `static` mode, so markup
 matches by construction. `RenderMode.Static` means:
 
-- plain `<a href>` instead of `RouterLink`
+- plain anchors with active and exact-active classes for the current route and home alias
 - event registration in `onMounted`, never in `setup`
 - `CSS.supports` validation off on both sides (`CSS` does not exist in Node)
 - site styles and font links stay inside `#app`; only base app CSS goes in `<head>`
@@ -81,7 +88,12 @@ single-hop, transactional with publish, and reuses domain resolution, publish/di
 checks, usage limits, and URL substitution. A static read is about 1 ms.
 
 - Each row stores the published `content_updated_at`. Mismatch → SPA shell, and the next
-  save/publish regenerates. A failed generation clears rows rather than leaving stale ones.
+  save or publish regenerates. Subtree errors fail generation. Late renders cannot replace
+  pages for a newer content timestamp. Startup repairs missing or stale published home pages.
+- The first `Accept-Language` tag selects the exact locale, its base language or the default.
+  Variants use internal keys like `fr:/about`. The payload includes the rendered language.
+- Both APIs send `Vary: Accept-Language` and require private cache revalidation. A matching
+  ETag returns 304 and counts one view with zero body bytes.
 - `serve_static_page` applies the same disabled, bandwidth, and view checks as
   `get_current_site`, on both servers. The runtime also POSTs `page_view`.
 - Unknown routes serve `/not-found` with a 404; sites without one get the SPA shell (200).
@@ -106,7 +118,8 @@ A host-side `sqlite3` open resets the WAL under the pod and causes `disk I/O err
 
 ## Dev / testing
 
-- `pnpm test apps/ssg` for generation; site-api endpoints in `apps/api-site-test`.
+- Run `pnpm test apps/ssg` for generation and `pnpm test:e2e static-publish` from Platform
+  for publish, static delivery and in-place hydration with the local services running.
 - Dev Free-tier bandwidth is 7.5 KB, so one static view exhausts it and later requests 509.
   PATCH the site to a paid type, then `GET /api/actions/persist-usage` and `/api/actions/reset-cache`.
 - Site-api pod restarts wipe dev site DBs; reseeded sites are unpublished with no rows.
@@ -115,13 +128,3 @@ A host-side `sqlite3` open resets the WAL under the pod and causes `disk I/O err
 - A statically served page has `<meta name="generator" content="pubstudio-ssg/…">`, a
   populated `#app`, and no `/api/sites/current` request. An unreplaced "Pub Studio" title is
   the seed-shell fallback: check bandwidth and publish state.
-
-## Known limitations
-
-- No HTTP caching headers on static responses; a 304 would need a bandwidth/view policy.
-- A subtree that fails to render is a warning in the site-api log, not a failed page.
-- Sites published before SSG stay on the SPA path until published again.
-- Only the default language is prerendered.
-- No `router-link-active` classes.
-- Uploads stay as absolute S3 URLs, so CLI exports are not self-contained.
-- No e2e coverage of publish → static serve → hydration.

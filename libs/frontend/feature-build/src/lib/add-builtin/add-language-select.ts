@@ -1,4 +1,7 @@
-import { appendEvent } from '@pubstudio/frontend/data-access-command'
+import {
+  getMissingComponentFields,
+  appendEvent,
+} from '@pubstudio/frontend/data-access-command'
 import { makeLanguages } from '@pubstudio/frontend/util-builtin'
 import { makeAddComponentData } from '@pubstudio/frontend/util-command-data'
 import { setHiddenId, toggleHiddenId } from '@pubstudio/frontend/util-ids'
@@ -6,11 +9,7 @@ import { resolveComponent } from '@pubstudio/frontend/util-resolve'
 import { languageDict } from '@pubstudio/frontend/util-site-translations'
 import { CommandType } from '@pubstudio/shared/type-command'
 import { ComponentEventType, IComponentEvent, ISite } from '@pubstudio/shared/type-site'
-import {
-  addComponentToParent,
-  getMissingComponentFields,
-  pushCommandWithBuiltins,
-} from './add-builtin-component'
+import { addComponentToParent, pushCommandWithBuiltins } from './add-builtin-component'
 
 export const addLanguageSelect = (site: ISite): string | undefined => {
   const languages = makeLanguages({

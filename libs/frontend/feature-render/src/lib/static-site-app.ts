@@ -1,5 +1,5 @@
 import { IPage, ISite } from '@pubstudio/shared/type-site'
-import { Component, defineComponent, h, Ref } from 'vue'
+import { Component, defineComponent, h, provide, Ref } from 'vue'
 import { StaticNotFound } from './static-not-found'
 import { IUseRender, useRender } from './use-render'
 
@@ -25,6 +25,9 @@ export const createStaticSiteApp = (
   const { CustomStyle, Mixins, ComponentStyle, FontLinks, PageContent } = render
   const App = defineComponent({
     name: 'StaticSiteApp',
+    setup() {
+      provide('staticPage', activePage)
+    },
     render() {
       return [h(CustomStyle), h(Mixins), h(ComponentStyle), h(FontLinks), h(PageContent)]
     },
