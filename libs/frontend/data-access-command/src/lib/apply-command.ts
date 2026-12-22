@@ -50,7 +50,7 @@ import { applyReplaceTranslations } from './translations/replace-translations'
 import { applySetTranslations } from './translations/set-translations'
 import { applyUpdateUi } from './update-ui/update-ui'
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 type ApplyFn = (site: ISite, data: any, isRedo?: boolean) => void
 
 // Applies a command to the current site context
@@ -111,7 +111,7 @@ export const applyCommand = (
     [CommandType.SetInstanceOverride]: applySetInstanceOverride,
     [CommandType.SetComponentState]: applySetComponentState,
   }
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any
   applyFunctions[command.type](site, command.data as any, isRedo)
   return command
 }

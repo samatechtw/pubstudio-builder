@@ -58,8 +58,10 @@ export interface IEditTranslation {
   isNew: boolean
 }
 
-export interface ITranslationEditorViewOptions
-  extends Omit<IProsemirrorSetupOptions, 'schema'> {
+export interface ITranslationEditorViewOptions extends Omit<
+  IProsemirrorSetupOptions,
+  'schema'
+> {
   translation: Ref<IEditTranslation | undefined>
 }
 

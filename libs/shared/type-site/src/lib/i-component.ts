@@ -15,9 +15,9 @@ export enum ComponentArgPrimitive {
   Location = 'location',
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type ComponentArgArray<T extends ComponentArgPrimitive = any> = `${T}[]`
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type ComponentArgObject<T extends ComponentArgPrimitive = any> = `${T}{}`
 
 export const argArrayType = <T extends ComponentArgPrimitive>(
@@ -34,7 +34,7 @@ export type ComponentArgType =
 export interface IComponentInput {
   type: ComponentArgType
   name: string
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any
   default?: any
   attr?: boolean
   // The value of this input

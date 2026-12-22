@@ -1,5 +1,4 @@
 <template>
-  <!-- eslint-disable max-len -->
   <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
     <path
       :fill="color"
@@ -10,7 +9,6 @@
       d="M16 22a6 6 0 1 1 6-6a5.94 5.94 0 0 1-6 6Zm0-10a3.91 3.91 0 0 0-4 4a3.91 3.91 0 0 0 4 4a3.91 3.91 0 0 0 4-4a3.91 3.91 0 0 0-4-4Z"
     />
   </svg>
-  <!-- eslint-enable max-len -->
 </template>
 
 <script lang="ts" setup>

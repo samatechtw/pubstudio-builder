@@ -10,10 +10,8 @@ export default {
       'vue',
       '@sampullman/fetch-api',
       // devDependencies
-      '@nrwl/workspace',
       '@samatech/postcss-basics',
       '@vitejs/plugin-vue',
-      'nx-vue3-vite',
       'postcss',
       'typescript',
       'vite',

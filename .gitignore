@@ -18,8 +18,7 @@ node_modules/
 log
 *~
 *.sqlite3
-.nx/cache
-.nx/workspace-data
+.nx/
 
 *.env
 .env.stage
@@ -39,5 +38,3 @@ log
 .netlify
 
 analyse.html
-.cursor/rules/nx-rules.mdc
-.github/instructions/nx.instructions.md

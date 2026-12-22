@@ -1,6 +1,6 @@
 # Pubstudio Site API
 
-The Site API is written in Rust, and not managed by Nx. Use the instructions below to install and run.
+The Site API is written in Rust. Use the instructions below to install and run.
 
 ## Prerequisites
 

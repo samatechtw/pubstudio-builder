@@ -1,5 +1,4 @@
 <template>
-  <!-- eslint-disable max-len -->
   <svg
     fill="none"
     height="800"
@@ -12,7 +11,6 @@
       <circle cx="12" cy="12" r="9" />
     </g>
   </svg>
-  <!-- eslint-enable max-len -->
 </template>
 
 <script lang="ts" setup>

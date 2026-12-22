@@ -64,7 +64,7 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/env-setup
       - name: Build apps
-        run: npx nx run-many -t build --projects="web*" --parallel=3 && npx nx build-hydrate web-site
+        run: pnpm build:site && pnpm build:hydrate
       - name: Upload web-site bundle
         uses: actions/upload-artifact@v7
         with:

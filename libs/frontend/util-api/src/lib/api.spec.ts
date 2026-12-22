@@ -4,7 +4,7 @@ const fetch = vi.fn(() => {
     json: Promise.resolve('mock-json'),
   })
 })
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 ;(global as any).fetch = fetch
 
 import { date2str } from '@pubstudio/shared/util-parse'

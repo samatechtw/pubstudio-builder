@@ -100,7 +100,7 @@ export const useTemplate = (): ITemplateFeature => {
 
   // Parse the input if it's a string, otherwise return it unmodified.
   // The API returned un-parsed strings at one point, so this is necessary for old templates
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any
   const parseIfStr = (blob: any): any => {
     return typeof blob === 'string' ? JSON.parse(blob) : blob
   }

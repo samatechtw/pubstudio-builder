@@ -1,6 +1,6 @@
 import supertest from 'supertest'
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* oxlint-disable typescript/no-explicit-any */
 
 declare module 'supertest' {
   interface Test {
@@ -32,4 +32,4 @@ Object.defineProperties((supertest as any).Test.prototype, {
   },
 })
 
-/* eslint-enable @typescript-eslint/no-explicit-any */
+/* oxlint-enable typescript/no-explicit-any */

@@ -50,7 +50,7 @@ export const useUser = (): IUserFeature => {
         }
       } catch (e) {
         // TODO -- more reliable way to check user auth/token status
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        // oxlint-disable-next-line typescript/no-explicit-any
         if ((e as any).statusCode === 404) {
           store.auth.logOut()
         }

@@ -1,6 +1,5 @@
 <template>
   <div class="context-vars">
-    <!-- eslint-disable -->
     <InfoBubble
       :message="t('behavior_context.site')"
       placement="right"
@@ -33,7 +32,6 @@
     >
       event
     </InfoBubble>
-    <!-- eslint-enable -->
     <InfoBubble
       placement="right"
       class="context-var"

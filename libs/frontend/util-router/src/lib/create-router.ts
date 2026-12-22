@@ -422,7 +422,7 @@ export const createRouter = <M = IDefaultRouteType>(
 
   const loadComponent = async (route: IResolvedRoute<M>) => {
     if (typeof route.component === 'function') {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // oxlint-disable-next-line typescript/no-explicit-any
       const loaded = await (route.component as any)()
       route.component = loaded.default
     }

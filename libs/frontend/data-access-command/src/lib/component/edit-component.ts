@@ -36,7 +36,7 @@ const addTagInputs = (
 
 export const applyEditComponent = (site: ISite, data: IEditComponentData) => {
   const context = site.context
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any
   const component: any = resolveComponent(context, data.id)
   for (const key in data.new) {
     component[key] = data.new[key as keyof IEditComponentFields]
@@ -69,7 +69,7 @@ const removeTagInputs = (
 
 export const undoEditComponent = (site: ISite, data: IEditComponentData) => {
   const context = site.context
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any
   const component: any = resolveComponent(context, data.id)
   if (component) {
     for (const key in data.new) {

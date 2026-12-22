@@ -1,7 +1,0 @@
-{
-  "name": "shared-util-test-collaboration",
-  "projectType": "library",
-  "sourceRoot": "libs/shared/util-test-collaboration/src",
-  "targets": {},
-  "tags": ["scope:shared", "type:util"]
-}

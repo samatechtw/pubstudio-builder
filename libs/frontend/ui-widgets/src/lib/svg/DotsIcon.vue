@@ -1,5 +1,4 @@
 <template>
-  <!-- eslint-disable -->
   <svg
     width="24"
     height="24"
@@ -12,8 +11,6 @@
       :fill="color"
     />
   </svg>
-
-  <!-- eslint-enable -->
 </template>
 
 <script lang="ts" setup>

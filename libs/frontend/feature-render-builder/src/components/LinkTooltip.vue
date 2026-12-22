@@ -185,7 +185,6 @@ const getLinkPosition = (pos: ResolvedPos): number[] => {
   let end = start + parent.child(idx).nodeSize
   // Check nodes after the cursor to get the link's end pos
   let nodeOffset = 1
-  // eslint-disable-next-line no-constant-condition
   while (true) {
     const node = parent.maybeChild(idx + nodeOffset)
     const link = linkMark.isInSet(node?.marks ?? [])
@@ -197,7 +196,6 @@ const getLinkPosition = (pos: ResolvedPos): number[] => {
   }
   // Check nodes before the cursor to get the link's start pos
   nodeOffset = 1
-  // eslint-disable-next-line no-constant-condition
   while (true) {
     const node = parent.maybeChild(pos.index() - nodeOffset)
     const link = linkMark.isInSet(node?.marks ?? [])
@@ -216,7 +214,6 @@ interface IProsemirrorLink {
 }
 const getProsemirrorLink = (): IProsemirrorLink | undefined => {
   // toRaw is necessary because ProseMirror doesn't behave well when proxied
-  // eslint-disable-next-line max-len
   // https://discuss.prosemirror.net/t/getting-rangeerror-applying-a-mismatched-transaction-even-with-trivial-code/4948/6
   const { state } = toRaw(editView) ?? {}
   if (state) {

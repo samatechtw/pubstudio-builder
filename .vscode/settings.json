@@ -1,5 +1,5 @@
 {
-  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.defaultFormatter": "oxc.oxc-vscode",
   "editor.formatOnSave": true,
   "yaml.format.enable": false,
   "javascript.suggestionActions.enabled": false,
@@ -14,8 +14,7 @@
     "**/.DS_Store": true,
     "**/dist": true,
     "**/Thumbs.db": true,
-    "**/node_modules": true,
-    "**/.nx": true
+    "**/node_modules": true
   },
   "[xml]": {
     "editor.defaultFormatter": "redhat.vscode-xml"
@@ -23,9 +22,6 @@
   "[rust]": {
     "editor.tabSize": 4,
     "editor.defaultFormatter": "rust-lang.rust-analyzer"
-  },
-  "[json]": {
-    "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
   "search.useIgnoreFiles": false,
   "cSpell.words": ["postcss", "pubstudio"],

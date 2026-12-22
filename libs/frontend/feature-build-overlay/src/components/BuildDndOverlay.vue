@@ -195,7 +195,7 @@ const getComponentHoverStyle = (componentId: string | undefined) => {
 const hoverOverlayStyle = computed(() => {
   const show = getPref(editor.value, 'componentMenuHover')
   if (!show) {
-    return
+    return undefined
   }
   const hoverId =
     builderContext.hoveredComponentIdInComponentTree.value ||

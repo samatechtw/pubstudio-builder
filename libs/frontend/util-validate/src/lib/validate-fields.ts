@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-non-null-assertion */
-
 // Standard field validation functions
 
 type ErrorData = Record<string, string | number>
@@ -27,7 +25,7 @@ export const notEmpty = (name: string, data: ValidateData): ValidateResult =>
   notNull(name, data) || data!.length === 0 ? e('errors.null', { name }) : undefined
 
 export const isNumber = (name: string, data: ValidateData): ValidateResult =>
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any
   notNull(name, data) || isNaN(data as any) ? e('errors.number', { name }) : undefined
 
 export const isInt = (name: string, data: ValidateData): ValidateResult =>

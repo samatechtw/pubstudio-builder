@@ -102,6 +102,6 @@ export const undoCommand = (site: ISite, command: ICommand) => {
     [CommandType.SetInstanceOverride]: undoSetInstanceOverride,
     [CommandType.SetComponentState]: undoSetComponentState,
   }[command.type]
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any
   applyFunction(site, command.data as any)
 }

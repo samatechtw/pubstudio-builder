@@ -25,16 +25,16 @@ Verified custom domains route to site-api; everything else goes through platform
 
 ## Where things live
 
-| Area                     | File                                                                    |
-| ------------------------ | ----------------------------------------------------------------------- |
-| Generator service + CLI  | `apps/ssg/`                                                             |
-| Shared root component    | `libs/frontend/feature-render/src/lib/static-site-app.ts`               |
-| Static render mode       | `libs/frontend/util-render` (`RenderMode.Static`, `setCssValidation`)   |
-| Hydration entry          | `apps/web-site/src/main-hydrate.ts` (`nx build-hydrate web-site`)       |
-| Generation trigger       | `backend/site-api/src/app/ssg/generate_static.rs`                       |
-| Row lookup + accounting  | `backend/site-api/src/app/ssg/static_serve.rs`                          |
-| platform-api serve path  | `pubstudio/backend/platform-api/src/app/serve/serve_web_site.rs`        |
-| `static_pages` migration | `backend/site-api/db/sites/migrations/20260707090000_static_pages.sql`  |
+| Area                     | File                                                                   |
+| ------------------------ | ---------------------------------------------------------------------- |
+| Generator service + CLI  | `apps/ssg/`                                                            |
+| Shared root component    | `libs/frontend/feature-render/src/lib/static-site-app.ts`              |
+| Static render mode       | `libs/frontend/util-render` (`RenderMode.Static`, `setCssValidation`)  |
+| Hydration entry          | `apps/web-site/src/main-hydrate.ts` (`pnpm build:hydrate`)             |
+| Generation trigger       | `backend/site-api/src/app/ssg/generate_static.rs`                      |
+| Row lookup + accounting  | `backend/site-api/src/app/ssg/static_serve.rs`                         |
+| platform-api serve path  | `pubstudio/backend/platform-api/src/app/serve/serve_web_site.rs`       |
+| `static_pages` migration | `backend/site-api/db/sites/migrations/20260707090000_static_pages.sql` |
 
 ## Generator
 
@@ -106,7 +106,7 @@ A host-side `sqlite3` open resets the WAL under the pod and causes `disk I/O err
 
 ## Dev / testing
 
-- `nx test ssg` for generation; site-api endpoints in `apps/api-site-test`.
+- `pnpm test apps/ssg` for generation; site-api endpoints in `apps/api-site-test`.
 - Dev Free-tier bandwidth is 7.5 KB, so one static view exhausts it and later requests 509.
   PATCH the site to a paid type, then `GET /api/actions/persist-usage` and `/api/actions/reset-cache`.
 - Site-api pod restarts wipe dev site DBs; reseeded sites are unpublished with no rows.

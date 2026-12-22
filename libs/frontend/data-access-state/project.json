@@ -1,8 +1,0 @@
-{
-  "name": "data-access-state",
-  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
-  "sourceRoot": "libs/frontend/data-access-state/src",
-  "projectType": "library",
-  "targets": {},
-  "tags": ["scope:frontend", "type:data-access"]
-}

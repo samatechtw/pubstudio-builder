@@ -1,4 +1,3 @@
-/* eslint-disable vue/one-component-per-file */
 import { useThemeMenuFonts } from '@pubstudio/frontend/feature-build'
 import { getGlobalStyle, IUseRender } from '@pubstudio/frontend/feature-render'
 import {

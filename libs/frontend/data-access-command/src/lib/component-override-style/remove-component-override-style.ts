@@ -4,8 +4,7 @@ import { IRemoveComponentOverrideStyleData } from '@pubstudio/shared/type-comman
 import { IBreakpointStyles, IComponent, ISite } from '@pubstudio/shared/type-site'
 import { setSelectedComponent } from '../set-selected-component'
 
-export interface RemoveComponentOverrideStyle
-  extends ICommand<IRemoveComponentOverrideStyleData> {
+export interface RemoveComponentOverrideStyle extends ICommand<IRemoveComponentOverrideStyleData> {
   type: CommandType.RemoveComponentOverrideStyle
 }
 

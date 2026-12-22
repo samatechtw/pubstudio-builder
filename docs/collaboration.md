@@ -45,7 +45,7 @@ configuration. Run sequentially: the platform reset helper also resets the hoste
 From the builder repository:
 
 ```sh
-pnpm exec nx test frontend-feature-site-store-init
+pnpm test libs/frontend/feature-site-store-init
 (cd apps/api-site-test && ../../node_modules/.bin/vitest run test/integration/collaboration.spec.ts)
 cd backend
 cargo test -p lib-shared-site-api collaboration

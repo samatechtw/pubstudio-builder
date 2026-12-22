@@ -5,9 +5,7 @@
 //
 // The registry in op-registry.ts covers the other half — a new CommandType with no entry.
 //
-// Nothing imports this file: it exists purely to be typechecked. `nx test
-// feature-agent-tools` runs tsc over tsconfig.typecheck.json before vitest, because
-// neither vite nor eslint typechecks and CI has no tsc step of its own.
+// CI checks this file with `pnpm typecheck`. No other file imports it.
 
 import {
   IAddComponentData,
@@ -127,7 +125,7 @@ type Accounted<TData, TOp extends AnyOpDef> = [Unaccounted<TData, TOp>] extends 
       fields: Unaccounted<TData, TOp>
     }
 
-/* eslint-disable @typescript-eslint/no-unused-vars */
+/* oxlint-disable no-unused-vars */
 const _addComponent: Accounted<IAddComponentData, typeof addComponentOp> = true
 const _editComponent: Accounted<IEditComponentData, typeof editComponentOp> = true
 const _removeComponent: Accounted<IRemoveComponentData, typeof removeComponentOp> = true
@@ -204,4 +202,4 @@ const _replaceTranslations: Accounted<
   IReplaceTranslationsData,
   typeof replaceTranslationsOp
 > = true
-/* eslint-enable @typescript-eslint/no-unused-vars */
+/* oxlint-enable no-unused-vars */

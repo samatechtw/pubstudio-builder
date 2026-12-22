@@ -1,5 +1,3 @@
-/* eslint-disable @nx/enforce-module-boundaries */
-
 import { iteratePage, RenderMode } from '@pubstudio/frontend/util-render'
 import {
   computeLocationParts,
@@ -21,7 +19,6 @@ import { EditorMode } from '@pubstudio/shared/type-site'
 
 import type { IPage, ISite } from '@pubstudio/shared/type-site'
 import type { IRouteWithPathRegex } from '@pubstudio/frontend/util-router'
-/* eslint-enable @nx/enforce-module-boundaries */
 
 export {
   computeLocationParts,

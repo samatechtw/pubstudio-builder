@@ -68,11 +68,11 @@ export const useEditHotkey = (options?: IUseEditHotkeyOptions): IUseEditHotkey =
     } else {
       const hotkeys = editor.hotkeys ?? {}
       const hotkeyState = hotkeys[state] ?? {}
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // oxlint-disable-next-line typescript/no-explicit-any
       hotkeyState[newKey as Keys] = action as any
       delete hotkeyState[oldKey as Keys]
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // oxlint-disable-next-line typescript/no-explicit-any
       hotkeys[state] = hotkeyState as any
       editor.hotkeys = hotkeys
       clearEditing()

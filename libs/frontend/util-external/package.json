@@ -2,17 +2,15 @@
   "name": "@pubstudio/util",
   "version": "1.0.1",
   "description": "PubStudio utility functions.",
-  "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "./build.sh",
-    "preview": "vite preview"
-  },
+  "keywords": [],
+  "license": "MIT",
+  "author": "",
   "files": [
     ".",
     "./dist",
     "./dist/assets"
   ],
+  "type": "module",
   "main": "./dist/pubstudio-util.umd.js",
   "module": "./dist/pubstudio-util.es.js",
   "types": "./dist/pubstudio-util.es.d.ts",
@@ -27,9 +25,11 @@
       "require": "./dist/builder.css"
     }
   },
-  "keywords": [],
-  "author": "",
-  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "./build.sh",
+    "preview": "vite preview"
+  },
   "dependencies": {
     "vue": "^3.5.13"
   },

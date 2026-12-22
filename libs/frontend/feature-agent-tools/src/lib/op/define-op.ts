@@ -32,9 +32,9 @@ export interface IOpDef<
   example(site: ISite): NoInfer<TInput>
 }
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* oxlint-disable typescript/no-explicit-any */
 export type AnyOpDef = IOpDef<any, any, any, any>
-/* eslint-enable @typescript-eslint/no-explicit-any */
+/* oxlint-enable typescript/no-explicit-any */
 
 // Identity helper. The TData binding is explicit so `derived`/`omitted` are checked
 // against the command data type, while everything else is inferred.

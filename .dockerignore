@@ -14,7 +14,6 @@
 !package*.json
 !pnpm-lock.yaml
 !.npmrc
-!nx.json
 !tools/scripts/package-subset.js
 !tools/scripts/package-subset-module.js
 !tools/nginx

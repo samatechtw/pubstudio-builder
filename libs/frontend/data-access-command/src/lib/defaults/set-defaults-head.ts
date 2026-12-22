@@ -60,7 +60,7 @@ const addHeadField = (
     if (head) {
       head.splice(index, 0, newValue)
     } else {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // oxlint-disable-next-line typescript/no-explicit-any
       site.defaults.head[tag as keyof IHead] = [newValue] as any
     }
   }

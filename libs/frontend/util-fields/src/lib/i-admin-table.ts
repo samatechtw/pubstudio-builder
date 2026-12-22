@@ -1,6 +1,6 @@
 import { IDropdownMenuItem } from '@pubstudio/frontend/type-ui-widgets'
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type IAdminTableItem = Record<string, any>
 
 export type IAdminTableActionEvent = () => void
@@ -18,7 +18,7 @@ export interface ITableSort {
 
 export type AdminTablePageSize = 25 | 50 | 100
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export interface Column<TableItem = any> {
   label: string
   slot?: string

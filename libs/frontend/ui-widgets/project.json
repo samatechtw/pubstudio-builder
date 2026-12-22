@@ -1,8 +1,0 @@
-{
-  "name": "frontend-ui-widgets",
-  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
-  "sourceRoot": "libs/frontend/ui-widgets/src",
-  "projectType": "library",
-  "targets": {},
-  "tags": ["scope:frontend", "type:ui"]
-}

@@ -1,10 +1,9 @@
 import libAssetsPlugin from '@laynezh/vite-plugin-lib-assets'
 import Vue from '@vitejs/plugin-vue'
-import { tsconfigBaseAliases } from 'nx-vue3-vite'
 import path from 'path'
 import { defineConfig } from 'vite'
 import dts from 'vite-plugin-dts'
-// eslint-disable-next-line @nx/enforce-module-boundaries
+import { declarationAliases } from '../util-vite-config/src/declaration-aliases'
 import { assetsInclude } from '../../../libs/frontend/util-vite-config/src'
 
 const resolve = (p: string): string => path.resolve(__dirname, p)
@@ -13,16 +12,16 @@ export default defineConfig({
   assetsInclude,
   plugins: [
     Vue(),
-    dts({ bundleTypes: true }),
+    dts({ bundleTypes: true, pathsToAliases: false, aliases: declarationAliases }),
     libAssetsPlugin({
       limit: 1024 * 4,
       include: /\.(pdf|jpg|jpeg|png|webm|mp4|svg|ttf|woff|woff2)$/,
     }),
   ],
   resolve: {
+    tsconfigPaths: true,
     alias: {
       '@theme/': `${resolve('../ui-theme/src')}/`,
-      ...tsconfigBaseAliases(__dirname),
     },
   },
   build: {

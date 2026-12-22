@@ -136,7 +136,6 @@ const toArray = (commands: ICommand | ICommand[]): ICommand[] =>
 
 interface IValidatedOp {
   name: string
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   resolve: (ctx: IOpCtx) => ICommand | ICommand[]
 }
 

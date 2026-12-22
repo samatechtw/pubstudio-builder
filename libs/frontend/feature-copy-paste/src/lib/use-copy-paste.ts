@@ -165,8 +165,7 @@ export const useCopyPaste = (): IUseCopyPaste => {
       localCopyData.value = serializedCopyData
       addHUD({ text: 'Copied' })
 
-      // Firefox doesn't support clipboard.write ^_^
-      if (typeof ClipboardItem && navigator.clipboard.write) {
+      if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
         navigator.clipboard.write([
           new ClipboardItem({
             'web text/pubstudio': new Blob([serializedCopyData], {
