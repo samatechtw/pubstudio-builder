@@ -1,6 +1,5 @@
 <template>
   <svg height="40" viewBox="0 0 20 20" width="40" xmlns="http://www.w3.org/2000/svg">
-    <!-- eslint-disable max-len -->
     <g
       style="
         stroke: #000;
@@ -18,7 +17,6 @@
       />
       <path d="m14.030578 8.520795 1.450249-1.450249" />
     </g>
-    <!-- eslint-enable max-len -->
   </svg>
 </template>
 

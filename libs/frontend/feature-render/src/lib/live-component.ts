@@ -79,13 +79,12 @@ export const LiveComponent = () => {
             return h('a', renderProps, children)
           }
           const path = router.pathTransform((props.href as string) ?? '')
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
           const { href, ...otherProps } = renderProps
           const linkProps = {
             ...otherProps,
             to: { path },
             routerOverride: router,
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
           } as Record<string, any>
           return h(RouterLink, linkProps, () => children)
         } else if (tag === 'vue') {

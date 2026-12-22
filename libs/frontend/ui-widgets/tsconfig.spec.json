@@ -1,9 +1,0 @@
-{
-  "extends": "./tsconfig.json",
-  "compilerOptions": {
-    "outDir": "../../../dist/out-tsc",
-    "types": ["vitest/globals", "node"],
-    "composite": true
-  },
-  "include": ["**/*.ts", "**/*.spec.ts", "**/*.d.ts"]
-}

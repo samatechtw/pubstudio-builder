@@ -373,7 +373,7 @@ const setWalkthroughState = <T extends IContactFormWalkthrough | IMailingListWal
         editor[walkthroughKey] = undefined
       }
     } else if (state && formId) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // oxlint-disable-next-line typescript/no-explicit-any
       editor[walkthroughKey] = { state, formId } as any
     }
     editor.store?.saveEditor(editor)

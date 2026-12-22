@@ -39,19 +39,22 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/env-setup
       - name: Check code format
-        run: npx nx format:check --base=origin/main
+        run: pnpm format:check
       - name: Type check
         if: success() || failure()
         run: npm run typecheck
       - name: Lint source code
         if: success() || failure()
-        run: npx nx affected -t lint --base=origin/main --parallel=4
+        run: pnpm lint
+      - name: Check module boundaries
+        if: success() || failure()
+        run: pnpm check:boundaries
       - name: Lint commits
         if: success() || failure()
         run: npx commitlint --verbose --from=origin/main
       - name: Run unit tests
         if: success() || failure()
-        run: npx nx affected -t test --base=origin/main --parallel=3
+        run: pnpm test
       - name: Build external lib
         if: success() || failure()
         run: npm run build:feature-external
@@ -68,7 +71,7 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/env-setup
       - name: Build apps
-        run: npx nx run-many -t build --projects="web*" --parallel=3 && npx nx build-hydrate web-site && npx nx build ssg
+        run: pnpm build:site && pnpm build:hydrate && pnpm build:ssg
       - name: Upload web-site bundle
         uses: actions/upload-artifact@v7
         with:
@@ -200,7 +203,7 @@ jobs:
       - uses: ./.github/actions/env-setup
       - name: Run Site API tests
         run: |
-          NODE_OPTIONS=--dns-result-order=ipv4first EXEC_ENV=ci npx nx req-test api-site-test
+          NODE_OPTIONS=--dns-result-order=ipv4first EXEC_ENV=ci pnpm test:api
       # - name: Debug Docker logs
       #   if: always()
       #   run: docker logs ${{env.CID}}

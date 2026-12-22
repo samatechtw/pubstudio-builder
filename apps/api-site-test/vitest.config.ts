@@ -1,9 +1,8 @@
-import { tsconfigBaseAliases } from 'nx-vue3-vite'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   resolve: {
-    alias: tsconfigBaseAliases(__dirname),
+    tsconfigPaths: true,
   },
   test: {
     globals: true,

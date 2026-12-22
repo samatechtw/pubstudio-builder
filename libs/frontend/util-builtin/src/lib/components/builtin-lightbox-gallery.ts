@@ -10,7 +10,6 @@ import {
   lightboxGalleryStyleId,
   lightboxIconWrapStyleId,
   lightboxWrapStyleId,
-  showLightboxBehaviorId,
   stopClickBehaviorId,
   tempChildId,
   verticalStyleId,

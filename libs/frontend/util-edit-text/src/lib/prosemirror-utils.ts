@@ -9,10 +9,8 @@ const posWithoutSpaces = (range: SelectionRange) => {
   let to = $to.pos
   const start = $from.nodeAfter
   const end = $to.nodeBefore
-  /* eslint-disable @typescript-eslint/no-non-null-assertion */
   const spaceStart = start && start.isText ? /^\s*/.exec(start.text!)![0].length : 0
   const spaceEnd = end && end.isText ? /\s*$/.exec(end.text!)![0].length : 0
-  /* eslint-enable @typescript-eslint/no-non-null-assertion */
   if (from + spaceStart < to) {
     from += spaceStart
     to -= spaceEnd

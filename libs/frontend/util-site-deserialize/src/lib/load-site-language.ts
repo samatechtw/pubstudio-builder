@@ -2,7 +2,7 @@ import { LANG_STORAGE_ID } from '@pubstudio/frontend/util-defaults'
 import { ISite } from '@pubstudio/shared/type-site'
 
 const getNavigatorLanguage = () => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any
   const nav = navigator as any
   if (nav?.languages.length) {
     return nav.languages[0]

@@ -1,5 +1,3 @@
-/* eslint-disable @nx/enforce-module-boundaries */
-
 import { toggleEditorMenu } from '@pubstudio/frontend/data-access-command'
 import {
   ApiInjectionKey,
@@ -85,7 +83,6 @@ import type { ICustomDomainRelationViewModel } from '@pubstudio/shared/type-api-
 import type { IPage, ISite } from '@pubstudio/shared/type-site'
 import type { IRouteWithPathRegex } from '@pubstudio/frontend/util-router'
 import type { IMergedSiteData } from '@pubstudio/frontend/feature-sites'
-/* eslint-enable @nx/enforce-module-boundaries */
 
 export {
   store,

@@ -157,8 +157,6 @@ export function highlightPlugin(
   //   function (tr, node, pos, language) {
   //     const attrs = node.attrs || {}
 
-  //     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  //     // @ts-expect-error
   //     attrs['detectedHighlightLanguage'] = language
 
   //     // set the params attribute of the node to the detected language

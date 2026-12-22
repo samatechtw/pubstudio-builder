@@ -38,7 +38,7 @@ export const mergeRecord2 = <T extends IComponentInputs | IComponentEvents>(
   return result
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export const omit = <T extends Record<string, any>, K extends keyof T>(
   target: T,
   key: K,

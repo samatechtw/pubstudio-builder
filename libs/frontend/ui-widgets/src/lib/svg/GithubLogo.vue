@@ -1,5 +1,4 @@
 <template>
-  <!-- eslint-disable max-len -->
   <svg width="98" height="96" viewBox="0 0 98 96" xmlns="http://www.w3.org/2000/svg">
     <path
       fill-rule="evenodd"
@@ -8,7 +7,6 @@
       :fill="color"
     />
   </svg>
-  <!-- eslint-enable max-len -->
 </template>
 
 <script lang="ts" setup>

@@ -64,7 +64,7 @@ const addHeadField = (
       if (head) {
         head.splice(index, 0, newValue as IPageHeadObject)
       } else {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        // oxlint-disable-next-line typescript/no-explicit-any
         page.head[tag as keyof IPageHead] = [newValue] as any
       }
     }

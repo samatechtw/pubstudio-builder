@@ -19,8 +19,8 @@ The Vite dev server is disabled (see the [root README](../../README.md#developme
 Build, then serve the build with the preview server:
 
 ```bash
-npx nx build web-site
-npx nx preview web-site   # serves dist/apps/web-site on 127.0.0.1:8101; rebuild to see changes
+pnpm build:site
+pnpm preview:web-site   # serves dist/apps/web-site on 127.0.0.1:8101; rebuild to see changes
 ```
 
 ### Environment

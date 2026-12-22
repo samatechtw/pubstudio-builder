@@ -1,7 +1,6 @@
 import { IStoredSite } from '@pubstudio/shared/type-site'
 import { ICommandBatch, WireCommand } from '@pubstudio/shared/type-command'
-// Shared with the Rust replay crate; deliberately lives outside any Nx project.
-// eslint-disable-next-line @nx/enforce-module-boundaries
+// Shared with the Rust replay crate.
 import replayFixtures from '../../../../../fixtures/collaboration/replay.json'
 import { applyWireCommands, diffStoredSites } from './collaboration'
 

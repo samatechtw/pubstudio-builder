@@ -1,8 +1,6 @@
 import Vue from '@vitejs/plugin-vue'
-import { tsconfigBaseAliases } from 'nx-vue3-vite'
 import path from 'path'
 import { defineConfig } from 'vite'
-// eslint-disable-next-line @nx/enforce-module-boundaries
 import { assetsInclude } from '../../../libs/frontend/util-vite-config/src'
 
 const resolve = (p: string): string => path.resolve(__dirname, p)
@@ -11,10 +9,10 @@ module.exports = defineConfig({
   assetsInclude,
   plugins: [Vue()],
   resolve: {
+    tsconfigPaths: true,
     alias: {
       '@theme/': `${resolve('../ui-theme/src')}/`,
       '@frontend-assets/': `${resolve('../ui-assets/src')}/`,
-      ...tsconfigBaseAliases(__dirname),
     },
   },
   build: {

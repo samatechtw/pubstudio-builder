@@ -1,5 +1,3 @@
-/* eslint-disable prefer-const */
-/* eslint-disable @typescript-eslint/no-non-null-assertion */
 import {
   Attrs,
   ContentMatch,
@@ -980,7 +978,7 @@ export const macBaseKeymap: { [key: string]: Command } = {
   'Ctrl-a': selectTextblockStart,
   'Ctrl-e': selectTextblockEnd,
 }
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 for (let key in pcBaseKeymap) (macBaseKeymap as any)[key] = pcBaseKeymap[key]
 
 const mac = /Mac|iP(hone|[oa]d)/.test(navigator?.platform ?? '')

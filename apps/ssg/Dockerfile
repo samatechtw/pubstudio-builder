@@ -1,4 +1,4 @@
-# Prerenders published sites to static HTML. Build the bundle first: npx nx build ssg
+# Prerenders published sites to static HTML. Build the bundle first: pnpm build:ssg
 FROM node:lts-slim
 WORKDIR /usr/src/ssg
 

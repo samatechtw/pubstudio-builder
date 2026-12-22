@@ -4,7 +4,7 @@ export const saveFile = (
   fileType: string,
 ) => {
   const blob = new Blob([data as BlobPart], { type: fileType })
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any
   const navAny = window.navigator as any
   if (navAny.msSaveOrOpenBlob) {
     navAny.msSaveBlob(blob, filename)

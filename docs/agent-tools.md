@@ -138,9 +138,7 @@ op-drift.ts(129,7): error TS2322: Type 'boolean' is not assignable to type
 This guards the field set, not semantics. A field whose meaning changes still needs the
 round-trip suite to catch it.
 
-> **Nothing imports `op-drift.ts`** — it exists purely to be typechecked. Neither vite nor
-> eslint typechecks; the workspace `npm run typecheck` (`tsc -p tsconfig.typecheck.json`,
-> run in CI) is the only thing supporting the drift guard.
+> CI runs `pnpm typecheck` to check `op-drift.ts`. No other file imports it.
 
 ## Round-trip suite
 
@@ -184,7 +182,7 @@ before the snapshot is taken, so the comparison stays exact.
 3. Add one `Accounted<...>` line to `op/op-drift.ts`.
 4. Give it an `example()` that actually changes the seeded test site. If it needs state the
    fixture lacks, seed that in `op/test-site.ts`.
-5. `nx test feature-agent-tools`.
+5. `pnpm test libs/frontend/feature-agent-tools`.
 
 One op per `CommandType` — the registry is keyed by command. Where a command covers both
 create and delete (`SetBehavior`), the op takes an explicit flag rather than splitting.

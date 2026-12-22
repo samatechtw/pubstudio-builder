@@ -15,8 +15,10 @@ export interface IStoredSite {
 }
 
 export type IStoredSiteDirty = {
-  [key in keyof Omit<
-    IStoredSite,
-    'updated_at' | 'content_updated_at' | 'revision' | 'operation_floor' | 'preview_id'
-  >]: boolean
+  [
+    key in keyof Omit<
+      IStoredSite,
+      'updated_at' | 'content_updated_at' | 'revision' | 'operation_floor' | 'preview_id'
+    >
+  ]: boolean
 }

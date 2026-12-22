@@ -8,7 +8,7 @@ export const applyUpdateUi = (site: ISite, data: IUpdateUiData) => {
     [UiAction.OpenMixinMenu]: applyOpenMixinMenu,
     [UiAction.CloseMixinMenu]: applyCloseMixinMenu,
   }
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any
   applyFunctions[data.action](site, data.params as any)
 }
 
@@ -17,6 +17,6 @@ export const undoUpdateUi = (site: ISite, data: IUpdateUiData) => {
     [UiAction.OpenMixinMenu]: undoOpenMixinMenu,
     [UiAction.CloseMixinMenu]: undoCloseMixinMenu,
   }
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any
   applyFunctions[data.action](site, data.params as any)
 }

@@ -1,8 +1,0 @@
-{
-  "name": "frontend-util-external",
-  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
-  "sourceRoot": "libs/frontend/util-external/src",
-  "projectType": "library",
-  "targets": {},
-  "tags": ["scope:frontend", "type:util"]
-}

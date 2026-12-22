@@ -49,7 +49,7 @@ export class Schema<T> {
   }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type AnySchema = Schema<any>
 
 export type Infer<S> = S extends Schema<infer T> ? T : never

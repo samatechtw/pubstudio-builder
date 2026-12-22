@@ -217,7 +217,6 @@ export const useToolbar = (): IUseToolbar => {
     }
     if (cmd) {
       // toRaw is necessary because ProseMirror doesn't behave well when proxied
-      // eslint-disable-next-line max-len
       // https://discuss.prosemirror.net/t/getting-rangeerror-applying-a-mismatched-transaction-even-with-trivial-code/4948/6
       const v = toRaw(view)
       cmd(v.state, v.dispatch, v)

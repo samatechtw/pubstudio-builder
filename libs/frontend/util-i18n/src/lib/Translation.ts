@@ -39,14 +39,14 @@ export const I18nT = /*#__PURE__*/ defineComponent({
     },
     plural: {
       type: [Number, String],
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // oxlint-disable-next-line typescript/no-explicit-any
       validator: (val: any): boolean => isNumber(val) || !isNaN(val),
     },
     tag: {
       type: [String, Object],
     },
   },
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any
   setup(props: any, { slots, attrs }): any {
     // NOTE: avoid https://github.com/microsoft/rushstack/issues/1050
     const i18n = useI18n()

@@ -2,17 +2,15 @@
   "name": "@pubstudio/builder",
   "version": "1.3.0",
   "description": "PubStudio editor/renderer/utility functions.",
-  "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "./build.sh",
-    "preview": "vite preview"
-  },
+  "keywords": [],
+  "license": "MIT",
+  "author": "",
   "files": [
     ".",
     "./dist",
     "./dist/assets"
   ],
+  "type": "module",
   "main": "./dist/pubstudio-builder.umd.js",
   "module": "./dist/pubstudio-builder.es.js",
   "types": "./dist/pubstudio-builder.es.d.ts",
@@ -27,16 +25,18 @@
       "require": "./dist/builder.css"
     }
   },
-  "keywords": [],
-  "author": "",
-  "license": "MIT",
-  "peerDependencies": {
-    "vue": "^3.5.13",
-    "petite-vue-i18n": "^11.0.1"
+  "scripts": {
+    "dev": "vite",
+    "build": "./build.sh",
+    "preview": "vite preview"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.1.2",
     "vite": "8.4.5",
     "vite-plugin-singlefile": "^2.3.4"
+  },
+  "peerDependencies": {
+    "petite-vue-i18n": "^11.0.1",
+    "vue": "^3.5.13"
   }
 }

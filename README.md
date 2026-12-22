@@ -64,18 +64,27 @@ docker run -p 8080:80 -e VITE_API_HOST='host.docker.internal:3100' ghcr.io/samat
 - [Contribution Guidelines](docs/contribution.md)
 - [Commit Message](docs/commit-format.md)
 
-Frontend, integration test, and E2E test apps are organized as an [Nx](https://github.com/nrwl/nx) monorepo. A custom plugin called [nx-vue3-vite](https://github.com/samatechtw/nx-vue3-vite/issues) is used for Vue3/Vite app support.
+Apps live in `apps/` and libraries in `libs/<scope>/<type>-<name>/`. Import libraries through
+the public entry points in `tsconfig.base.json`.
 
 The Site API and backend libraries are a Cargo workspace in the `backend/` folder.
 
+### Frontend checks
+
+- `pnpm lint` runs Oxlint. Use `pnpm exec oxlint <path>` for one directory.
+- `pnpm check:boundaries` checks imports between scopes and library types in CI.
+- `pnpm test` runs unit tests. Pass a path to filter them. Use `pnpm test:api` for API tests.
+- `pnpm format:check` checks formatting. Use `pnpm format` to apply Oxfmt.
+- `pnpm typecheck` runs TypeScript.
+
 ### No Vite dev server
 
-The Vite dev server (`vite`, `vite dev`, `nx serve`) is never used, even locally: it serves
+The Vite dev server (`vite`, `vite dev`) is never used, even locally: it serves
 workspace source files over HTTP and has a history of file-read vulnerabilities. Build the
-app and serve the output with `vite preview` (`npx nx preview web-site`) instead.
+app and serve the output with `vite preview` (`pnpm preview:web-site`) instead.
 
 - App Vite configs include `refuseDevServer()`, so `vite` exits with an error instead of
-  starting, and there are no `serve` targets.
+  starting.
 - The preview server binds `127.0.0.1` and only accepts `localhost` Host headers. Expose it
   through a reverse proxy and list the proxy hostname in `PUBSTUDIO_ALLOWED_HOSTS`
   (comma-separated); never bind `0.0.0.0` or set `allowedHosts: true`.

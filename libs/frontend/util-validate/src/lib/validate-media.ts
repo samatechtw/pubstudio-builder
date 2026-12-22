@@ -115,7 +115,7 @@ export async function validateMedia(
       result.type = result.type || extContentType(fileExt)
       return result
     }
-  } catch (error) {
+  } catch {
     errors.push('FILE_TYPE')
   }
   throw { fileErrors: errors || ['errors.default'] }

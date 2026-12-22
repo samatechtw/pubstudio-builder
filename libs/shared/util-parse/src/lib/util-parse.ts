@@ -4,7 +4,7 @@ import { formatISO } from 'date-fns/formatISO'
 export function str2bool(str: string): boolean | undefined {
   try {
     return JSON.parse(str)
-  } catch (e) {
+  } catch {
     return undefined
   }
 }

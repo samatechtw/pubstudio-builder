@@ -65,7 +65,7 @@ const emit = defineEmits<{
 
 const dndProps = computed(() => {
   if (!isAssetDroppable(asset.content_type)) {
-    return
+    return undefined
   }
   let dragType: BuilderDragDataType
   if (asset.content_type === AssetContentType.Pdf) {

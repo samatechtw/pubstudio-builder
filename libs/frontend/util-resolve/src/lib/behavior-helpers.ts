@@ -219,7 +219,7 @@ const getRow = async (
   return tableRequest<ICustomTableRow>(payload)
 }
 
-const getPublicUsage = async (site: ISite, options?: IQueryOptions) => {
+const getPublicUsage = async () => {
   // TODO -- cache usage
   const { data } = await rootSiteApi.authOptRequest<IGetPublicSiteUsageApiResponse>({
     url: `api/sites/${rootSiteApi.siteId.value}/public_usage`,
@@ -255,7 +255,7 @@ export const behaviorHelpers: IBehaviorHelpers = {
   getPublicUsage,
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export const overrideHelper = (name: keyof IBehaviorHelpers, override: any) => {
   behaviorHelpers[name] = override
 }

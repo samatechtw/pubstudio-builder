@@ -56,9 +56,6 @@
       "@pubstudio/frontend/feature-builtin-editor": [
         "./libs/frontend/feature-builtin-editor/src/index.ts"
       ],
-      "@pubstudio/frontend/feature-checkout": [
-        "./libs/frontend/feature-checkout/src/index.ts"
-      ],
       "@pubstudio/frontend/feature-contact-form": [
         "./libs/frontend/feature-contact-form/src/index.ts"
       ],
@@ -170,9 +167,6 @@
       "@pubstudio/frontend/util-test-mock": [
         "./libs/frontend/util-test-mock/src/index.ts"
       ],
-      "@pubstudio/frontend/util-translations": [
-        "./libs/frontend/util-translations/src/index.ts"
-      ],
       "@pubstudio/frontend/util-ui-alert": ["./libs/frontend/util-ui-alert/src/index.ts"],
       "@pubstudio/frontend/util-validate": ["./libs/frontend/util-validate/src/index.ts"],
       "@pubstudio/frontend/util-vite-config": [
@@ -228,11 +222,7 @@
       "@pubstudio/shared/util-test-reset": ["./libs/shared/util-test-reset/src/index.ts"],
       "@pubstudio/shared/util-web-site-api": [
         "./libs/shared/util-web-site-api/src/index.ts"
-      ],
-      "@pubstudio/web/feature-site-resources": [
-        "./libs/web/feature-site-resources/src/index.ts"
-      ],
-      "@pubstudio/web/type-builtins": ["./libs/web/type-builtins/src/index.ts"]
+      ]
     }
   },
   "exclude": ["node_modules", "tmp"]

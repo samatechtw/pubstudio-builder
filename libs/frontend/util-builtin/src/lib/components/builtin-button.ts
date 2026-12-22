@@ -3,12 +3,10 @@ import {
   buttonId,
   buttonStyleId,
   noBehaviorId,
-  setupLoaderBehaviorId,
   tempChildId,
 } from '@pubstudio/frontend/util-ids'
 import {
   ComponentArgPrimitive,
-  EditorEventName,
   IBreakpointStyles,
   IComponent,
   IComponentEvents,

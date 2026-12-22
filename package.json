@@ -1,20 +1,32 @@
 {
   "name": "pubstudio-builder",
   "version": "1.0.0",
-  "packageManager": "pnpm@10.34.10",
   "description": "Page editor, renderer, and backend that powers https://pubstud.io",
-  "engines": {
-    "node": ">=24.11",
-    "npm": ">=8"
+  "keywords": [],
+  "homepage": "https://github.com/samatechtw/pubstudio-builder#README",
+  "bugs": {
+    "url": "https://github.com/samatechtw/pubstudio-builder/issues"
+  },
+  "license": "ISC",
+  "author": "SamaTech",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/samatechtw/pubstudio-builder.git"
   },
   "type": "module",
   "scripts": {
-    "format": "nx format:write",
-    "format:check": "nx format:check",
-    "lint": "nx run-many -t lint",
-    "lint:style": "./node_modules/stylelint/bin/stylelint.js \"**/src/**/*.{css,vue}\"",
+    "format": "oxfmt --write",
+    "format:check": "oxfmt --check",
+    "lint": "oxlint",
+    "check:boundaries": "depcruise apps libs",
+    "test": "vitest run",
+    "test:api": "cd apps/api-site-test && vitest run",
     "typecheck": "tsc -p tsconfig.typecheck.json",
-    "build:web-site": "npx nx build web-site --skip-nx-cache && npx nx build-hydrate web-site --skip-nx-cache && cp ./dist/apps/web-site/index.html ./backend/",
+    "build:site": "cd apps/web-site && vite build --outDir ../../dist/apps/web-site --emptyOutDir --minify terser",
+    "build:hydrate": "cd apps/web-site && vite build --config vite.config.hydrate.ts",
+    "build:ssg": "cd apps/ssg && vite build",
+    "build:web-site": "pnpm build:site && pnpm build:hydrate && cp ./dist/apps/web-site/index.html ./backend/",
+    "preview:web-site": "cd apps/web-site && vite preview --outDir ../../dist/apps/web-site --host 127.0.0.1 --port 8101",
     "build:feature-external": "cd libs/frontend/feature-external && npm run build",
     "build:util-external": "cd libs/frontend/util-external && npm run build",
     "publish": "cd dist/libs/feature-external/ && npm publish --access=public",
@@ -28,22 +40,6 @@
     "prod:build": "cd backend && CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-unknown-linux-gnu-gcc cargo build --release --target aarch64-unknown-linux-gnu",
     "ci:build": "cd backend && cargo build --release",
     "prune": "tools/scripts/prune-all.sh"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/samatechtw/pubstudio-builder.git"
-  },
-  "keywords": [],
-  "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/samatechtw/pubstudio-builder/issues"
-  },
-  "homepage": "https://github.com/samatechtw/pubstudio-builder#README",
-  "author": "SamaTech",
-  "pnpm": {
-    "overrides": {
-      "@samatech/vue-components>vue": "$vue"
-    }
   },
   "dependencies": {
     "@floating-ui/vue": "^2.0.2",
@@ -70,10 +66,6 @@
     "@commitlint/config-conventional": "^21.3.0",
     "@laynezh/vite-plugin-lib-assets": "^2.1.3",
     "@microsoft/api-extractor": "^7.61.2",
-    "@nx/eslint": "24.1.1",
-    "@nx/eslint-plugin": "24.1.1",
-    "@nx/js": "24.1.1",
-    "@nx/workspace": "24.1.1",
     "@samatech/image-api-types": "^0.0.2",
     "@samatech/postcss-basics": "^0.7.4",
     "@samatech/vue-color-picker": "^1.2.0",
@@ -82,27 +74,21 @@
     "@types/node": "^24.19.5",
     "@types/supertest": "^7.2.1",
     "@types/ws": "^8.18.2",
-    "@typescript-eslint/eslint-plugin": "^8.76.0",
-    "@typescript-eslint/parser": "^8.76.0",
     "@videojs/themes": "^1.0.1",
     "@vitejs/plugin-vue": "^6.1.2",
     "@vitest/coverage-v8": "5.1.2",
-    "@vue/eslint-config-typescript": "^14.9.0",
+    "@vue/compiler-sfc": "3.5.48",
     "@vue/language-core": "^3.4.4",
     "commitlint": "^21.3.0",
     "convict": "^6.2.5",
-    "eslint": "^10.17.0",
-    "eslint-config-prettier": "^10.2.0",
-    "eslint-plugin-import-x": "^4.20.4",
-    "eslint-plugin-vue": "^10.13.0",
+    "dependency-cruiser": "18.9.1",
     "esno": "^4.8.0",
     "happy-dom": "21.0.4",
     "jsonwebtoken": "^9.0.3",
     "lightningcss": "^1.33.0",
-    "nx": "24.1.1",
-    "nx-vue3-vite": "0.32.0",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
     "postcss": "^8.5.35",
-    "prettier": "^3.10.3",
     "rollup-plugin-visualizer": "^7.3.0",
     "supertest": "^7.3.2",
     "terser": "^5.51.4",
@@ -111,7 +97,16 @@
     "vite-plugin-dts": "^5.1.2",
     "vite-plugin-singlefile": "^2.3.4",
     "vitest": "5.1.2",
-    "vue-eslint-parser": "^10.5.1",
     "ws": "^8.23.4"
+  },
+  "engines": {
+    "node": ">=24.11",
+    "npm": ">=8"
+  },
+  "packageManager": "pnpm@10.34.10",
+  "pnpm": {
+    "overrides": {
+      "@samatech/vue-components>vue": "$vue"
+    }
   }
 }

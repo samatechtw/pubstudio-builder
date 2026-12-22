@@ -27,7 +27,7 @@ export const mockSerializedComponent = (
       },
       mixins: [verticalStyleId],
     },
-    ...(props ?? {}),
+    ...props,
   }
   return component
 }

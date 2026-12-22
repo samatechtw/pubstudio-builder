@@ -163,7 +163,7 @@ export const testOpCtx = (site: ISite, warn: (m: string) => void = () => 0): IOp
 
 // Key insertion order is not meaningful in the site model, but undo routinely changes it
 // (a deleted key is re-added at the end), so compare with keys sorted.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 const stableStringify = (value: any): string => {
   if (Array.isArray(value)) {
     return `[${value.map(stableStringify).join(',')}]`

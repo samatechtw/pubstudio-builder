@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "singleQuote": true,
+  "semi": false,
+  "printWidth": 90,
+  "ignorePatterns": [
+    "backend",
+    "dist",
+    "**/coverage",
+    "**/artifacts",
+    "tools/prebuilds",
+    "pnpm-lock.yaml",
+    "npm-shrinkwrap.json"
+  ]
+}

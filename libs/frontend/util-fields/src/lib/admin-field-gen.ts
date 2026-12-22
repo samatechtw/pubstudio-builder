@@ -73,7 +73,7 @@ export const makeAsset = (values: IAdminAssetOptional) =>
   })
 
 // TODO add support for IAdminCheckbox
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export const updateFields = <T extends Record<string, any>>(
   form: IAdminForm,
   data: T,

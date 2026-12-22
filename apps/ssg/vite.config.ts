@@ -1,7 +1,5 @@
-import { tsconfigBaseAliases } from 'nx-vue3-vite'
 import path from 'path'
 import { defineConfig } from 'vite'
-// eslint-disable-next-line @nx/enforce-module-boundaries
 import { refuseDevServer } from '../../libs/frontend/util-vite-config/src'
 
 const resolve = (p: string): string => path.resolve(__dirname, p)
@@ -9,7 +7,7 @@ const resolve = (p: string): string => path.resolve(__dirname, p)
 export default defineConfig({
   plugins: [refuseDevServer()],
   resolve: {
-    alias: tsconfigBaseAliases(__dirname),
+    tsconfigPaths: true,
   },
   build: {
     ssr: true,

@@ -1,5 +1,6 @@
 import { isBuiltin } from 'node:module'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { watchFile, unwatchFile } from 'node:fs'
+import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { build, normalizePath } from 'vite'
 import vue from '@vitejs/plugin-vue'
@@ -18,7 +19,19 @@ export async function buildComponent(input, watch, onBundle) {
   if (!file.endsWith('.vue')) throw Error('Expected a Vue component (.vue)')
   const sidecar = file.slice(0, -4) + '.pubstudio.json'
   const entry = normalizePath(resolve(dirname(file), '.pubstudio-entry.js'))
-  const outDir = watch ? await mkdtemp(resolve(tmpdir(), 'pubstudio-watch-')) : undefined
+  const temp = watch
+    ? await mkdtemp(resolve(await realpath(tmpdir()), 'pubstudio-watch-'))
+    : undefined
+  // Rolldown can miss a sidecar created after startup. Watch its path directly
+  // and signal changes through a file that exists for the whole build session.
+  const marker = temp && resolve(temp, 'metadata')
+  const refresh = () => {
+    writeFile(marker, String(Date.now())).catch((error) => console.error(error.message))
+  }
+  if (watch) {
+    await writeFile(marker, '')
+    watchFile(sidecar, { interval: 100 }, refresh).unref()
+  }
   return build({
     configFile: false,
     define: { __VUE_OPTIONS_API__: false },
@@ -46,10 +59,11 @@ export async function buildComponent(input, watch, onBundle) {
             )
         },
         async closeWatcher() {
-          if (outDir) await rm(outDir, { recursive: true, force: true })
+          unwatchFile(sidecar, refresh)
+          if (temp) await rm(temp, { recursive: true, force: true })
         },
         buildStart() {
-          this.addWatchFile(sidecar)
+          if (marker) this.addWatchFile(marker)
         },
         generateBundle: {
           order: 'post',
@@ -82,7 +96,7 @@ export async function buildComponent(input, watch, onBundle) {
       },
     ],
     build: {
-      outDir,
+      outDir: temp && resolve(temp, 'dist'),
       write: watch,
       watch: watch ? { buildDelay: 100 } : null,
       lib: {

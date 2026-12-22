@@ -21,8 +21,10 @@ export interface IUseEditComponentEventFeature {
   removeEvent: (name: string) => void
 }
 
-export interface IResolvedComponentEventBehavior
-  extends Omit<IComponentEventBehavior, 'behaviorId'> {
+export interface IResolvedComponentEventBehavior extends Omit<
+  IComponentEventBehavior,
+  'behaviorId'
+> {
   behavior: IBehavior
 }
 
