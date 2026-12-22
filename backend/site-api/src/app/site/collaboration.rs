@@ -31,7 +31,7 @@ use crate::{
 };
 
 use lib_shared_site_api::collaboration::socket::{
-    close_with_error, read_authentication, serve, MAX_CLIENT_MESSAGE_BYTES,
+    close_auth_error, close_with_error, read_authentication, serve, MAX_CLIENT_MESSAGE_BYTES,
 };
 
 #[derive(Deserialize)]
@@ -361,8 +361,8 @@ async fn collaboration_socket(mut socket: WebSocket, site_id: String, context: A
     let authenticate = || authenticate_token(&context, &token, &[UserType::Admin, UserType::Owner]);
     let user = match authenticate().await {
         Ok(user) => user,
-        Err(_) => {
-            close_with_error(&mut socket, "InvalidAuth", "authentication failed").await;
+        Err(error) => {
+            close_auth_error(&mut socket, error).await;
             return;
         }
     };
@@ -384,13 +384,9 @@ async fn collaboration_socket(mut socket: WebSocket, site_id: String, context: A
 
     // Subscribe before reading the durable log so racing commits are retained.
     let receiver = context.collaboration.subscribe(site_id.clone());
-    serve(
-        socket,
-        receiver,
-        after_revision,
-        || async { authenticate().await.is_ok() },
-        |revision| load_operations(&context, &site_id, revision),
-    )
+    serve(socket, receiver, after_revision, authenticate, |revision| {
+        load_operations(&context, &site_id, revision)
+    })
     .await;
 }
 

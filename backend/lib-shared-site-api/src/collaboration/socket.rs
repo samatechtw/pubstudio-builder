@@ -1,9 +1,11 @@
 //! Shared authenticated WebSocket transport; storage and authorization stay with each API.
 use super::hub::CollaborationSubscription;
+use crate::error::api_error::ApiError;
 use axum::extract::ws::{Message, WebSocket};
 use lib_command_replay::{
     CollaborationClientMessage, CollaborationServerMessage, OperationsResponse,
 };
+use lib_shared_types::shared::user::RequestUser;
 use std::{future::Future, time::Duration};
 use tokio::{
     sync::broadcast,
@@ -22,7 +24,7 @@ pub async fn read_authentication(socket: &mut WebSocket) -> Option<(String, i64)
                     after_revision,
                     reconnect,
                 }) => {
-                    tracing::info!(reconnect, "collaboration socket authentication attempt");
+                    tracing::debug!(reconnect, "collaboration socket authentication attempt");
                     (token, after_revision.max(0))
                 }
                 Err(_) => {
@@ -40,6 +42,15 @@ pub async fn read_authentication(socket: &mut WebSocket) -> Option<(String, i64)
     Some((token, after_revision))
 }
 
+pub async fn close_auth_error(socket: &mut WebSocket, error: ApiError) {
+    // A verification outage should not block retries with an otherwise valid token.
+    if error.status.is_server_error() {
+        close_with_error(socket, "CollaborationUnavailable", "session check failed").await;
+    } else {
+        close_with_error(socket, "InvalidAuth", "authentication failed").await;
+    }
+}
+
 pub async fn serve<F, Fut, E, Check>(
     mut socket: WebSocket,
     mut receiver: CollaborationSubscription,
@@ -47,7 +58,7 @@ pub async fn serve<F, Fut, E, Check>(
     check_session: impl Fn() -> Check,
     load: F,
 ) where
-    Check: Future<Output = bool>,
+    Check: Future<Output = Result<RequestUser, ApiError>>,
     F: Fn(i64) -> Fut,
     Fut: Future<Output = Result<OperationsResponse, E>>,
 {
@@ -116,8 +127,8 @@ pub async fn serve<F, Fut, E, Check>(
                 Err(broadcast::error::RecvError::Closed) => return,
             },
             _ = heartbeat.tick() => {
-                if !check_session().await {
-                    close_with_error(&mut socket, "InvalidAuth", "session expired").await;
+                if let Err(error) = check_session().await {
+                    close_auth_error(&mut socket, error).await;
                     return;
                 }
                 let Ok(response) = load(last_revision).await else { return; };
