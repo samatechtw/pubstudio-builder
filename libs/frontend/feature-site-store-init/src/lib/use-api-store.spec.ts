@@ -141,6 +141,7 @@ describe('useApiStore collaboration queue', () => {
   })
 
   afterEach(() => {
+    vi.unstubAllEnvs()
     vi.unstubAllGlobals()
     vi.useRealTimers()
   })
@@ -251,6 +252,17 @@ describe('useApiStore collaboration queue', () => {
     expect(rebased?.site.name).toEqual('Local name')
     expect(rebased?.site.version).toEqual('remote-version')
     expect(rebased?.site.history).toEqual(site.history)
+  })
+
+  it('keeps remote changes when the active editor saves before canvas refresh', async () => {
+    const { siteStore, site, socket, listener } = await restoreWithSocket()
+    accepted.push(remoteOperation('remote-version'))
+    socket.receive({ type: 'operation', operation: accepted[0], content_updated_at: 51 })
+    await vi.waitFor(() => expect(listener).toHaveBeenCalled())
+    site.name = 'Local edit'
+    await siteStore.save(site, { immediate: true })
+    expect(accepted[1].commands.map((command) => command.section)).toEqual(['name'])
+    expect((await siteStore.restore(123))?.site.version).toEqual('remote-version')
   })
 
   it('delivers socket operations without polling the HTTP operation log', async () => {
@@ -455,6 +467,19 @@ describe('useApiStore collaboration queue', () => {
     ])
   })
 
+  it('uses revision-checked snapshots for sites outside the collaboration rollout', async () => {
+    vi.stubEnv('VITE_SNAPSHOT_SITE_IDS', 'other, identity-id')
+    const { siteStore, site } = await restore()
+    api.update.mockResolvedValueOnce({ revision: 1, content_updated_at: 51 })
+    site.name = 'Snapshot'
+    await siteStore.save(site, { immediate: true })
+    expect(api.update.mock.calls[0][1]).toMatchObject({
+      name: 'Snapshot',
+      base_revision: 0,
+    })
+    expect(api.submit).not.toHaveBeenCalled()
+  })
+
   it('replaces the whole document for snapshot saves and resyncs the revision', async () => {
     const { siteStore, site } = await restore()
     api.update.mockResolvedValue({
@@ -542,6 +567,29 @@ describe('useApiStore collaboration queue', () => {
       removeItem: (key: string) => storage.delete(key),
     })
   }
+
+  it('preserves edits saved after a remote reset while the text editor was open', async () => {
+    mockSession()
+    const { siteStore, site, socket, listener, stored } = await restoreWithSocket()
+    socket.receive({
+      type: 'snapshot_reset',
+      revision: 1,
+      operation_floor: 0,
+      content_updated_at: 51,
+    })
+    await vi.waitFor(() => expect(listener).toHaveBeenCalled())
+    site.name = 'Local edit'
+    await siteStore.save(site)
+    api.get.mockResolvedValueOnce({
+      ...stored,
+      revision: 1,
+      updated_at: '101',
+      version: 'remote',
+    })
+    const restored = await siteStore.restore(123)
+    expect(restored?.site.name).toEqual('Local edit')
+    expect(restored?.site.version).toEqual('remote')
+  })
 
   it('resumes unsent edits after reload with the original batch ID', async () => {
     vi.useFakeTimers()

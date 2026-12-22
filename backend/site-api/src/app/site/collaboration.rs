@@ -14,13 +14,12 @@ use lib_command_replay::{
     SubmitBatchResponse,
 };
 use lib_shared_site_api::collaboration::check_catchup;
-use lib_shared_site_api::collaboration::error::{
-    collaboration_error, internal_error, replay_error,
-};
+use lib_shared_site_api::collaboration::error::{internal_error, replay_error};
 use lib_shared_site_api::{
     error::api_error::ApiError, util::json_extractor::PsJson,
     validator::site_data_len_validator::SiteDataValidator,
 };
+use lib_shared_types::constants::operation_floor;
 use lib_shared_types::shared::user::{RequestUser, UserType};
 use serde::Deserialize;
 use sqlx::{sqlite::SqliteRow, Connection, Row, Sqlite};
@@ -47,7 +46,11 @@ pub async fn submit_operations(
     Extension(user): Extension<RequestUser>,
     PsJson(batch): PsJson<CommandBatch>,
 ) -> Response {
-    match submit_operations_result(&site_id, &context, &user, batch).await {
+    let started = std::time::Instant::now();
+    let command_count = batch.commands.len();
+    let result = submit_operations_result(&site_id, &context, &user, batch).await;
+    lib_shared_site_api::collaboration::log_batch(started, command_count, &result);
+    match result {
         Ok((response, published, content_changed, site_size, site_type)) => {
             if !response.duplicate {
                 context.collaboration.publish(
@@ -147,14 +150,7 @@ async fn submit_operations_result(
     }
 
     let revision: i64 = row.try_get("revision").map_err(internal_error)?;
-    if batch.base_revision > revision {
-        return Err(collaboration_error(
-            StatusCode::CONFLICT,
-            "CollaborationConflict",
-            "base_revision is newer than the canonical site",
-            None,
-        ));
-    }
+    lib_shared_site_api::collaboration::validate_base_revision(batch.base_revision, revision)?;
     let document = StoredSiteDocument::from_stored(
         row.try_get("name").map_err(internal_error)?,
         row.try_get("version").map_err(internal_error)?,
@@ -228,6 +224,15 @@ async fn submit_operations_result(
     .await
     .map_err(internal_error)?;
     let operation = map_operation(&inserted).map_err(internal_error)?;
+    let floor = operation_floor(next_revision);
+    if floor > 0 {
+        sqlx::query("DELETE FROM site_operations WHERE site_version_id = ? AND revision < ?")
+            .bind(version_id)
+            .bind(floor)
+            .execute(tx.as_mut())
+            .await
+            .map_err(internal_error)?;
+    }
     let published = row.try_get("published").map_err(internal_error)?;
     let site_size = (context_json.len() + defaults_json.len() + pages_json.len()) as u64;
     tx.commit().await.map_err(internal_error)?;
@@ -295,7 +300,11 @@ async fn load_operations(
            ORDER BY revision ASC LIMIT 1000"#,
     )
     .bind(version_id)
-    .bind(after_revision.max(0))
+    .bind(
+        after_revision
+            .max(0)
+            .max(operation_floor(current_revision) - 1),
+    )
     .fetch_all(&mut *tx)
     .await
     .map_err(|error| ApiError::internal_error().message(error))?;
@@ -308,7 +317,7 @@ async fn load_operations(
         after_revision,
         OperationsResponse {
             current_revision,
-            operation_floor: 0,
+            operation_floor: operation_floor(current_revision),
             content_updated_at,
             operations,
             snapshot_required: false,

@@ -78,7 +78,7 @@ describe('Publish Site', () => {
     await api
       .patch(`${testEndpoint}/${siteId}`)
       .set('Authorization', adminAuth)
-      .send({ context: newContext })
+      .send({ base_revision: 0, context: newContext })
       .expect(200)
 
     // Create preview link

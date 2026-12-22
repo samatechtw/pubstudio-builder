@@ -62,12 +62,18 @@ pub async fn update_site(
     }
     let base_revision = dto.base_revision;
     let has_update_key = dto.update_key.is_some();
-    let document_changed = dto.name.is_some()
-        || dto.version.is_some()
+    let replaces_document = dto.version.is_some()
         || dto.context.is_some()
         || dto.defaults.is_some()
         || dto.pages.is_some()
         || dto.page_order.is_some();
+
+    if replaces_document && base_revision.is_none() {
+        return Err(
+            ApiError::bad_request().message("base_revision is required for document changes")
+        );
+    }
+    let document_changed = replaces_document || dto.name.is_some();
 
     // Update `content_updated_at` if any of `defaults`, `context`, or `pages` changes.
     let mut content_updated_at: Option<i64> = None;
@@ -131,7 +137,7 @@ pub async fn update_site(
             id,
             CollaborationServerMessage::SnapshotReset {
                 revision: site.revision,
-                operation_floor: 0,
+                operation_floor: lib_shared_types::constants::operation_floor(site.revision),
                 content_updated_at: site.content_updated_at,
             },
         );

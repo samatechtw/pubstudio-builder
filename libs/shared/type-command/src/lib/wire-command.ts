@@ -97,6 +97,7 @@ export interface ICollaborationAuthenticateMessage {
   type: 'authenticate'
   token: string
   after_revision: number
+  reconnect?: boolean
 }
 
 export type CollaborationServerMessage =

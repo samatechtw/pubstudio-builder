@@ -14,6 +14,8 @@ are not handled.
 
 Imports, templates and resets replace the document with a PATCH. Both APIs check
 `base_revision` in the update query and return `409 UpdateStale` on a mismatch.
+Changes to version, context, defaults, pages or page order require a revision.
+Name and metadata updates can omit it.
 **Overwrite Data** fetches the latest revision before trying again. A successful
 replacement sends `snapshot_reset` to other tabs. Pending edits survive a reload
 in session storage and replay only on the latest version.
@@ -33,10 +35,15 @@ the durable log and deduplicates queued events by revision. Catch-up reads use a
 database transaction. Missing, compacted, or truncated operation ranges trigger a snapshot
 reset before partial operations are sent. Socket writes time out after ten seconds.
 
-Fan-out is process-local. A hosted site's SQLite database pins it to one Site API
-instance. Heartbeats reconcile the durable log every 25 seconds so a missed
-notification does not leave a client permanently stale. Immediate fan-out across
-multiple Platform API replicas would require a shared event broker.
+Hosted sites use one Site API instance per SQLite database. Platform API replicas use
+PostgreSQL LISTEN/NOTIFY to signal a new revision and read changes from the durable log.
+Heartbeats reconcile missed notifications every 25 seconds. Each site version retains
+up to 1,000 revisions. Older clients reload a snapshot and expired retries return 409.
+
+Set `VITE_SNAPSHOT_SITE_IDS` to a comma-separated list of site UUIDs at web build time
+to use revision-checked PATCH saves and skip live subscriptions for those sites.
+Batch logs include command count, elapsed milliseconds and conflicts. Socket authentication
+logs identify reconnect attempts. The canvas defers refresh during rich-text editing.
 
 Shared integration contract and socket test helpers are in `libs/shared/util-test-collaboration`.
 The hosted and platform test entry points supply only URLs, authentication, and reset

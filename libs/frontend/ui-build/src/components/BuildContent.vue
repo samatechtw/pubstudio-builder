@@ -19,7 +19,7 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, onMounted, onUnmounted, ref, StyleValue } from 'vue'
+import { computed, onMounted, onUnmounted, ref, StyleValue, watch } from 'vue'
 import { debounce } from '@pubstudio/shared/util-debounce'
 import { Css, IRawStyle } from '@pubstudio/shared/type-site'
 import { findStyles } from '@pubstudio/frontend/util-component'
@@ -105,8 +105,14 @@ const resizeObserver = new ResizeObserver(
 )
 
 // Refresh site from API when page is made visible, to avoid write conflicts
+let refreshPending = false
 const checkOutdated = async () => {
+  if (editor.value?.editView) {
+    refreshPending = true
+    return
+  }
   if (!document.hidden) {
+    refreshPending = false
     const restored = await siteStore.restore(site.value.content_updated_at)
     setRestoredSite(restored)
     if (restored) {
@@ -114,6 +120,14 @@ const checkOutdated = async () => {
     }
   }
 }
+
+watch(
+  () => editor.value?.editView,
+  (view) => {
+    if (!view && refreshPending) void checkOutdated()
+  },
+  { flush: 'post' },
+)
 
 onMounted(() => {
   if (contentWindowRef.value) {

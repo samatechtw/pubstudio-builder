@@ -37,6 +37,7 @@ describe('Get site head', () => {
     const newDesc = 'SITE 3 DESCRIPTION'
     const siteId = '870aafc9-36e9-476a-b38c-c1aaaad9d9fe'
     const payload: IUpdateSiteApiRequest = {
+      base_revision: 0,
       defaults: `{"homePage":"/test","head":{"title":"${newTitle}","description":"${newDesc}"}}`,
     }
     // Update site defaults

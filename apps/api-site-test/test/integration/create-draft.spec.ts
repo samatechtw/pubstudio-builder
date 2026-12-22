@@ -105,7 +105,7 @@ describe('Create Site Draft', () => {
       // Update draft
       await api
         .patch(`/api/sites/${siteId}`)
-        .send({ pages: newData1 })
+        .send({ base_revision: 0, pages: newData1 })
         .set('Authorization', ownerAuth)
         .expect(200)
 

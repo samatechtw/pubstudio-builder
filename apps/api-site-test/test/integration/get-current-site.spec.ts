@@ -31,7 +31,7 @@ describe('Get Current Site', () => {
       await api
         .patch(`/api/sites/${siteId}`)
         .set('Authorization', adminAuth)
-        .send({ context: newData1 })
+        .send({ base_revision: 0, context: newData1 })
         .expect(200)
 
       // Make sure live site is published
@@ -61,7 +61,7 @@ describe('Get Current Site', () => {
       // Update the draft
       await api
         .patch(`/api/sites/${siteId}`)
-        .send({ context: newData2 })
+        .send({ base_revision: 1, context: newData2 })
         .set('Authorization', adminAuth)
         .expect(200)
 
@@ -122,7 +122,7 @@ describe('Get Current Site', () => {
       await api
         .patch(`/api/sites/${siteId}`)
         .set('Authorization', adminAuth)
-        .send({ pages: pagesBefore })
+        .send({ base_revision: 0, pages: pagesBefore })
         .expect(200)
 
       // Verify pages filter out with `public: false`

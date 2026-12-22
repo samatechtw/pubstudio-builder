@@ -45,6 +45,9 @@ runs:
       env:
         GITHUB_TOKEN: ${{ inputs.github_token }}
       run: |
-        export NEXT_VERSION=$(unset GITHUB_ACTIONS && npx semantic-release --dry-run --no-ci --branches main | grep 'The next release version is' | sed -E 's/.* ([[:digit:].]+)$/\1/')
-        echo "$NEXT_VERSION"
+        set -o pipefail
+        unset GITHUB_ACTIONS
+        preview=$(mktemp)
+        semantic-release --dry-run --no-ci --branches main | tee "$preview"
+        NEXT_VERSION=$(sed -nE 's/.*The next release version is ([[:digit:].]+).*/\1/p' "$preview")
         echo "next_version=$NEXT_VERSION" >> $GITHUB_OUTPUT
