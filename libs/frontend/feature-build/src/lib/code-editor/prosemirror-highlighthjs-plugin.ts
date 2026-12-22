@@ -10,12 +10,9 @@ import type { Mapping } from 'prosemirror-transform'
 import { Decoration, DecorationSet } from 'prosemirror-view'
 import { getHighlightDecorations } from './get-highlight-decorations'
 
-// TODO `map` is not actually part of the exposed api for Decoration,
-// so we have to add our own type definitions to expose it
-declare module 'prosemirror-view' {
-  interface Decoration {
-    map: (mapping: Mapping, offset: number, oldOffset: number) => Decoration
-  }
+// ProseMirror omits the internal map method from its public Decoration type.
+interface MappableDecoration extends Decoration {
+  map(mapping: Mapping, offset: number, oldOffset: number): Decoration | null
 }
 
 /** Describes the current state of the highlightPlugin  */
@@ -113,7 +110,7 @@ export class DecorationCache {
       } else if (pos !== result.pos) {
         // update the decorations' from/to values to match the new node position
         const updatedDecorations = decorations
-          .map((d) => d.map(mapping, 0, 0))
+          .map((d) => (d as MappableDecoration).map(mapping, 0, 0))
           .filter((d) => d !== null)
         returnCache.replace(pos, result.pos, mappedNode, updatedDecorations)
       }

@@ -62,12 +62,6 @@ export interface IPubStudioAgentApi {
   readonly _meta: IDescribeResult
 }
 
-declare global {
-  interface Window {
-    PubStudio?: IPubStudioAgentApi
-  }
-}
-
 // Single-op shortcut, generated from the registry: PubStudio.op.setComponentStyle({…})
 const opShortcuts = (): IPubStudioAgentApi['op'] =>
   Object.fromEntries(

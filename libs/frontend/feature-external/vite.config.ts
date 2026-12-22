@@ -2,7 +2,7 @@ import Vue from '@vitejs/plugin-vue'
 import path from 'path'
 import { defineConfig } from 'vite'
 import dts from 'vite-plugin-dts'
-import { declarationAliases } from '../util-vite-config/src/declaration-aliases'
+import { declarationOptions } from '../util-vite-config/src/declaration-aliases'
 import { assetsInclude } from '../../../libs/frontend/util-vite-config/src'
 
 const resolve = (p: string): string => path.resolve(__dirname, p)
@@ -10,10 +10,7 @@ const resolve = (p: string): string => path.resolve(__dirname, p)
 export default defineConfig({
   assetsInclude,
   define: { 'process.env.NODE_ENV': JSON.stringify('production') },
-  plugins: [
-    Vue(),
-    dts({ bundleTypes: true, pathsToAliases: false, aliases: declarationAliases }),
-  ],
+  plugins: [Vue(), dts(declarationOptions)],
   resolve: {
     tsconfigPaths: true,
     alias: {
