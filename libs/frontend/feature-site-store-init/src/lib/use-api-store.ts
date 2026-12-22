@@ -122,10 +122,10 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
   let syncPromise: Promise<void> | undefined
   let updatePromise: Promise<void> | undefined
   let snapshotRefreshRequired = false
-  // Remote operations were merged into `pendingSnapshot` but the reactive builder site
-  // has not received them yet. A socket notification asks the builder to restore them.
-  let remoteChangePending = false
+  // The canvas may still show the previous snapshot during a rich-text edit.
+  let canvasSnapshot: IStoredSite | undefined
   let loadedVersionId: string | undefined
+  let snapshotOnly = false
   let clientId = ''
   let collaborationUrl: string | undefined
   let collaborationToken: (() => string | null | undefined) | undefined
@@ -274,6 +274,8 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
         collaborationToken = () => apiClient.userToken?.value
       }
     }
+    const snapshotSites: string = import.meta.env.VITE_SNAPSHOT_SITE_IDS ?? ''
+    snapshotOnly = snapshotSites.split(',').some((id) => id.trim() === siteId.value)
     clientId = getClientId()
     setCollaborationClientId(clientId)
     if (typeof window !== 'undefined') {
@@ -341,6 +343,7 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
       return
     }
 
+    const previousSnapshot = pendingSnapshot
     const pendingCommands = pendingSnapshot
       ? diffStoredSites(apiSnapshot, pendingSnapshot)
       : []
@@ -365,7 +368,7 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
     if (!contentDirty.value) markClean()
     updateLocalCache(response.content_updated_at)
     if (operations.some((operation) => operation.client_id !== clientId)) {
-      remoteChangePending = true
+      canvasSnapshot ??= previousSnapshot
     }
   }
 
@@ -402,7 +405,7 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
   }
 
   const notifyCollaboration = () => {
-    if (!remoteChangePending && !snapshotRefreshRequired) return
+    if (!canvasSnapshot && !snapshotRefreshRequired) return
     for (const listener of collaborationListeners) listener()
   }
 
@@ -456,6 +459,7 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
   const connectCollaboration = () => {
     socketWanted = loadedVersionId === 'latest' && collaborationListeners.size > 0
     if (
+      snapshotOnly ||
       !socketWanted ||
       !collaborationUrl ||
       typeof WebSocket === 'undefined' ||
@@ -478,6 +482,7 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
           type: 'authenticate',
           token,
           after_revision: revisionOf(apiSnapshot),
+          reconnect: reconnectAttempt > 0,
         }),
       )
     }
@@ -559,6 +564,7 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
 
   const submitPending = async () => {
     if (!apiSnapshot || !pendingSnapshot || outboundPaused) return
+    if (snapshotOnly) return replaceSnapshot(revisionOf(apiSnapshot))
     saveError.value = undefined
     requestInFlight.value = true
     try {
@@ -594,6 +600,7 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
       recordSaveError(error, submitPending)
     } finally {
       requestInFlight.value = false
+      if (!outboundPaused) notifyCollaboration()
     }
   }
 
@@ -623,6 +630,7 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
         operation_floor: result.operation_floor ?? 0,
         content_updated_at: result.content_updated_at,
       }
+      canvasSnapshot = undefined
       ownSnapshotRevision = result.revision
       snapshotRefreshRequired = result.revision === undefined
       outboundPaused = false
@@ -668,7 +676,24 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
       siteSaveAlert.value = SiteSaveAlert.Disabled
       return
     }
-    const stored = storeSite(site)
+    let stored = storeSite(site)
+    if (canvasSnapshot && pendingSnapshot && !options?.snapshot) {
+      // Only apply changes made on the canvas. A full diff against the server
+      // would undo remote edits that the editor has not displayed yet.
+      const changes = diffStoredSites(canvasSnapshot, stored)
+      canvasSnapshot = stored
+      try {
+        stored = {
+          ...rebasePending(pendingSnapshot, changes),
+          editor: stored.editor,
+          history: stored.history,
+        }
+      } catch {
+        pendingSnapshot = stored
+        preserveRecovery('Conflicting edit while updating the canvas', changes)
+        return
+      }
+    }
     stored.content_updated_at =
       site.content_updated_at ?? pendingSnapshot?.content_updated_at
     savePrivateState(stored)
@@ -715,6 +740,8 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
     if (versionId !== loadedVersionId) disconnectCollaboration()
     const siteData = await getFn(siteId.value, versionId)
     if (!siteData) return undefined
+    // The editor can save more changes after a reset arrives and before it closes.
+    if (snapshotRefreshRequired && versionId === loadedVersionId) persistPending()
     clearTimeout(saveTimer)
     saveTimer = undefined
     retryWrite = undefined
@@ -737,7 +764,7 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
     // still conflicts is discarded into the recovery slot
     outboundPaused = false
     snapshotRefreshRequired = false
-    remoteChangePending = false
+    canvasSnapshot = undefined
     const persisted =
       versionId === 'latest' ? readSession<IPersistedPending>('pending') : undefined
     markClean(false)
@@ -779,8 +806,8 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
       }
       // Older versions are read-only; operations are logged against the latest version
       if (loadedVersionId !== 'latest') return undefined
-      if (remoteChangePending && pendingSnapshot) {
-        remoteChangePending = false
+      if (canvasSnapshot && pendingSnapshot) {
+        canvasSnapshot = undefined
         return restoreSiteHelper(pendingSnapshot)
       }
       try {
@@ -792,8 +819,8 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
         return undefined
       }
       if (snapshotRefreshRequired) return await restoreFull()
-      if (remoteChangePending && pendingSnapshot) {
-        remoteChangePending = false
+      if (canvasSnapshot && pendingSnapshot) {
+        canvasSnapshot = undefined
         return restoreSiteHelper(pendingSnapshot)
       }
       return undefined

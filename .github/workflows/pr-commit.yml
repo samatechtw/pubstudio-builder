@@ -109,6 +109,8 @@ jobs:
           workspaces: backend
       - name: Build app in release mode
         run: cd backend && cargo build --release
+      - name: Check replay against the shared TypeScript fixtures
+        run: cd backend && cargo test --release -p lib-command-replay
       - name: Upload binaries
         uses: actions/upload-artifact@v7
         with:

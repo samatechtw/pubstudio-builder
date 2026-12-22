@@ -82,7 +82,7 @@ describe('Publish Site', () => {
       const draftOrder = ['/about', '/']
       const original = await api
         .patch(`/api/sites/${siteId}`)
-        .send({ pageOrder: initialOrder })
+        .send({ base_revision: 0, pageOrder: initialOrder })
         .set('Authorization', ownerAuth)
         .expect(200)
       expect(original.body.revision).toBeGreaterThan(0)
@@ -104,7 +104,11 @@ describe('Publish Site', () => {
       // Update the draft
       const updated = await api
         .patch(`/api/sites/${siteId}`)
-        .send({ pages: newData1, pageOrder: draftOrder })
+        .send({
+          base_revision: draft.body.revision,
+          pages: newData1,
+          pageOrder: draftOrder,
+        })
         .set('Authorization', ownerAuth)
         .expect(200)
 
@@ -128,7 +132,10 @@ describe('Publish Site', () => {
       // Update the draft again
       await api
         .patch(`/api/sites/${siteId}`)
-        .send({ pages: '{"test":"SOME NEWER DATA"}' })
+        .send({
+          base_revision: updated.body.revision,
+          pages: '{"test":"SOME NEWER DATA"}',
+        })
         .set('Authorization', ownerAuth)
         .expect(200)
 

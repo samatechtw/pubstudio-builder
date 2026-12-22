@@ -110,6 +110,8 @@ export const collaborationTests = (options: {
           .sort((left, right) => left - right),
       ).toEqual([1, 2])
 
+      await api.patch(endpoint).set('Authorization', auth).send({ pages: {} }).expect(400)
+
       const stale = await api
         .patch(endpoint)
         .set('Authorization', auth)

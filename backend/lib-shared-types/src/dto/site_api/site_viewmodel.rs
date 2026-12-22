@@ -39,7 +39,7 @@ pub fn to_api_response(site_entity: SiteEntity) -> SiteViewModel {
         },
         content_updated_at: site_entity.content_updated_at,
         revision: site_entity.revision,
-        operation_floor: 0,
+        operation_floor: crate::constants::operation_floor(site_entity.revision),
         updated_at: JsDate {
             timestamp: site_entity.updated_at,
         },

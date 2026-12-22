@@ -11,6 +11,7 @@ import {
 import { resetBuilderContext } from '@pubstudio/frontend/util-builder'
 import {
   IBuildContent,
+  isExpandedId,
   lineClampStyle,
   IPropsBuildContent,
   renderChildren,
@@ -80,7 +81,11 @@ const computeBuilderStyleProps = (
   // even if pointer-events: none; is set on the components.
   builderStyle['pointer-events'] = 'auto'
 
-  if (site.editor?.componentsHidden[component.id]) {
+  // Expanded children have generated ids and no separate visibility controls.
+  if (
+    site.editor?.componentsHidden[component.id] ||
+    (component.state?.hide && isExpandedId(site.context, component.id))
+  ) {
     builderStyle.opacity = '0'
     builderStyle['pointer-events'] = 'none'
   }

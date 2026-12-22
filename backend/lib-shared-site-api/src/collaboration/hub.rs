@@ -7,9 +7,7 @@ use tokio::sync::broadcast;
 const COLLABORATION_CHANNEL_CAPACITY: usize = 512;
 
 /// Process-local fan-out for collaboration events. A hosted site is pinned to one
-/// Site API instance because its canonical database is SQLite. Platform API uses
-/// the same abstraction and can replace it with a distributed publisher if that
-/// service is scaled horizontally in the future.
+/// Site API instance. Platform API also forwards PostgreSQL revision notices here.
 #[derive(Clone, Default)]
 pub struct CollaborationHub {
     channels: Arc<Mutex<HashMap<String, broadcast::Sender<CollaborationServerMessage>>>>,

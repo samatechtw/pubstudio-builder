@@ -22,10 +22,10 @@ describe('Update Site', () => {
   beforeAll(() => {
     api = supertest(testConfig.get('apiUrl'))
     adminAuth = adminAuthHeader()
-    payload = mockUpdateSitePayload()
   })
 
   beforeEach(async () => {
+    payload = mockUpdateSitePayload()
     await resetSites(adminAuth)
     ownerId = '903b3c28-deaa-45dc-a43f-511fe965d34e'
     siteId = '6d2c8359-6094-402c-bcbb-37202fd7c336'
@@ -169,7 +169,7 @@ describe('Update Site', () => {
     })
 
     it('when update_key does not match the saved content_updated_at', () => {
-      payload.update_key = '2023-11-07T08:25:58.131123Z'
+      payload = { name: 'Renamed', update_key: '2023-11-07T08:25:58.131123Z' }
       return api
         .patch(`${testEndpoint}/${siteId}`)
         .set('Authorization', adminAuth)

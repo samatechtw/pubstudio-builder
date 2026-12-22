@@ -41,6 +41,8 @@ pub enum CollaborationClientMessage {
         token: String,
         #[serde(default)]
         after_revision: i64,
+        #[serde(default)]
+        reconnect: bool,
     },
 }
 

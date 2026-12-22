@@ -1,7 +1,8 @@
 # Custom Components
 
 A custom component (called "reusable" in the UI) is a component definition that other
-pages instantiate. Editing a definition updates every instance.
+pages instantiate. Editing a definition updates every instance. The menu shows an inert
+thumbnail of the definition without running its events or widgets.
 
 ## Data model
 

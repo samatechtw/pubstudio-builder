@@ -1,9 +1,38 @@
+use axum::{http::StatusCode, response::Response};
 use lib_command_replay::OperationsResponse;
+use lib_shared_types::constants::operation_floor;
 
 mod hub;
 pub mod socket;
 pub use hub::CollaborationHub;
 pub mod error;
+
+pub fn log_batch<T>(
+    started: std::time::Instant,
+    command_count: usize,
+    result: &Result<T, Response>,
+) {
+    let conflict = matches!(result, Err(response) if response.status() == StatusCode::CONFLICT);
+    tracing::info!(
+        command_count,
+        conflict,
+        elapsed_ms = started.elapsed().as_millis() as u64,
+        "collaboration batch"
+    );
+}
+
+// Once a batch id has been evicted, reject retries based on that old snapshot.
+pub fn validate_base_revision(base: i64, current: i64) -> Result<(), Response> {
+    if base < 0 || base > current || base < operation_floor(current) - 1 {
+        return Err(error::collaboration_error(
+            StatusCode::CONFLICT,
+            "CollaborationConflict",
+            "base_revision is outside the retained revision range",
+            None,
+        ));
+    }
+    Ok(())
+}
 
 // HTTP and WebSocket clients must both reload if the log cannot reach the latest revision.
 pub fn check_catchup(after_revision: i64, mut response: OperationsResponse) -> OperationsResponse {
@@ -60,6 +89,14 @@ mod tests {
                 })
                 .collect(),
         }
+    }
+
+    #[test]
+    fn rejects_evicted_retries_but_accepts_the_oldest_replayable_base() {
+        assert!(validate_base_revision(0, 1000).is_ok());
+        assert!(validate_base_revision(0, 1001).is_err());
+        assert!(validate_base_revision(1, 1001).is_ok());
+        assert!(validate_base_revision(1002, 1001).is_err());
     }
 
     #[test]

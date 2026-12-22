@@ -20,7 +20,11 @@ pub async fn read_authentication(socket: &mut WebSocket) -> Option<(String, i64)
                 Ok(CollaborationClientMessage::Authenticate {
                     token,
                     after_revision,
-                }) => (token, after_revision.max(0)),
+                    reconnect,
+                }) => {
+                    tracing::info!(reconnect, "collaboration socket authentication attempt");
+                    (token, after_revision.max(0))
+                }
                 Err(_) => {
                     close_with_error(socket, "InvalidMessage", "authenticate first").await;
                     return None;
@@ -102,12 +106,13 @@ pub async fn serve<F, Fut, E, Check>(
                         content_updated_at: updated_at,
                     }).await { return; }
                 }
-                Ok(_) => {}
-                Err(broadcast::error::RecvError::Lagged(_)) => {
+                Ok(CollaborationServerMessage::Revision { current_revision, .. }) if current_revision <= last_revision => {}
+                Ok(CollaborationServerMessage::Revision { .. }) | Err(broadcast::error::RecvError::Lagged(_)) => {
                     let Ok(response) = load(last_revision).await else { return; };
                     let Some(revision) = send_catchup(&mut socket, response).await else { return; };
                     last_revision = revision;
                 }
+                Ok(_) => {}
                 Err(broadcast::error::RecvError::Closed) => return,
             },
             _ = heartbeat.tick() => {
