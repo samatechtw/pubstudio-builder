@@ -54,6 +54,7 @@ import {
   IUpdateMixinOrderData,
 } from '@pubstudio/shared/type-command-data'
 import { Infer } from '../schema/schema'
+import { insertHtmlOp, insertBuiltinOp } from '../ops/insert'
 import { setBehaviorArgOp, setBehaviorOp } from '../ops/behavior'
 import {
   addComponentOp,
@@ -127,6 +128,8 @@ type Accounted<TData, TOp extends AnyOpDef> = [Unaccounted<TData, TOp>] extends 
 
 /* oxlint-disable no-unused-vars */
 const _addComponent: Accounted<IAddComponentData, typeof addComponentOp> = true
+const _insertBuiltin: Accounted<IAddComponentData, typeof insertBuiltinOp> = true
+const _insertHtml: Accounted<IAddComponentData, typeof insertHtmlOp> = true
 const _editComponent: Accounted<IEditComponentData, typeof editComponentOp> = true
 const _removeComponent: Accounted<IRemoveComponentData, typeof removeComponentOp> = true
 const _moveComponent: Accounted<IMoveComponentData, typeof moveComponentOp> = true

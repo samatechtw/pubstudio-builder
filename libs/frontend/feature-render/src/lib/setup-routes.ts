@@ -29,7 +29,7 @@ export const setupRoutes = (
       router.addRoute({
         name: '__HOME__',
         path: pathPrefix || '/',
-        alias: pathPrefix + '/home',
+        alias: pathPrefix + page.route,
         component: PageContent,
       })
     }

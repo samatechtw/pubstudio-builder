@@ -41,7 +41,7 @@ pub trait SiteRepoTrait {
     async fn delete_site(&self, id: &str) -> Result<(), DbError>;
     async fn create_site(&self, req: CreateSiteDto) -> Result<SiteEntity, DbError>;
     async fn migrate_db(&self, pool: &SqlitePool) -> Result<(), DbError>;
-    async fn migrate_all(&self, sites: Vec<SiteMetadataEntity>) -> Result<(), DbError>;
+    async fn migrate_all(&self, sites: &[SiteMetadataEntity]) -> Result<(), DbError>;
     async fn get_site_latest_version(
         &self,
         id: &str,
@@ -75,7 +75,13 @@ pub trait SiteRepoTrait {
         id: &str,
         pages: Vec<StaticPageEntity>,
     ) -> Result<(), DbError>;
-    async fn get_static_page(&self, id: &str, route: &str) -> Result<StaticPageEntity, DbError>;
+    async fn get_static_page(
+        &self,
+        id: &str,
+        route: &str,
+        lang: &str,
+    ) -> Result<StaticPageEntity, DbError>;
+    async fn needs_static_pages(&self, id: &str) -> Result<bool, DbError>;
     async fn clear_static_pages(&self, id: &str) -> Result<(), DbError>;
 }
 
@@ -297,7 +303,7 @@ impl SiteRepoTrait for SiteRepo {
         Ok(())
     }
 
-    async fn migrate_all(&self, sites: Vec<SiteMetadataEntity>) -> Result<(), DbError> {
+    async fn migrate_all(&self, sites: &[SiteMetadataEntity]) -> Result<(), DbError> {
         for site in sites {
             let pool = self
                 .db_pool_manager
@@ -535,6 +541,16 @@ impl SiteRepoTrait for SiteRepo {
             .await?;
         let mut tx = pool.begin().await?;
 
+        // A slow render can finish after a later publish or an unpublish.
+        let Some(first) = pages.first() else {
+            return Ok(());
+        };
+        let current: Option<i64> = sqlx::query_scalar(
+            "SELECT content_updated_at FROM site_versions WHERE published = 1 ORDER BY id DESC LIMIT 1",
+        ).fetch_optional(&mut *tx).await?;
+        if current != Some(first.content_updated_at) {
+            return Ok(());
+        }
         sqlx::query("DELETE FROM static_pages")
             .execute(&mut *tx)
             .await?;
@@ -556,14 +572,37 @@ impl SiteRepoTrait for SiteRepo {
         Ok(())
     }
 
-    async fn get_static_page(&self, id: &str, route: &str) -> Result<StaticPageEntity, DbError> {
+    async fn get_static_page(
+        &self,
+        id: &str,
+        route: &str,
+        lang: &str,
+    ) -> Result<StaticPageEntity, DbError> {
         let mut conn = self.get_db_conn(id).await?;
 
         Ok(sqlx::query(
-            r#"SELECT route, body, content_type, content_updated_at FROM static_pages WHERE route = ?"#,
+            r#"SELECT ?1 AS route, body, content_type, content_updated_at FROM static_pages
+               WHERE route IN (?1, ?2, ?3)
+               ORDER BY CASE static_pages.route WHEN ?2 THEN 0 WHEN ?3 THEN 1 ELSE 2 END LIMIT 1"#,
         )
         .bind(route)
+        .bind(format!("{lang}:{route}"))
+        .bind(format!(
+            "{}:{route}",
+            lang.split('-').next().unwrap_or_default()
+        ))
         .try_map(map_to_static_page_entity)
+        .fetch_one(&mut *conn)
+        .await?)
+    }
+
+    async fn needs_static_pages(&self, id: &str) -> Result<bool, DbError> {
+        let mut conn = self.get_db_conn(id).await?;
+        Ok(sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM site_versions v WHERE published = 1
+             AND NOT EXISTS(SELECT 1 FROM static_pages p
+             WHERE p.route = '/' AND p.content_updated_at = v.content_updated_at))",
+        )
         .fetch_one(&mut *conn)
         .await?)
     }
@@ -614,4 +653,64 @@ fn map_site_info_entity(row: SqliteRow) -> Result<SiteInfoEntity, Error> {
         updated_at: row.try_get("updated_at")?,
         published: row.try_get("published")?,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sqlx::sqlite::{SqliteJournalMode, SqlitePoolOptions};
+
+    #[tokio::test]
+    async fn static_pages_follow_the_published_version_and_language() {
+        let pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
+        sqlx::raw_sql("CREATE TABLE site_versions(id INTEGER PRIMARY KEY, published INTEGER, content_updated_at INTEGER);
+            INSERT INTO site_versions VALUES(1,0,10);").execute(&pool).await.unwrap();
+        sqlx::raw_sql(include_str!(
+            "../../db/sites/migrations/20260707090000_static_pages.sql"
+        ))
+        .execute(&pool)
+        .await
+        .unwrap();
+        let manager = DbPoolManager::new(Default::default(), SqliteJournalMode::Memory);
+        manager
+            .site_db_pools
+            .write()
+            .await
+            .insert("test".into(), pool.clone());
+        let repo = SiteRepo {
+            db_pool_manager: manager,
+            manifest_dir: String::new(),
+        };
+        assert!(!repo.needs_static_pages("test").await.unwrap());
+        sqlx::query("UPDATE site_versions SET published=1")
+            .execute(&pool)
+            .await
+            .unwrap();
+        assert!(repo.needs_static_pages("test").await.unwrap());
+        let page = |route: &str, stamp| StaticPageEntity {
+            route: route.into(),
+            body: route.into(),
+            content_type: "text/html".into(),
+            content_updated_at: stamp,
+        };
+        repo.replace_static_pages(
+            "test",
+            vec![page("/", 10), page("fr:/", 10), page("fr-ca:/", 10)],
+        )
+        .await
+        .unwrap();
+        repo.replace_static_pages("test", vec![page("/", 9)])
+            .await
+            .unwrap();
+        assert!(!repo.needs_static_pages("test").await.unwrap());
+        for (lang, expected) in [("fr-ca", "fr-ca:/"), ("fr-fr", "fr:/"), ("en", "/")] {
+            let result = repo.get_static_page("test", "/", lang).await.unwrap();
+            assert_eq!(result.route, "/");
+            assert_eq!(result.body, expected);
+        }
+    }
 }

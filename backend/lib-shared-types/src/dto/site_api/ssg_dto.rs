@@ -32,6 +32,7 @@ pub struct SsgGenerateRequest {
 
 #[derive(Debug, Deserialize)]
 pub struct SsgGeneratedPage {
+    pub language: Option<String>,
     pub route: String,
     pub body: String,
     #[serde(rename = "contentType")]
@@ -52,6 +53,8 @@ pub struct SsgGenerateResponse {
 // platform-api to serve static pages for platform-subdomain requests
 #[derive(Debug, Serialize, Deserialize)]
 pub struct StaticPageViewModel {
+    #[serde(default)]
+    pub etag: String,
     pub route: String,
     pub body: String,
     pub content_type: String,

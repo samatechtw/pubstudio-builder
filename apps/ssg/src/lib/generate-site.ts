@@ -17,23 +17,17 @@ import {
   SSG_GENERATOR,
 } from './ssg-types'
 
-export const renderPageBody = async (
-  site: ISite,
-  page: IPage,
-  // Vue catches errors thrown in setup/render and renders the subtree as a comment node, so
-  // without this a partially rendered page is indistinguishable from a complete one
-  onError?: (message: string) => void,
-): Promise<string> => {
+export const renderPageBody = async (site: ISite, page: IPage): Promise<string> => {
   const siteRef = shallowRef(site)
   const pageRef = shallowRef<IPage | undefined>(page)
   const { App } = createStaticSiteApp(siteRef, pageRef)
   const app = createSSRApp(App)
-  if (onError) {
-    app.config.errorHandler = (err) => {
-      onError(err instanceof Error ? err.message : String(err))
-    }
-  }
-  return renderToString(app)
+  // Vue can swallow subtree failures and leave a comment in the HTML.
+  const errors: unknown[] = []
+  app.config.errorHandler = (error) => errors.push(error)
+  const body = await renderToString(app)
+  if (errors.length) throw new Error(`Render error on ${page.route}: ${errors[0]}`)
+  return body
 }
 
 export const generateSite = async (
@@ -67,48 +61,63 @@ export const generateSite = async (
 
   // The hydration payload is single-encoded JSON, which must match what the
   // hydration runtime passes to unstoreSite.
-  const payload: IStaticSitePayload = {
+  const payload: Omit<IStaticSitePayload, 'context'> = {
     id: input.id,
     name: serialized.name,
     version: serialized.version,
     defaults: JSON.stringify(serialized.defaults),
-    context: JSON.stringify(serialized.context),
     pages: JSON.stringify(serialized.pages),
     pageOrder: JSON.stringify(serialized.pageOrder),
   }
-  const payloadJson = noJs ? undefined : JSON.stringify(payload)
+
   const runtimeSrc = options.runtimeSrc ?? DEFAULT_RUNTIME_SRC
 
-  const lang = site.context.activeI18n ?? 'en'
+  const defaultLang = site.context.activeI18n ?? 'en'
   const origin = options.baseUrl?.replace(/\/$/, '')
   const canonical = (route: string) => (origin ? `${origin}${route}` : undefined)
   const pages: IStaticPage[] = []
   let homeGenerated = false
 
-  for (const route of Object.keys(publicPages)) {
-    const page = site.pages[route]
-    if (!page) {
-      warnings.push(`Page not found after deserialization: ${route}`)
-      continue
-    }
-    const bodyHtml = await renderPageBody(site, page, (message) =>
-      warnings.push(`Render error on ${page.route}: ${message}`),
-    )
-    const head = getHead(site, page)
-    const isHome = page.route === site.defaults.homePage
-    // The home page is served at both its route and `/`; `/` is the canonical one
-    const html = buildHtmlPage({
-      lang,
-      head,
-      bodyHtml,
-      canonicalUrl: canonical(isHome ? '/' : page.route),
-      payloadJson,
-      runtimeSrc,
-    })
-    pages.push({ route: page.route, body: html, contentType: 'text/html' })
-    if (isHome) {
-      pages.push({ route: '/', body: html, contentType: 'text/html' })
-      homeGenerated = true
+  // Language tags are case-insensitive. Keep the site's spelling for translation lookup.
+  const languages = new Map(
+    Object.keys(site.context.i18n).map((lang) => [lang.toLowerCase(), lang]),
+  )
+  languages.set(defaultLang.toLowerCase(), defaultLang)
+  for (const lang of languages.values()) {
+    if (!/^[a-zA-Z0-9_-]{1,35}$/.test(lang))
+      throw new Error('Invalid language code: ' + lang)
+    site.context.activeI18n = lang
+    const language = lang === defaultLang ? undefined : lang.toLowerCase()
+    const payloadJson = noJs
+      ? undefined
+      : JSON.stringify({
+          ...payload,
+          context: JSON.stringify({ ...serialized.context, activeI18n: lang }),
+        })
+    for (const route of Object.keys(publicPages)) {
+      const page = site.pages[route]
+      if (!page) {
+        warnings.push(`Page not found after deserialization: ${route}`)
+        continue
+      }
+      const bodyHtml = await renderPageBody(site, page)
+      const head = getHead(site, page)
+      const isHome = page.route === site.defaults.homePage
+      // The home page is served at both its route and `/`; `/` is the canonical one
+      const html = buildHtmlPage({
+        lang,
+        head,
+        bodyHtml,
+        canonicalUrl: canonical(isHome ? '/' : page.route),
+        siteApiUrl: options.siteApiUrl,
+        payloadJson,
+        runtimeSrc,
+      })
+      pages.push({ language, route: page.route, body: html, contentType: 'text/html' })
+      if (isHome && page.route !== '/') {
+        pages.push({ language, route: '/', body: html, contentType: 'text/html' })
+      }
+      if (isHome) homeGenerated = true
     }
   }
   if (!homeGenerated) {

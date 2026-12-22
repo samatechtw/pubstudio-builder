@@ -5,8 +5,9 @@ for AI agents to drive from outside the app (e.g. `chrome-devtools-mcp`'s `evalu
 against a builder tab). Every mutation goes through the existing command stack, so agent
 edits undo like a human's.
 
-The code is the source of truth. `PubStudio.describeTools()` is the tool and op reference, this
-page covers non-obvious design constraints and maintenance rules.
+See the [agent skill](../skills/pubstudio-builder/SKILL.md) and generated
+[operation reference](agent-tools-reference.md). Use `PubStudio.describeTools()` for
+the schemas supported by the open tab.
 
 ## Enabling
 
@@ -23,7 +24,7 @@ signal and a kill switch, and keep the code out of the default bundle.
 
 The public entry point (`src/index.ts`) exports only `agentToolsEnabled()` and an
 async-wrapped `AgentToolsBridge`. Keep it that way — re-exporting the registry pulls all
-41 op schemas into the builder bundle and defeats the lazy chunk (currently ~55 KB raw /
+op schemas into the builder bundle and defeats the lazy chunk (currently ~55 KB raw /
 17 KB gzipped, loaded only when the flag is on).
 
 ## The central invariant
@@ -53,7 +54,7 @@ the existing undo machinery becomes a correctness oracle for every op we ship (s
 src/lib/
 ├── schema/          # JSON-Schema DSL + shared field schemas (componentId, breakpointId, …)
 ├── op/              # OpDef, registry, drift guard, resolve helpers, test fixture
-├── ops/             # the 41 op definitions, grouped by command family
+├── ops/             # the op definitions, grouped by command family
 ├── read/            # compact agent-facing views (tree text, component views, find)
 ├── tools/           # identify / describeTools / apply / history / status / session
 ├── install.ts       # installs window.PubStudio, returns uninstall()
@@ -106,7 +107,7 @@ and marks the field optional — the op applies the fallback itself in `resolve`
 It is the op and read-selector reference, so an agent calls focused `describeTools()` queries
 repeatedly mid-build. Two rules keep that affordable, and both are easy to undo by accident:
 
-- **`describeTools({ops})` omits the table of contents** (tools, 41 op summaries, the
+- **`describeTools({ops})` omits the table of contents** (tools, op summaries, the
   excluded-command map — 5.7 KB). The agent already has it from `identify()`. `describeTools()`,
   `describeTools({all:true})` and an explicit `toc:true` still include it.
 - **`$defs` as above.** Six style-adjacent ops cost 19.8 KB before both changes and 9.7 KB
@@ -169,7 +170,7 @@ Four things about that suite are easy to get wrong when editing it:
   unresolvable id was green here while producing an empty tag in the builder — resolvers
   have to reject what they cannot resolve, because nothing downstream will.
 
-The mock site is too small to exercise 41 ops — one page, one mixin, one non-root component,
+The mock site is too small to exercise every op — one page, one mixin, one non-root component,
 no behaviors, fonts or override styles. `op/test-site.ts` seeds those with plain commands
 before the snapshot is taken, so the comparison stays exact.
 
@@ -184,8 +185,9 @@ before the snapshot is taken, so the comparison stays exact.
    fixture lacks, seed that in `op/test-site.ts`.
 5. `pnpm test libs/frontend/feature-agent-tools`.
 
-One op per `CommandType` — the registry is keyed by command. Where a command covers both
-create and delete (`SetBehavior`), the op takes an explicit flag rather than splitting.
+Keep one entry per command in `OP_REGISTRY`. Additional ways to create the same command
+belong in `agentOps()`. Run `pnpm test reference.spec.ts -u` after changing an op. The
+reference snapshot runs in the normal CI test suite.
 
 Op names are agent-facing prose, not a mirror of the enum. Drop the `Component` prefix where
 the object is obvious, keep it where there is ambiguity (`setComponentStyle` vs
@@ -214,21 +216,15 @@ the object is obvious, keep it where there is ambiguity (`setComponentStyle` vs
   op's input schema but the envelope belongs to `apply`, so `apply`'s tool doc carries an
   `example` — the same affordance ops get.
 
-### Builtins are not copyable
+### Inserting builtins and HTML
 
-`read({builtins:true})` lists ids for reference. Builtin **behaviors** work directly in
-`setComponentEvent`; builtin **components** do not work in `addComponent({sourceId})`.
-`addComponentHelper` resolves `sourceId` through `resolveComponent`, which only searches
-`context.components`, so a builtin id silently degrades the copy to a bare tag — no
-children, styles, inputs or mixins — and `apply()` reports success. `use-build.ts` avoids
-this by inlining the whole builtin definition into `IAddComponentData` and pushing the
-mixins and theme variables it depends on as sibling commands first. The agent
-equivalent is explicit: build the structure with recursive `children` (below), adding any
-mixins and theme variables the design needs first.
-
-`addComponent` rejects an unresolvable `sourceId` (naming builtins specifically) and a
-`customComponentId` that was never registered. Turning a silent wrong result into an
-error is the whole point — do not relax it to a warning.
+- `insertBuiltin({parentId, sourceId})` takes an id from `read({builtins:true})`.
+  It adds missing styles and behaviors. Lightbox commands use the newly allocated ids.
+  Use `addComponent({sourceId})` for copies of components already in the site.
+- `insertHtml({parentId, html})` accepts one root and optional `parentIndex`. It converts
+  inline styles at the base breakpoint, keeps theme tokens and wraps mixed text in spans.
+  Unsupported tags, attributes and properties reject the tree. Use `div` for sections.
+  Apply mixins explicitly instead of importing classes or stylesheets.
 
 ### Recursive `children`
 
@@ -339,20 +335,3 @@ Included in `identify()`'s orientation payload, but important enough to repeat:
   shorthands. Agents reach for the longhand constantly.
 - `read({styles: {componentId, resolved: true}})` reports which mixin or breakpoint each
   effective value came from. Use it before fighting an inherited value.
-
-## Known gaps
-
-- **No generated op reference.** `describeTools()` is the live source of truth; a
-  `docs/agent-tools-reference.md` generated from `OP_REGISTRY` with a CI drift check was
-  designed but not built.
-- **No skill package** for the agent side of the workflow.
-- **No `insertHtml` op.** An HTML/CSS snippet → `IAddComponentData` tree converter would let
-  an agent add a whole section in one op instead of dozens of id-threaded add/style ops.
-  `AddComponent` already recurses through `children`; only the parse-and-map step is missing.
-  Open choices: class → mixin policy, theme-variable rewriting, `replace`/`wrap` positions,
-  and whether a bad tag rejects the whole snippet (preferred) or is skipped.
-- **Composite builtins cannot be inserted directly.** `MailingList`, `ContactForm`,
-  `ImageGallery`, `NavMenu`, `LightboxGallery` and friends are most of what makes a builtin
-  worth having, and `addComponent` rejects their ids rather than producing an empty tag.
-  Recursive `children` lets an agent build equivalent structures in one op, but the builtin
-  definitions themselves are still only reachable through `use-build.ts`.

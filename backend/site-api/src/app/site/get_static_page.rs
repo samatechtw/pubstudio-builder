@@ -1,5 +1,6 @@
 use axum::{
     extract::{Path, Query, State},
+    http::HeaderMap,
     Json,
 };
 use lib_shared_site_api::error::api_error::ApiError;
@@ -14,13 +15,10 @@ pub async fn get_static_page(
     Path(site_id): Path<String>,
     Query(query): Query<GetStaticPageQuery>,
     State(context): State<ApiContext>,
+    headers: HeaderMap,
 ) -> Result<Json<StaticPageViewModel>, ApiError> {
-    let served = serve_static_page(&context, &site_id, &query.path)
+    let served = serve_static_page(&context, &site_id, &query.path, &headers)
         .await?
         .ok_or_else(|| ApiError::not_found().message("No static page for route"))?;
-    Ok(Json(StaticPageViewModel {
-        route: served.page.route,
-        body: served.page.body,
-        content_type: served.page.content_type,
-    }))
+    Ok(Json(served))
 }

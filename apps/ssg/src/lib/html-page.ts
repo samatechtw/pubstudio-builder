@@ -58,6 +58,7 @@ export interface IHtmlPageOptions {
   // Absolute URL of this page, when the site's domain is known
   canonicalUrl?: string
   // JSON payload for `window.__PUBSTUDIO_SITE__`; omitted under noJs
+  siteApiUrl?: string
   payloadJson?: string
   runtimeSrc?: string
 }
@@ -88,14 +89,11 @@ export const buildHtmlPage = (options: IHtmlPageOptions): string => {
   ]
   const bodyLines = [`<div id="app">${bodyHtml}</div>`]
   if (payloadJson && runtimeSrc) {
-    // Escape `<` so `</script>` inside the JSON cannot close the tag early
-    const safePayload = payloadJson.replace(/</g, '\\u003c')
-    // ___SITE_API_URL___ is substituted by platform-api when it serves the page.
-    // site-api serves it raw and the hydration runtime falls back to the same-origin API
-    bodyLines.push(
-      `<script>window.__PUBSTUDIO_SITE_API__ = '___SITE_API_URL___';` +
-        `window.__PUBSTUDIO_SITE__ = ${safePayload}</script>`,
-    )
+    // Platform substitutes the placeholder. Custom domains use the same-origin Site API.
+    const apiUrl = JSON.stringify(options.siteApiUrl ?? '___SITE_API_URL___')
+    const script = `window.__PUBSTUDIO_SITE_API__ = ${apiUrl};window.__PUBSTUDIO_SITE__ = ${payloadJson}`
+    // Prevent embedded </script> tags from ending the script early.
+    bodyLines.push(`<script>${script.replace(/</g, '\\u003c')}</script>`)
     bodyLines.push(`<script defer src="${escapeAttr(runtimeSrc)}"></script>`)
   }
   return [

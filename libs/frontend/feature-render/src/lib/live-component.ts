@@ -5,8 +5,17 @@ import {
 } from '@pubstudio/frontend/util-render'
 import { RouterLink } from '@pubstudio/frontend/util-router'
 import { getSiteRouter } from '@pubstudio/frontend/util-runtime'
-import { IComponent, ISite } from '@pubstudio/shared/type-site'
-import { defineComponent, h, onMounted, onUnmounted, PropType, toRefs } from 'vue'
+import { IComponent, IPage, ISite } from '@pubstudio/shared/type-site'
+import {
+  defineComponent,
+  h,
+  inject,
+  Ref,
+  onMounted,
+  onUnmounted,
+  PropType,
+  toRefs,
+} from 'vue'
 import { registerCustomEvents, removeListeners } from './custom-event-handlers'
 import { computePropsContent } from './render'
 
@@ -41,6 +50,9 @@ export const LiveComponent = () => {
       if (!isStatic) {
         registerCustomEvents(site.value, component.value, false)
       }
+      const activePage = isStatic
+        ? inject<Ref<IPage | undefined>>('staticPage')
+        : undefined
       const router = isStatic ? undefined : getSiteRouter()
 
       onMounted(() => {
@@ -76,7 +88,17 @@ export const LiveComponent = () => {
         if (tag === 'a') {
           if (!router) {
             // Plain anchor, full-page navigation for prerender/hydration
-            return h('a', renderProps, children)
+            const href = String(props.href ?? '')
+            const path =
+              href.split(/[?#]/)[0].replace(/\/+$/, '') || site.value.defaults.homePage
+            const active =
+              href.startsWith('/') &&
+              !href.startsWith('//') &&
+              path === activePage?.value?.route
+            const classes = active
+              ? 'router-link router-link-active router-link-exact-active'
+              : 'router-link'
+            return h('a', { ...renderProps, class: [props.class, classes] }, children)
           }
           const path = router.pathTransform((props.href as string) ?? '')
           const { href, ...otherProps } = renderProps

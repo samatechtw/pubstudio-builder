@@ -265,7 +265,7 @@ const resolveCreateNode = (
     constraint(
       builtinComponents[node.sourceId]
         ? `${at('sourceId')} "${node.sourceId}" is a builtin, which addComponent cannot ` +
-            'copy. Add the component and its children explicitly, or copy an instance ' +
+            'copy. Use insertBuiltin or copy an instance ' +
             'that is already in the site.'
         : `${at('sourceId')}: no component "${node.sourceId}" to copy from. ` +
             'See read({tree:{}}).',
@@ -368,7 +368,7 @@ export const addComponentOp = defineOp<IAddComponentData>()({
     'instance of a custom component; neither combines with explicit `children`. The ' +
     'root id is returned in createdComponentIds, and every created id (including ' +
     'implicit source/custom descendants) in createdComponentTrees. Builtin ids from ' +
-    'read({builtins:true}) are NOT valid sources — build those out explicitly.',
+    'read({builtins:true}) are NOT valid sources — use insertBuiltin.',
   input: obj({
     parentId: componentIdField().desc('Id of the component to add the new child under.'),
     parentIndex: num()

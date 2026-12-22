@@ -1,14 +1,19 @@
 use lib_shared_site_api::{clients::ssg_client::ssg_generate, error::api_error::ApiError};
 use lib_shared_types::{
     dto::site_api::ssg_dto::{site_to_ssg_input, SsgGenerateRequest, SsgOptions},
-    entity::site_api::static_page_entity::StaticPageEntity,
+    entity::site_api::{
+        site_metadata_entity::SiteMetadataEntity, static_page_entity::StaticPageEntity,
+    },
 };
 use tracing::{error, info, warn};
 
 use crate::api_context::ApiContext;
 
 // Cache-busting version for the shared hydration runtime script
-const RUNTIME_SRC: &str = concat!("/_ps/site.js?v=", env!("CARGO_PKG_VERSION"));
+const RUNTIME_VERSION: &str = match option_env!("PUBSTUDIO_RELEASE") {
+    Some(version) => version,
+    None => env!("CARGO_PKG_VERSION"),
+};
 
 fn base_url_from_domain(domain: &str) -> String {
     // Local development domains are served over plain http
@@ -20,7 +25,7 @@ fn base_url_from_domain(domain: &str) -> String {
 }
 
 // Prerender the published site with the SSG service and store the result in the static_pages
-// table. Clears stored pages when the site is unpublished or generation fails.
+// table. Clears stored pages when the site is unpublished or disabled.
 pub async fn regenerate_static_pages(context: &ApiContext, site_id: &str) -> Result<(), ApiError> {
     let Some(ssg_url) = context.config.ssg_url.clone() else {
         return Ok(());
@@ -60,46 +65,52 @@ pub async fn regenerate_static_pages(context: &ApiContext, site_id: &str) -> Res
         site: site_to_ssg_input(&site, site_id),
         options: SsgOptions {
             base_url,
-            runtime_src: RUNTIME_SRC.into(),
+            runtime_src: format!("/_ps/site.js?v={RUNTIME_VERSION}"),
         },
     };
 
-    match ssg_generate(&ssg_url, &request).await {
-        Ok(result) => {
-            for warning in &result.warnings {
-                warn!("SSG warning for site {}: {}", site_id, warning);
+    // Stale rows are ignored. A failed job must not erase a newer result.
+    let result = ssg_generate(&ssg_url, &request).await?;
+    for warning in &result.warnings {
+        warn!("SSG warning for site {}: {}", site_id, warning);
+    }
+    let pages: Vec<StaticPageEntity> = result
+        .pages
+        .into_iter()
+        .map(|p| StaticPageEntity {
+            route: match p.language {
+                Some(language) => format!("{language}:{}", p.route),
+                None => p.route,
+            },
+            body: p.body,
+            content_type: p.content_type,
+            content_updated_at: site.content_updated_at,
+        })
+        .collect();
+    let count = pages.len();
+    context
+        .site_repo
+        .replace_static_pages(site_id, pages)
+        .await
+        .map_err(|e| ApiError::internal_error().message(e))?;
+    info!(
+        "Generated {} static pages for site {} with {}",
+        count, site_id, result.generator
+    );
+    Ok(())
+}
+
+// Check one site at a time after migrations without blocking startup.
+pub async fn repair_missing_pages(context: ApiContext, sites: Vec<SiteMetadataEntity>) {
+    for site in sites.into_iter().filter(|site| !site.disabled) {
+        match context.site_repo.needs_static_pages(&site.id).await {
+            Ok(true) => {
+                if let Err(err) = regenerate_static_pages(&context, &site.id).await {
+                    error!("Could not generate missing pages for {}: {err}", site.id);
+                }
             }
-            let pages: Vec<StaticPageEntity> = result
-                .pages
-                .into_iter()
-                .map(|p| StaticPageEntity {
-                    route: p.route,
-                    body: p.body,
-                    content_type: p.content_type,
-                    content_updated_at: site.content_updated_at,
-                })
-                .collect();
-            let count = pages.len();
-            context
-                .site_repo
-                .replace_static_pages(site_id, pages)
-                .await
-                .map_err(|e| ApiError::internal_error().message(e))?;
-            info!(
-                "Generated {} static pages for site {} with {}",
-                count, site_id, result.generator
-            );
-            Ok(())
-        }
-        Err(e) => {
-            // Never leave stale pages around after a failed generation
-            if let Err(clear_err) = context.site_repo.clear_static_pages(site_id).await {
-                error!(
-                    "Failed to clear static pages for site {}: {}",
-                    site_id, clear_err
-                );
-            }
-            Err(e)
+            Ok(false) => (),
+            Err(err) => warn!("Could not check static pages for {}: {err}", site.id),
         }
     }
 }

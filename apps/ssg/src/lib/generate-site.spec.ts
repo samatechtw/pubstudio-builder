@@ -40,6 +40,7 @@ describe('generateSite', () => {
     const home = result.pages.find((p) => p.route === '/')
     expect(home?.body).toContain('<div class="global-s-0 test-c-0" id="test-c-0">')
     expect(home?.body).toContain('--color-title:#000000;')
+    expect(home?.body).toContain('window.__PUBSTUDIO_SITE_API__ = "___SITE_API_URL___"')
     expect(home?.body).toContain('window.__PUBSTUDIO_SITE__ = ')
     expect(home?.body).toContain('<script defer src="/_ps/site.js"></script>')
     expect(home?.body).toContain('<title>home</title>')
@@ -50,6 +51,15 @@ describe('generateSite', () => {
     const sitemap = result.pages.find((p) => p.route === '/sitemap.xml')
     expect(sitemap?.body).toContain('<loc>https://mock.example.com/</loc>')
   })
+
+  it.each(['', 'https://api.example.org'])(
+    'uses the export API setting %j',
+    async (siteApiUrl) => {
+      const { pages } = await generateSite(makeInput(), { siteApiUrl })
+      const home = pages.find((page) => page.route === '/')
+      expect(home?.body).toContain(`window.__PUBSTUDIO_SITE_API__ = "${siteApiUrl}"`)
+    },
+  )
 
   it('clamps rich text inside its flex parent without client JavaScript', async () => {
     const input = makeInput((site) => {
@@ -230,12 +240,32 @@ describe('generateSite', () => {
       },
     })
 
-    const errors: string[] = []
-    const body = await renderPageBody(site, page, (message) => errors.push(message))
+    await expect(renderPageBody(site, page)).rejects.toThrow('/home: Error: boom')
+  })
 
-    expect(errors.join(' ')).toContain('boom')
-    // Vue swallows the error and emits a placeholder, so the page looks complete otherwise
-    expect(body).toContain('<!---->')
+  it('prerenders localized payloads and marks links to the home alias', async () => {
+    const result = await generateSite(
+      makeInput((site) => {
+        site.context.i18n = { en: { title: 'Hello' }, fr: { title: 'Bonjour' } }
+        site.context.activeI18n = 'en'
+        const link = site.pages['/home'].root.children![0]
+        link.tag = Tag.A
+        link.content = '${title}'
+        link.inputs = {
+          href: {
+            name: 'href',
+            attr: true,
+            type: ComponentArgPrimitive.String,
+            is: '/?ref=test',
+          },
+        }
+      }),
+    )
+    const home = result.pages.find((p) => p.route === '/' && p.language === 'fr')
+    expect(home?.body).toContain('<html lang="fr">')
+    expect(home?.body).toContain('>Bonjour</a>')
+    expect(home?.body).toContain('router-link-active router-link-exact-active')
+    expect(home?.body).toContain(JSON.stringify('"activeI18n":"fr"').slice(1, -1))
   })
 
   it('refuses noJs when the site has interactive features', async () => {

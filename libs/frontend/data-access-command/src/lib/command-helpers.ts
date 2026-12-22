@@ -68,14 +68,21 @@ export const setComponentEventWithMissingBehaviors = (
   return { type: CommandType.Group, data: { commands } }
 }
 
+export const makeEventCommand = (
+  site: ISite,
+  component: IComponent,
+  event: IComponentEvent,
+) => {
+  const addEvent = addComponentEventData(component, event)
+  const missingBehaviorIds = getMissingBehaviorIds(site, event)
+  return setComponentEventWithMissingBehaviors(addEvent, missingBehaviorIds)
+}
+
 export const appendEvent = (
   site: ISite,
   component: IComponent,
   event: IComponentEvent,
   save?: boolean,
 ) => {
-  const addEvent = addComponentEventData(component, event)
-  const missingBehaviorIds = getMissingBehaviorIds(site, event)
-  const command = setComponentEventWithMissingBehaviors(addEvent, missingBehaviorIds)
-  appendLastCommand(site, command, save)
+  appendLastCommand(site, makeEventCommand(site, component, event), save)
 }

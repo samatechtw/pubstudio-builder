@@ -10,7 +10,7 @@ import {
 } from '@pubstudio/shared/type-command-data'
 import { IComponent, ISite, SiteSaveState } from '@pubstudio/shared/type-site'
 import { nextTick } from 'vue'
-import { IOpCtx } from '../op/define-op'
+import { commandSequence, IOpCtx, OpCommands } from '../op/define-op'
 import { findOp } from '../op/op-registry'
 import { AgentError, IAgentError, Result, toAgentError } from '../result'
 import { parseSchema } from '../schema/schema'
@@ -131,12 +131,9 @@ const collectCreated = (site: ISite, command: ICommand, out: IApplyOutput) => {
   }
 }
 
-const toArray = (commands: ICommand | ICommand[]): ICommand[] =>
-  Array.isArray(commands) ? commands : [commands]
-
 interface IValidatedOp {
   name: string
-  resolve: (ctx: IOpCtx) => ICommand | ICommand[]
+  resolve: (ctx: IOpCtx) => OpCommands
 }
 
 // Validation is atomic: one bad op means nothing is applied
@@ -198,7 +195,7 @@ export const applyOps = async (input: IApplyInput): Promise<Result<IApplyOutput>
   for (let i = 0; i < validated.length; i += 1) {
     try {
       // Apply as we go so op i+1 resolves against the state op i produced
-      for (const command of toArray(validated[i].resolve(ctx))) {
+      for (const command of commandSequence(validated[i].resolve(ctx))) {
         applyCommand(site, command)
         collectCreated(site, command, out)
         applied.push(command)

@@ -152,7 +152,13 @@ async fn main() {
         .unwrap();
     // Run site migrations
     let sites = context.metadata_repo.list_sites().await.unwrap();
-    context.site_repo.migrate_all(sites).await.unwrap();
+    context.site_repo.migrate_all(&sites).await.unwrap();
+    if context.config.ssg_url.is_some() {
+        tokio::spawn(site_api::app::ssg::generate_static::repair_missing_pages(
+            context.clone(),
+            sites,
+        ));
+    }
 
     // Run server
     let mut app = Router::new()

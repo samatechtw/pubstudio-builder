@@ -1,4 +1,7 @@
+use axum::http::{header, HeaderMap};
+use lib_shared_site_api::util::static_page::{matches_etag, page_etag};
 use lib_shared_site_api::{db::db_error::DbError, error::api_error::ApiError};
+use lib_shared_types::dto::site_api::ssg_dto::StaticPageViewModel;
 use lib_shared_types::entity::site_api::static_page_entity::StaticPageEntity;
 use tracing::error;
 
@@ -23,6 +26,7 @@ pub async fn get_fresh_static_page(
     context: &ApiContext,
     site_id: &str,
     path: &str,
+    lang: &str,
 ) -> Result<Option<StaticPageEntity>, ApiError> {
     let metadata = get_metadata_from_cache_or_repo(context, site_id).await?;
     if metadata.disabled {
@@ -33,7 +37,11 @@ pub async fn get_fresh_static_page(
         return Ok(None);
     }
     let route = normalize_route(path);
-    let page = match context.site_repo.get_static_page(site_id, &route).await {
+    let page = match context
+        .site_repo
+        .get_static_page(site_id, &route, lang)
+        .await
+    {
         Ok(page) => page,
         // No row route is a normal miss, anything else is a real DB failure to be reported
         Err(DbError::SqlxError(sqlx::Error::RowNotFound)) | Err(DbError::EntityNotFound()) => {
@@ -53,11 +61,20 @@ pub async fn get_fresh_static_page(
     Ok(Some(page))
 }
 
-pub struct ServedStaticPage {
-    pub page: StaticPageEntity,
-    // True when the requested route had no page and the site's /not-found
-    // page was served instead (callers respond with a 404 status)
-    pub not_found: bool,
+// Match the first preferred browser language, then its base language and the default.
+fn language(headers: &HeaderMap) -> String {
+    headers
+        .get(header::ACCEPT_LANGUAGE)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.split([',', ';']).next())
+        .map(str::trim)
+        .filter(|v| {
+            v.len() <= 35
+                && v.bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_')
+        })
+        .unwrap_or_default()
+        .to_ascii_lowercase()
 }
 
 // Resolve the static page served for a request path, with usage tracking for bandwidth
@@ -67,18 +84,28 @@ pub async fn serve_static_page(
     context: &ApiContext,
     site_id: &str,
     path: &str,
-) -> Result<Option<ServedStaticPage>, ApiError> {
+    headers: &HeaderMap,
+) -> Result<Option<StaticPageViewModel>, ApiError> {
+    let lang = language(headers);
+    if !path.starts_with('/') {
+        return Ok(None);
+    }
     let mut not_found = false;
-    let mut page = get_fresh_static_page(context, site_id, path).await?;
+    let mut page = get_fresh_static_page(context, site_id, path, &lang).await?;
     if page.is_none() {
-        page = get_fresh_static_page(context, site_id, "/not-found").await?;
+        page = get_fresh_static_page(context, site_id, "/not-found", &lang).await?;
         not_found = true;
     }
-    let Some(page) = page else {
+    let Some(mut page) = page else {
         return Ok(None);
     };
 
     let metadata = get_metadata_from_cache_or_repo(context, site_id).await?;
+    let etag = page_etag(&page.body);
+    // Revalidations count as views with zero body bytes on both serving paths.
+    if !not_found && matches_etag(headers, &etag) {
+        page.body.clear();
+    }
     let size = page.body.len() as u64;
     context
         .cache
@@ -89,5 +116,10 @@ pub async fn serve_static_page(
         .increase_view_count(site_id, size, metadata.site_type)
         .await;
 
-    Ok(Some(ServedStaticPage { page, not_found }))
+    Ok(Some(StaticPageViewModel {
+        route: page.route,
+        body: page.body,
+        content_type: page.content_type,
+        etag,
+    }))
 }

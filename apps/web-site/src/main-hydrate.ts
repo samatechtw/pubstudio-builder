@@ -12,7 +12,7 @@ import { setSiteRouter } from '@pubstudio/frontend/util-runtime'
 import { loadSiteLanguage, unstoreSite } from '@pubstudio/frontend/util-site-deserialize'
 import { ISite, IStaticSitePayload } from '@pubstudio/shared/type-site'
 import { rootSiteApi } from '@pubstudio/shared/util-web-site-api'
-import { computed, createSSRApp, ref, Ref } from 'vue'
+import { computed, createSSRApp, ref, Ref, watchEffect } from 'vue'
 import './window-vue'
 
 // Hydration runtime for SSG pages. The page body is already prerendered, this script reads
@@ -27,20 +27,11 @@ declare global {
 
 const setupSiteApi = (payload: IStaticSitePayload) => {
   rootSiteApi.siteId.value = payload.id
-  // When absent or unreplaced, the Site API is same-origin.
   const apiUrl = window.__PUBSTUDIO_SITE_API__
-  if (apiUrl && !apiUrl.startsWith('___')) {
-    const apiIndex = apiUrl.indexOf('/api/')
-    if (apiIndex > 0) {
-      rootSiteApi.baseUrl = apiUrl.slice(0, apiIndex + 1)
-    }
-  } else {
-    let host = `${window.location.protocol}//${window.location.hostname}`
-    if (window.location.port) {
-      host += `:${window.location.port}`
-    }
-    rootSiteApi.baseUrl = `${host}/`
-  }
+  if (!apiUrl) return
+  const origin =
+    apiUrl === '___SITE_API_URL___' ? location.origin : new URL(apiUrl).origin
+  rootSiteApi.baseUrl = origin + '/'
 }
 
 // Route resolution sets matchedRoutes in a promise callback, wait for it so
@@ -95,10 +86,9 @@ const main = async () => {
     if (oldPage && oldPage !== page) {
       replaceHead(site.value, page, oldPage)
     }
-    if (newRoute) {
-      const id = rootSiteApi.siteId.value
+    if (newRoute && payload.id && rootSiteApi.baseUrl) {
       rootSiteApi.request({
-        url: `${rootSiteApi.baseUrl}api/sites/${id}/usage/actions/page_view`,
+        url: `${rootSiteApi.baseUrl}api/sites/${payload.id}/usage/actions/page_view`,
         method: 'POST',
         ignoreBaseUrl: true,
         data: { route: newRoute.path },
@@ -117,6 +107,9 @@ const main = async () => {
 
   // Apply the user's stored/browser language after hydration to avoid mismatch.
   loadSiteLanguage(site.value)
+  watchEffect(() => {
+    document.documentElement.lang = site.value.context.activeI18n ?? 'en'
+  })
 }
 
 main()
