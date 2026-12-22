@@ -42,8 +42,9 @@ up to 1,000 revisions. Older clients reload a snapshot and expired retries retur
 
 Set `VITE_SNAPSHOT_SITE_IDS` to a comma-separated list of site UUIDs at web build time
 to use revision-checked PATCH saves and skip live subscriptions for those sites.
-Batch logs include command count, elapsed milliseconds and conflicts. Socket authentication
-logs identify reconnect attempts. The canvas defers refresh during rich-text editing.
+Batch logs include command count, elapsed milliseconds and conflicts. Debug logs identify
+socket reconnects. After authentication fails, the editor waits for a new token before
+retrying. The canvas defers refresh during rich-text editing.
 
 Shared integration contract and socket test helpers are in `libs/shared/util-test-collaboration`.
 The hosted and platform test entry points supply only URLs, authentication, and reset

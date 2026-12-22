@@ -3,6 +3,7 @@ import { storeSite } from '@pubstudio/frontend/util-site-store'
 import { mockSerializedSite } from '@pubstudio/frontend/util-test-mock'
 import { ICommandBatch, IAcceptedOperation } from '@pubstudio/shared/type-command'
 import { ISite, IStoredSite, SiteSaveState } from '@pubstudio/shared/type-site'
+import { ref } from 'vue'
 import { useApiStore } from './use-api-store'
 
 const api = vi.hoisted(() => ({
@@ -12,10 +13,10 @@ const api = vi.hoisted(() => ({
   operations: vi.fn(),
 }))
 
-const injectedApi = vi.hoisted(() => ({
+const injectedApi = {
   baseUrl: 'https://api.example/api/',
-  userToken: { value: 'owner-token' },
-}))
+  userToken: ref('owner-token'),
+}
 
 const webStore = vi.hoisted(() => {
   const fields = {
@@ -109,6 +110,7 @@ describe('useApiStore collaboration queue', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    injectedApi.userToken.value = 'owner-token'
     accepted = []
     MockWebSocket.instances = []
     webStore.store.version.editingEnabled.value = true
@@ -288,6 +290,38 @@ describe('useApiStore collaboration queue', () => {
     expect(api.operations).not.toHaveBeenCalled()
     unsubscribe?.()
     expect(socket.readyState).toEqual(3)
+  })
+
+  it('waits for a new token after rejection and retries temporary failures', async () => {
+    vi.useFakeTimers()
+    const { socket, unsubscribe } = await restoreWithSocket()
+    socket.receive({
+      type: 'error',
+      code: 'InvalidAuth',
+      message: 'authentication failed',
+    })
+    socket.onclose?.()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(MockWebSocket.instances).toHaveLength(1)
+
+    injectedApi.userToken.value = 'new-token'
+    await vi.advanceTimersByTimeAsync(1)
+    const retry = MockWebSocket.instances[1]
+    retry.onopen?.()
+    expect(JSON.parse(retry.sent[0])).toMatchObject({
+      token: 'new-token',
+      reconnect: true,
+    })
+
+    retry.receive({
+      type: 'error',
+      code: 'CollaborationUnavailable',
+      message: 'unavailable',
+    })
+    retry.onclose?.()
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(MockWebSocket.instances).toHaveLength(3)
+    unsubscribe?.()
   })
 
   it('uses socket catch-up after authentication without a redundant HTTP read', async () => {

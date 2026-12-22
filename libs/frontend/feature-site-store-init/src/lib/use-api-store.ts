@@ -44,7 +44,7 @@ import {
   SiteSaveState,
 } from '@pubstudio/shared/type-site'
 import { plainResponseInterceptors } from '@pubstudio/shared/util-web-site-api'
-import { computed, inject, Ref, ref } from 'vue'
+import { computed, inject, Ref, ref, watch } from 'vue'
 import { SiteSaveAlert, siteSaveAlert } from './site-save-alert'
 
 export interface IUseApiStoreProps {
@@ -128,8 +128,10 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
   let snapshotOnly = false
   let clientId = ''
   let collaborationUrl: string | undefined
-  let collaborationToken: (() => string | null | undefined) | undefined
+  let collaborationToken: Ref<string | null> | undefined
   let collaborationSocket: WebSocket | undefined
+  let rejectedToken: string | undefined
+  let stopWaitingForToken: (() => void) | undefined
   let reconnectTimer: ReturnType<typeof setTimeout> | undefined
   let reconnectAttempt = 0
   let retryAttempt = 0
@@ -244,7 +246,7 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
           platformApi.baseUrl,
           `local_sites/${siteId.value}/operations/ws`,
         )
-        collaborationToken = () => platformApi.userToken?.value
+        collaborationToken = platformApi.userToken
       }
     } else {
       if (props.siteApiUrl) {
@@ -271,7 +273,7 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
           apiClient.baseUrl,
           `sites/${siteId.value}/operations/ws`,
         )
-        collaborationToken = () => apiClient.userToken?.value
+        collaborationToken = apiClient.userToken
       }
     }
     const snapshotSites: string = import.meta.env.VITE_SNAPSHOT_SITE_IDS ?? ''
@@ -462,17 +464,27 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
       snapshotOnly ||
       !socketWanted ||
       !collaborationUrl ||
+      !collaborationToken ||
+      stopWaitingForToken ||
       typeof WebSocket === 'undefined' ||
       collaborationSocket?.readyState === WebSocket.CONNECTING ||
       collaborationSocket?.readyState === WebSocket.OPEN
     ) {
       return
     }
-    const token = collaborationToken?.()
-    if (!token) {
-      scheduleReconnect()
+    const token = collaborationToken.value
+    if (!token || token === rejectedToken) {
+      stopWaitingForToken = watch(
+        collaborationToken,
+        () => {
+          stopWaitingForToken = undefined
+          connectCollaboration()
+        },
+        { once: true },
+      )
       return
     }
+    rejectedToken = undefined
 
     const socket = new WebSocket(collaborationUrl)
     collaborationSocket = socket
@@ -494,6 +506,14 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
         console.log('Invalid collaboration socket message:', error)
         return
       }
+      // Record rejection before close, even if earlier operations are still queued.
+      if (
+        collaborationSocket === socket &&
+        message.type === 'error' &&
+        message.code === 'InvalidAuth'
+      ) {
+        rejectedToken = token
+      }
       socketMessages = socketMessages
         .catch(() => undefined)
         .then(() => {
@@ -510,6 +530,8 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
 
   const disconnectCollaboration = () => {
     socketWanted = false
+    stopWaitingForToken?.()
+    stopWaitingForToken = undefined
     if (reconnectTimer) {
       clearTimeout(reconnectTimer)
       reconnectTimer = undefined
