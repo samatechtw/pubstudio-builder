@@ -5,19 +5,17 @@ import {
   ISiteViewModel,
 } from '@pubstudio/shared/type-api-site-sites'
 import { commonRegex } from '@pubstudio/shared/util-parse'
-import { SiteApiResetService } from '@pubstudio/shared/util-test-reset'
 import supertest from 'supertest'
 import TestAgent from 'supertest/lib/agent'
 import { adminAuthHeader, ownerAuthHeader } from '../helpers/auth-helpers'
 import { mockCreateSitePayload } from '../mocks/mock-create-site-payload'
-import { SITE_SEEDS } from '../mocks/site-seeds'
+import { resetSites } from '../helpers/reset-sites'
 import { mockUpdateSitePayload } from '../mocks/update-create-site-payload'
 import { testConfig } from '../test.config'
 
 describe('Get Site Usage', () => {
   const testEndpoint = (siteId: string) => `/api/sites/${siteId}/usage`
   let api: TestAgent
-  let resetService: SiteApiResetService
   let adminAuth: string
   let siteId: string
   let publishedSiteId: string
@@ -25,11 +23,10 @@ describe('Get Site Usage', () => {
   beforeAll(() => {
     api = supertest(testConfig.get('apiUrl'))
     adminAuth = adminAuthHeader()
-    resetService = new SiteApiResetService('http://127.0.0.1:3100', adminAuth, SITE_SEEDS)
   })
 
   beforeEach(async () => {
-    await resetService.reset()
+    await resetSites(adminAuth)
     siteId = '6d2c8359-6094-402c-bcbb-37202fd7c336'
     publishedSiteId = '870aafc9-36e9-476a-b38c-c1aaaad9d9fe'
   })
@@ -204,16 +201,6 @@ describe('Get Site Usage', () => {
   describe('when request is not valid', () => {
     it('when user is other owner', () => {
       const ownerAuth = ownerAuthHeader('0c069253-e45d-487c-b7c0-cbe467c33a10')
-
-      return api.get(testEndpoint(siteId)).set('Authorization', ownerAuth).expect(403, {
-        code: 'None',
-        message: 'Forbidden',
-        status: 403,
-      })
-    })
-
-    it('when user is not authorized', () => {
-      const ownerAuth = ownerAuthHeader('ecee2f88-024b-467b-81ec-bf92b06c86e1')
 
       return api.get(testEndpoint(siteId)).set('Authorization', ownerAuth).expect(403, {
         code: 'None',

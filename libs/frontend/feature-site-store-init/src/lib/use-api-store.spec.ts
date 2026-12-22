@@ -477,11 +477,39 @@ describe('useApiStore collaboration queue', () => {
 
     expect(api.update).toHaveBeenCalledWith(
       'identity-id',
-      expect.objectContaining({ name: 'Imported', pages: expect.any(String) }),
+      expect.objectContaining({
+        name: 'Imported',
+        pages: expect.any(String),
+        base_revision: 0,
+      }),
     )
     expect(api.update.mock.calls[0][1]).not.toHaveProperty('history')
     expect(api.submit).toHaveBeenCalledTimes(1)
     expect(api.submit.mock.calls[0][1].base_revision).toEqual(7)
+  })
+
+  it('keeps edits made while a snapshot is being saved', async () => {
+    vi.useFakeTimers()
+    const { siteStore, site } = await restore()
+    api.update.mockImplementationOnce(async () => {
+      site.name = 'Later edit'
+      await siteStore.save(site)
+      return { revision: 1, content_updated_at: 99 }
+    })
+    site.name = 'Imported'
+    await siteStore.save(site, { snapshot: true })
+    api.operations.mockResolvedValueOnce({
+      current_revision: 1,
+      operation_floor: 0,
+      content_updated_at: 99,
+      operations: [],
+      snapshot_required: false,
+    })
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(api.submit.mock.calls[0][1]).toMatchObject({
+      base_revision: 1,
+      commands: [{ section: 'name', value: 'Later edit' }],
+    })
   })
 
   it('pauses outbound saves on a conflict and resumes after loading the accepted version', async () => {
@@ -506,13 +534,49 @@ describe('useApiStore collaboration queue', () => {
     expect(api.submit).toHaveBeenCalledTimes(2)
   })
 
-  it('drops undo history for edits discarded by a conflict', async () => {
+  const mockSession = () => {
     const storage = new Map<string, string>()
     vi.stubGlobal('sessionStorage', {
       getItem: (key: string) => storage.get(key) ?? null,
       setItem: (key: string, value: string) => storage.set(key, value),
       removeItem: (key: string) => storage.delete(key),
     })
+  }
+
+  it('resumes unsent edits after reload with the original batch ID', async () => {
+    vi.useFakeTimers()
+    mockSession()
+    const { siteStore, site } = await restore()
+    site.name = 'Pending'
+    api.submit.mockRejectedValueOnce(new Error('offline'))
+    await siteStore.save(site, { immediate: true })
+    vi.clearAllTimers()
+
+    const reloaded = await restore()
+    expect(reloaded.site.name).toEqual('Pending')
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(api.submit.mock.calls[1][1]).toEqual(api.submit.mock.calls[0][1])
+  })
+
+  it('overwrites a stale import only after reading the latest revision', async () => {
+    const { siteStore, site, stored } = await restore()
+    site.name = 'Imported'
+    api.update.mockRejectedValueOnce({ status: 409, code: 'UpdateStale' })
+    await siteStore.save(site, { snapshot: true })
+    expect(siteStore.saveError.value?.code).toEqual('UpdateStale')
+
+    api.get.mockResolvedValue({ ...stored, revision: 4, updated_at: '101' })
+    api.update.mockResolvedValueOnce({ revision: 5, content_updated_at: 102 })
+    await siteStore.save(site, { snapshot: 'overwrite' })
+    expect(api.update.mock.calls[1][1]).toMatchObject({
+      name: 'Imported',
+      base_revision: 4,
+    })
+    expect(siteStore.saveError.value).toBeUndefined()
+  })
+
+  it('drops undo history for edits discarded by a conflict', async () => {
+    mockSession()
     const { siteStore, site } = await restore()
     const historyEntry = (name: string) => ({ type: name as never, data: {} })
     site.name = 'Accepted'

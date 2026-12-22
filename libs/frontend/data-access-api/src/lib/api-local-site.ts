@@ -29,13 +29,14 @@ export const useLocalSiteApi = (_api: PSApi): IApiLocalSite => {
     payload: IUpdateLocalSiteApiRequest,
     keepalive?: boolean,
   ): Promise<IUpdateLocalSiteApiResponse> => {
-    const { data } = await api.authRequest({
+    const response = await api.authRequest<IUpdateLocalSiteApiResponse>({
       url: `local_sites/${id}`,
       method: 'PATCH',
       data: payload,
       keepalive,
     })
-    return data as IUpdateLocalSiteApiResponse
+    if (response.status >= 400) throw response.data
+    return response.data
   }
 
   const getLocalSite = async (

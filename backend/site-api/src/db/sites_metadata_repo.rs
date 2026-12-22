@@ -97,7 +97,7 @@ fn to_metadata_cache(row: SqliteRow) -> Result<SiteMetadataResult, Error> {
 
 async fn update_metadata_helper<'a, E>(
     executor: E,
-    mut query: QueryBuilder<'_, Sqlite>,
+    mut query: QueryBuilder<Sqlite>,
 ) -> Result<SiteMetadataResult, DbError>
 where
     E: Executor<'a, Database = Sqlite>,
@@ -252,7 +252,7 @@ impl SitesMetadataRepoTrait for SitesMetadataRepo {
         .execute(tx.as_mut())
         .await?;
 
-        let mut query: QueryBuilder<'_, Sqlite> =
+        let mut query: QueryBuilder<Sqlite> =
             QueryBuilder::new("INSERT INTO domains ( domain, verified, site_id )  VALUES ");
         let mut domain_it = domains.iter().peekable();
         while let Some(domain) = domain_it.next() {
@@ -297,7 +297,7 @@ impl SitesMetadataRepoTrait for SitesMetadataRepo {
         ];
 
         for table in tables.iter() {
-            sqlx::query(&format!(r#"DROP TABLE {}"#, table))
+            sqlx::query(sqlx::AssertSqlSafe(format!(r#"DROP TABLE {}"#, table)))
                 .execute(&mut *self.get_db_conn().await?)
                 .await?;
         }

@@ -45,13 +45,13 @@ jobs:
         run: npm run typecheck
       - name: Lint source code
         if: success() || failure()
-        run: npx nx affected:lint --base=origin/main --parallel=4
+        run: npx nx affected -t lint --base=origin/main --parallel=4
       - name: Lint commits
         if: success() || failure()
         run: npx commitlint --verbose --from=origin/main
       - name: Run unit tests
         if: success() || failure()
-        run: npx nx affected:test --base=origin/main --parallel=3
+        run: npx nx affected -t test --base=origin/main --parallel=3
       - name: Build external lib
         if: success() || failure()
         run: npm run build:feature-external
@@ -97,7 +97,8 @@ jobs:
           fetch-depth: 0
       - run: |
           rustup set auto-self-update disable
-          rustup toolchain install 1.90.0 --profile minimal
+          rustup toolchain install stable --profile minimal
+          rustup default stable
       - name: Cache build
         uses: Swatinem/rust-cache@v2
         with:

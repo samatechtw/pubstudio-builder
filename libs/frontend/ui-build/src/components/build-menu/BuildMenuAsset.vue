@@ -1,7 +1,7 @@
 <template>
   <div
     class="asset-menu"
-    :class="dragging"
+    :class="{ dragging }"
     @drop="dropUploadImage"
     @dragenter="dragStart"
     @dragleave="dragEnd"
@@ -15,7 +15,7 @@
         <Launch class="asset-manager" />
       </router-link>
       <Plus
-        v-if="siteStore.siteId.value !== 'scratch'"
+        v-if="siteStore.siteId !== 'scratch'"
         class="button-plus"
         @click="emit('showCreate')"
       />
@@ -62,7 +62,6 @@ import {
   DeleteAssetModal,
   PreviewAssetModal,
   showCreateAssetModal,
-  IUploadFileResult,
   updateAsset,
 } from '@pubstudio/frontend/feature-site-assets'
 import { store } from '@pubstudio/frontend/data-access-web-store'
@@ -108,12 +107,6 @@ const removeDeletedAsset = () => {
     assets.value = assets.value?.filter((asset) => asset !== deletedAsset)
     deletedAssetId.value = undefined
   }
-}
-
-const uploadComplete = (asset: IUploadFileResult) => {
-  updateAssetList(asset)
-  updateAsset.value = undefined
-  showCreateAssetModal.value = false
 }
 
 const handleFileSelect = (e: Event) => {

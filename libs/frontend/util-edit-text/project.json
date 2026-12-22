@@ -4,13 +4,6 @@
   "sourceRoot": "libs/frontend/util-edit-text/src",
   "projectType": "library",
   "targets": {
-    "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": ["{options.outputFile}"],
-      "options": {
-        "lintFilePatterns": ["libs/frontend/util-edit-text/**/*.ts"]
-      }
-    },
     "test": {
       "executor": "nx:run-commands",
       "outputs": ["{workspaceRoot}/coverage/libs/frontend/util-edit-text"],

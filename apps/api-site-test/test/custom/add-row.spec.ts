@@ -4,7 +4,6 @@ import {
   IAddRowApiResponse,
   ICustomDataApiRequest,
 } from '@pubstudio/shared/type-api-site-custom-data'
-import { SiteApiResetService } from '@pubstudio/shared/util-test-reset'
 import supertest from 'supertest'
 import TestAgent from 'supertest/lib/agent'
 import { adminAuthHeader, ownerAuthHeader } from '../helpers/auth-helpers'
@@ -15,13 +14,12 @@ import {
   mockAddInvalidRow4,
   mockAddRowPayload1,
 } from '../mocks/mock-add-row-payload'
-import { SITE_SEEDS } from '../mocks/site-seeds'
+import { resetSites } from '../helpers/reset-sites'
 import { testConfig } from '../test.config'
 
 describe('Add Row', () => {
   const testEndpoint = (siteId: string) => `/api/sites/${siteId}/custom_data`
   let api: TestAgent
-  let resetService: SiteApiResetService
   let adminAuth: string
   let siteId: string
   let payload: ICustomDataApiRequest
@@ -30,12 +28,11 @@ describe('Add Row', () => {
   beforeAll(() => {
     api = supertest(testConfig.get('apiUrl'))
     adminAuth = adminAuthHeader()
-    resetService = new SiteApiResetService('http://127.0.0.1:3100', adminAuth, SITE_SEEDS)
   })
 
   beforeEach(async () => {
     siteId = '6d2c8359-6094-402c-bcbb-37202fd7c336'
-    await resetService.reset()
+    await resetSites(adminAuth)
 
     rowData = mockAddRowPayload1()
     payload = {

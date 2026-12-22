@@ -9,15 +9,14 @@ const resolve = (p: string): string => path.resolve(__dirname, p)
 export default defineConfig({
   plugins: [refuseDevServer()],
   resolve: {
-    preserveSymlinks: true,
     alias: tsconfigBaseAliases(__dirname),
   },
   build: {
     ssr: true,
-    target: 'node20',
+    target: 'node24',
     outDir: '../../dist/apps/ssg',
     emptyOutDir: true,
-    rollupOptions: {
+    rolldownOptions: {
       input: {
         server: resolve('src/server.ts'),
         cli: resolve('src/cli.ts'),

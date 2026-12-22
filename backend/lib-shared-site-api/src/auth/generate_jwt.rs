@@ -82,7 +82,7 @@ pub fn generate_confirm_token(
     ttl: i64,
     secret: String,
 ) -> Result<String, ApiError> {
-    let key = &EncodingKey::from_secret(secret.as_ref());
+    let key = &EncodingKey::from_secret(secret.as_ref()).map_err(|_| ApiError::internal_error())?;
 
     let claims = ConfirmClaims {
         sub: user_id.to_string(),

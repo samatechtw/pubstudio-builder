@@ -8,17 +8,16 @@ use sqlx::{Database, Encode, QueryBuilder, Type};
 /// A wrapper around `QueryBuilder` for creating comma(or other token)-separated lists.
 ///
 /// See [`QueryBuilder::separated()`] for details.
-#[allow(explicit_outlives_requirements)]
-pub struct Separated<'qb, 'args: 'qb, DB, Sep>
+pub struct Separated<'qb, DB, Sep>
 where
     DB: Database,
 {
-    pub query_builder: &'qb mut QueryBuilder<'args, DB>,
+    pub query_builder: &'qb mut QueryBuilder<DB>,
     pub separator: Sep,
     pub push_separator: bool,
 }
 
-impl<'qb, 'args: 'qb, DB, Sep> Separated<'qb, 'args, DB, Sep>
+impl<'qb, DB, Sep> Separated<'qb, DB, Sep>
 where
     DB: Database,
     Sep: Display,
@@ -49,7 +48,7 @@ where
     /// Push the separator if applicable, then append a bind argument.
     ///
     /// See [`QueryBuilder::push_bind()`] for details.
-    pub fn push_bind<T>(&mut self, value: T) -> &mut Self
+    pub fn push_bind<'args, T>(&mut self, value: T) -> &mut Self
     where
         T: 'args + Encode<'args, DB> + Type<DB>,
     {
@@ -67,7 +66,7 @@ where
     /// without a separator.
     ///
     /// Simply calls [`QueryBuilder::push_bind()`] directly.
-    pub fn push_bind_unseparated<T>(&mut self, value: T) -> &mut Self
+    pub fn push_bind_unseparated<'args, T>(&mut self, value: T) -> &mut Self
     where
         T: 'args + Encode<'args, DB> + Type<DB>,
     {

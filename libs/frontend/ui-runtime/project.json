@@ -4,14 +4,6 @@
   "sourceRoot": "libs/frontend/ui-runtime/src",
   "projectType": "library",
   "targets": {
-    "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": ["{options.outputFile}"],
-      "options": {
-        "lintFilePatterns": ["libs/frontend/ui-runtime/**/*.ts"],
-        "eslintConfig": "libs/frontend/ui-runtime/.eslintrc.cjs"
-      }
-    },
     "test": {
       "executor": "nx:run-commands",
       "outputs": ["{workspaceRoot}/coverage/libs/frontend/ui-runtime"],

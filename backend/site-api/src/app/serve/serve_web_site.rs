@@ -3,7 +3,7 @@ use axum::{
     http::{header, StatusCode},
     response::{Html, IntoResponse, Response},
 };
-use axum_extra::extract::Host;
+use lib_shared_site_api::util::domains::RequestHost;
 use lib_shared_site_api::{
     db::sites_seed_data::SITE_SEED_VERSION,
     error::api_error::ApiError,
@@ -112,7 +112,7 @@ pub async fn serve_web_site_helper(
 
 pub async fn serve_web_site(
     State(context): State<ApiContext>,
-    Host(hostname): Host,
+    RequestHost(hostname): RequestHost,
     OriginalUri(uri): OriginalUri,
     Query(query): Query<GetCurrentSiteQuery>,
 ) -> Response {

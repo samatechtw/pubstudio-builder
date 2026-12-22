@@ -4,14 +4,6 @@
   "sourceRoot": "libs/frontend/feature-build-event/src",
   "projectType": "library",
   "targets": {
-    "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": ["{options.outputFile}"],
-      "options": {
-        "lintFilePatterns": ["libs/frontend/feature-build-event/**/*.ts"],
-        "eslintConfig": "libs/frontend/feature-build-event/.eslintrc.cjs"
-      }
-    },
     "test": {
       "executor": "nx:run-commands",
       "outputs": ["{workspaceRoot}/coverage/libs/frontend/feature-build-event"],

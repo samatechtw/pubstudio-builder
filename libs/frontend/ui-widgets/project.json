@@ -3,15 +3,6 @@
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/frontend/ui-widgets/src",
   "projectType": "library",
-  "targets": {
-    "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": ["{options.outputFile}"],
-      "options": {
-        "lintFilePatterns": ["libs/frontend/ui-widgets/**/*.ts"],
-        "eslintConfig": "libs/frontend/ui-widgets/.eslintrc.cjs"
-      }
-    }
-  },
+  "targets": {},
   "tags": ["scope:frontend", "type:ui"]
 }

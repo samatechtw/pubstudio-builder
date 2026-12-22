@@ -7,6 +7,7 @@ export interface IUpdateSiteApiRequest {
   history?: string
   pages?: string
   pageOrder?: string
+  base_revision?: number
   update_key?: string
   enable_preview?: boolean
 }

@@ -252,6 +252,11 @@ impl SiteRepoTrait for SiteRepo {
             query.push(")");
         }
 
+        if let Some(revision) = req.dto.base_revision {
+            query.push(" AND revision = ");
+            query.push_bind(revision);
+        }
+
         query.push(formatcp!(" RETURNING {}", SITE_COLUMNS));
 
         Ok(query

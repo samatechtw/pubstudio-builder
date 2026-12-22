@@ -13,15 +13,15 @@ pub enum DbOp {
 }
 
 pub fn quote(sql: &str) -> String {
-    format!("\"{sql}\"")
+    format!("\"{}\"", sql.replace('"', "\"\""))
 }
 
 /// Appends " <op>" if count is greater than 0
-pub fn append_op<'a, DB: Database>(
-    mut query: QueryBuilder<'a, DB>,
+pub fn append_op<DB: Database>(
+    mut query: QueryBuilder<DB>,
     op: DbOp,
     count: u32,
-) -> (QueryBuilder<'a, DB>, u32) {
+) -> (QueryBuilder<DB>, u32) {
     if count != 0 {
         query.push(format!(" {}", op));
     }
@@ -36,12 +36,12 @@ pub fn append_eq<
     DB: Database,
     T: 'a + ToString + sqlx::Type<DB> + sqlx::Encode<'a, DB> + Send,
 >(
-    query: QueryBuilder<'a, DB>,
+    query: QueryBuilder<DB>,
     op: DbOp,
     arg_name: &str,
     arg: Option<T>,
     count: u32,
-) -> (QueryBuilder<'a, DB>, u32) {
+) -> (QueryBuilder<DB>, u32) {
     if let Some(arg_val) = arg {
         let (mut q, count) = append_op(query, op, count);
         q.push(format!(" \"{}\" = ", arg_name));
@@ -56,11 +56,11 @@ pub fn append_and_eq<
     DB: Database,
     T: 'a + ToString + sqlx::Type<DB> + sqlx::Encode<'a, DB> + Send,
 >(
-    query: QueryBuilder<'a, DB>,
+    query: QueryBuilder<DB>,
     arg_name: &str,
     arg: Option<T>,
     count: u32,
-) -> (QueryBuilder<'a, DB>, u32) {
+) -> (QueryBuilder<DB>, u32) {
     append_eq(query, DbOp::And, arg_name, arg, count)
 }
 
@@ -69,19 +69,19 @@ pub fn append_or_eq<
     DB: Database,
     T: 'a + ToString + sqlx::Type<DB> + sqlx::Encode<'a, DB> + Send,
 >(
-    query: QueryBuilder<'a, DB>,
+    query: QueryBuilder<DB>,
     arg_name: &str,
     arg: Option<T>,
     count: u32,
-) -> (QueryBuilder<'a, DB>, u32) {
+) -> (QueryBuilder<DB>, u32) {
     append_eq(query, DbOp::Or, arg_name, arg, count)
 }
 
-fn push_comma<'a, DB: sqlx::Database>(
-    mut query: QueryBuilder<'a, DB>,
+fn push_comma<DB: sqlx::Database>(
+    mut query: QueryBuilder<DB>,
     arg_name: &str,
     count: u32,
-) -> QueryBuilder<'a, DB> {
+) -> QueryBuilder<DB> {
     if count == 0 {
         query.push(format!(" {} = ", arg_name));
     } else {
@@ -97,11 +97,11 @@ pub fn append_nullable_comma<
     T: 'a + sqlx::Type<DB> + sqlx::Encode<'a, DB> + Send,
     DB: sqlx::Database,
 >(
-    mut query: QueryBuilder<'a, DB>,
+    mut query: QueryBuilder<DB>,
     arg_name: &str,
     arg: T,
     count: u32,
-) -> (QueryBuilder<'a, DB>, u32) {
+) -> (QueryBuilder<DB>, u32) {
     query = push_comma(query, arg_name, count);
     query.push_bind(arg);
     (query, count + 1)
@@ -113,33 +113,33 @@ pub fn append_comma<
     T: 'a + sqlx::Type<DB> + sqlx::Encode<'a, DB> + Send,
     DB: sqlx::Database,
 >(
-    query: QueryBuilder<'a, DB>,
+    query: QueryBuilder<DB>,
     arg_name: &str,
     arg: Option<T>,
     count: u32,
-) -> (QueryBuilder<'a, DB>, u32) {
+) -> (QueryBuilder<DB>, u32) {
     if let Some(arg_val) = arg {
         return append_nullable_comma(query, arg_name, arg_val, count);
     }
     (query, count)
 }
 
-pub fn append_order_by<'a, DB: Database>(
-    mut query: QueryBuilder<'a, DB>,
+pub fn append_order_by<DB: Database>(
+    mut query: QueryBuilder<DB>,
     column: String,
     direction: String,
-) -> QueryBuilder<'a, DB> {
+) -> QueryBuilder<DB> {
     query.push(format!(" ORDER BY {}", column));
     query.push(format!(" {}", direction));
     query
 }
 
 pub fn append_array_contains<'a, DB, T>(
-    query: QueryBuilder<'a, DB>,
+    query: QueryBuilder<DB>,
     arg_name: &str,
     arg: Option<T>,
     count: u32,
-) -> (QueryBuilder<'a, DB>, u32)
+) -> (QueryBuilder<DB>, u32)
 where
     DB: Database,
     T: 'a + sqlx::Type<DB> + sqlx::Encode<'a, DB> + Send,
@@ -154,11 +154,11 @@ where
     (query, count)
 }
 
-pub fn append_column_info_to_query<'a, DB: Database>(
-    mut query: QueryBuilder<'a, DB>,
+pub fn append_column_info_to_query<DB: Database>(
+    mut query: QueryBuilder<DB>,
     action_type: Action,
     columns: &HashMap<String, ColumnInfo>,
-) -> QueryBuilder<'a, DB> {
+) -> QueryBuilder<DB> {
     for (column_name, column_info) in columns.iter() {
         let column_type = column_info.data_type.to_string();
         let default_val = column_info.default.clone().unwrap_or("".into());
@@ -177,7 +177,7 @@ pub fn append_column_info_to_query<'a, DB: Database>(
         query.push(" ");
         query.push(column_type);
 
-        query.push(format!(" DEFAULT '{}'", default_val));
+        query.push(format!(" DEFAULT '{}'", default_val.replace('\'', "''")));
     }
     query
 }

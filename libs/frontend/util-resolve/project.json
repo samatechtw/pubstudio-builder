@@ -4,12 +4,6 @@
   "sourceRoot": "libs/frontend/util-resolve/src",
   "projectType": "library",
   "targets": {
-    "lint": {
-      "executor": "@nx/eslint:lint",
-      "options": {
-        "lintFilePatterns": ["libs/frontend/util-resolve/**/*.ts"]
-      }
-    },
     "test": {
       "executor": "nx:run-commands",
       "outputs": ["{workspaceRoot}/coverage/libs/frontend/util-resolve"],

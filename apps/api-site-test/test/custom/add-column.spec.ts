@@ -5,7 +5,6 @@ import {
   IListRowsResponse,
   IUpdateColumnApiResponse,
 } from '@pubstudio/shared/type-api-site-custom-data'
-import { SiteApiResetService } from '@pubstudio/shared/util-test-reset'
 import supertest from 'supertest'
 import TestAgent from 'supertest/lib/agent'
 import { adminAuthHeader, ownerAuthHeader } from '../helpers/auth-helpers'
@@ -16,13 +15,12 @@ import {
   mockAddRowPayload4,
 } from '../mocks/mock-add-row-payload'
 import { mockListRowsPayload } from '../mocks/mock-list-rows-payload'
-import { SITE_SEEDS } from '../mocks/site-seeds'
+import { resetSites } from '../helpers/reset-sites'
 import { testConfig } from '../test.config'
 
 describe('Add Column', () => {
   const testEndpoint = (siteId: string) => `/api/sites/${siteId}/custom_data`
   let api: TestAgent
-  let resetService: SiteApiResetService
   let adminAuth: string
   let siteId: string
   let columnData: IAddColumnApiRequest
@@ -31,12 +29,11 @@ describe('Add Column', () => {
   beforeAll(() => {
     api = supertest(testConfig.get('apiUrl'))
     adminAuth = adminAuthHeader()
-    resetService = new SiteApiResetService('http://127.0.0.1:3100', adminAuth, SITE_SEEDS)
   })
 
   beforeEach(async () => {
     siteId = '6d2c8359-6094-402c-bcbb-37202fd7c336'
-    await resetService.reset()
+    await resetSites(adminAuth)
 
     columnData = mockAddColumnPayload1()
     payload = {
@@ -210,7 +207,7 @@ describe('Add Column', () => {
     })
 
     it('when user is not authorized', () => {
-      const ownerAuth = ownerAuthHeader('ecee2f88-024b-467b-81ec-bf92b06c86e1')
+      const ownerAuth = ownerAuthHeader('3ba201ff-a8d8-42bb-84ef-8470e6d97f78')
 
       return api
         .post(testEndpoint(siteId))

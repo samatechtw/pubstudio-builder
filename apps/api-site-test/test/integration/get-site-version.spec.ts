@@ -1,5 +1,4 @@
 import { IGetSiteVersionApiResponse } from '@pubstudio/shared/type-api-site-sites'
-import { SiteApiResetService } from '@pubstudio/shared/util-test-reset'
 import supertest from 'supertest'
 import TestAgent from 'supertest/lib/agent'
 import {
@@ -8,13 +7,12 @@ import {
   expiredUser1Token,
   ownerAuthHeader,
 } from '../helpers/auth-helpers'
-import { SITE_SEEDS } from '../mocks/site-seeds'
+import { resetSites } from '../helpers/reset-sites'
 import { testConfig } from '../test.config'
 
 describe('Get Site Version', () => {
   const testEndpoint = '/api/sites'
   let api: TestAgent
-  let resetService: SiteApiResetService
   let adminAuth: string
   let ownerAuth: string
   let siteId: string
@@ -43,8 +41,7 @@ describe('Get Site Version', () => {
   beforeAll(async () => {
     api = supertest(testConfig.get('apiUrl'))
     adminAuth = adminAuthHeader()
-    resetService = new SiteApiResetService('http://127.0.0.1:3100', adminAuth, SITE_SEEDS)
-    await resetService.reset()
+    await resetSites(adminAuth)
   })
 
   beforeEach(async () => {

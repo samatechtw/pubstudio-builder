@@ -46,7 +46,7 @@ pub fn verify_jwt(public_key: String, token: &str) -> Result<UserToken, ApiError
 }
 
 pub fn verify_confirm_token(secret: String, token: &str) -> Result<Uuid, ApiError> {
-    let key = &DecodingKey::from_secret(secret.as_ref());
+    let key = &DecodingKey::from_secret(secret.as_ref()).map_err(|_| ApiError::internal_error())?;
     let decoded = jsonwebtoken::decode::<ConfirmClaims>(&token, key, &Validation::default())
         .map_err(|e| {
             let e_str = e.to_string();

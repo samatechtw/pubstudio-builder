@@ -3,13 +3,6 @@
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/frontend/data-access-state/src",
   "projectType": "library",
-  "targets": {
-    "lint": {
-      "executor": "@nx/eslint:lint",
-      "options": {
-        "lintFilePatterns": ["libs/frontend/data-access-state/**/*.ts"]
-      }
-    }
-  },
+  "targets": {},
   "tags": ["scope:frontend", "type:data-access"]
 }

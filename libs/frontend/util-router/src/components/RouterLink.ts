@@ -41,12 +41,13 @@ export const RouterLink = defineComponent({
       } else if ('name' in to.value && to.value.name) {
         const route = router.findRouteByName(to.value.name)
         if (!route) {
-          throw new Error(`Failed to find route by name ${name}`)
+          throw new Error(`Failed to find route by name ${to.value.name}`)
         }
         return route
       } else if ('path' in to.value && to.value.path) {
         return router.resolvePath(to.value.path)
       }
+      return undefined
     })
 
     const link = computed(() => {

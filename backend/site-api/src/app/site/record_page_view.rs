@@ -3,8 +3,8 @@ use axum::{
     http::HeaderMap,
     Json,
 };
-use axum_extra::extract::Host;
 use axum_macros::debug_handler;
+use lib_shared_site_api::util::domains::RequestHost;
 use lib_shared_site_api::{error::api_error::ApiError, util::json_extractor::PsJson};
 use lib_shared_types::{
     dto::site_api::record_page_view_dto::{RecordPageViewDto, RecordPageViewResponse},
@@ -20,7 +20,7 @@ use crate::{
 pub async fn record_page_view(
     Path(id): Path<String>,
     State(context): State<ApiContext>,
-    Host(hostname): Host,
+    RequestHost(hostname): RequestHost,
     headers: HeaderMap,
     PsJson(dto): PsJson<RecordPageViewDto>,
 ) -> Result<Json<RecordPageViewResponse>, ApiError> {

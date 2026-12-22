@@ -1,9 +1,8 @@
 import { IListSiteBackupsApiResponse } from '@pubstudio/shared/type-api-site-backup'
-import { SiteApiResetService } from '@pubstudio/shared/util-test-reset'
 import supertest from 'supertest'
 import TestAgent from 'supertest/lib/agent'
 import { adminAuthHeader, ownerAuthHeader } from '../helpers/auth-helpers'
-import { SITE_SEEDS } from '../mocks/site-seeds'
+import { resetSites } from '../helpers/reset-sites'
 import { testConfig } from '../test.config'
 
 describe('List Backups', () => {
@@ -11,18 +10,16 @@ describe('List Backups', () => {
   let api: TestAgent
   let adminAuth: string
   let ownerAuth: string
-  let resetService: SiteApiResetService
   let siteId: string
 
   beforeAll(async () => {
     api = supertest(testConfig.get('apiUrl'))
     adminAuth = adminAuthHeader()
-    resetService = new SiteApiResetService('http://127.0.0.1:3100', adminAuth, SITE_SEEDS)
-    await resetService.reset()
+    await resetSites(adminAuth)
   })
 
   beforeEach(async () => {
-    await resetService.reset()
+    await resetSites(adminAuth)
     ownerAuth = ownerAuthHeader('903b3c28-deaa-45dc-a43f-511fe965d34e')
     siteId = '870aafc9-36e9-476a-b38c-c1aaaad9d9fe'
 

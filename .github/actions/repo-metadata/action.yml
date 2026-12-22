@@ -37,8 +37,8 @@ runs:
     - name: Install dependencies
       shell: bash
       run: |
-        npm install -g semantic-release@23
-        npm install -g @semantic-release/changelog
+        npm install -g semantic-release@26
+        npm install -g @semantic-release/changelog@8
     - name: Preview semantic-release
       shell: bash
       id: preview_release

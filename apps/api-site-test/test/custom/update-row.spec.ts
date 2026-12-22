@@ -7,7 +7,6 @@ import {
   IUpdateRowResponse,
   IUpdateTableApiRequest,
 } from '@pubstudio/shared/type-api-site-custom-data'
-import { SiteApiResetService } from '@pubstudio/shared/util-test-reset'
 import supertest from 'supertest'
 import TestAgent from 'supertest/lib/agent'
 import { adminAuthHeader, ownerAuthHeader } from '../helpers/auth-helpers'
@@ -20,13 +19,12 @@ import {
   mockUpdateRowPayload1,
   mockUpdateRowPayload2,
 } from '../mocks/mock-update-row-payload'
-import { SITE_SEEDS } from '../mocks/site-seeds'
+import { resetSites } from '../helpers/reset-sites'
 import { testConfig } from '../test.config'
 
 describe('Update Row', () => {
   const testEndpoint = (siteId: string) => `/api/sites/${siteId}/custom_data`
   let api: TestAgent
-  let resetService: SiteApiResetService
   let adminAuth: string
   let siteId: string
   let payload: ICustomDataApiRequest
@@ -35,12 +33,11 @@ describe('Update Row', () => {
   beforeAll(() => {
     api = supertest(testConfig.get('apiUrl'))
     adminAuth = adminAuthHeader()
-    resetService = new SiteApiResetService('http://127.0.0.1:3100', adminAuth, SITE_SEEDS)
   })
 
   beforeEach(async () => {
     siteId = '6d2c8359-6094-402c-bcbb-37202fd7c336'
-    await resetService.reset()
+    await resetSites(adminAuth)
 
     updateData = mockUpdateRowPayload1()
     payload = {
@@ -117,7 +114,7 @@ describe('Update Row', () => {
   })
 
   it('update one field in row', async () => {
-    const name = 'Tester Name'
+    const name = "O'Connor"
     const payload = makePayload({ name })
     const res = await api
       .post(testEndpoint(siteId))

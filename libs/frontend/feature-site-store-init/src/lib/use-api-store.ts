@@ -188,7 +188,14 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
   // save. Never persisted while paused: the pending diff would then be relative to a
   // canonical document the local edits conflict with.
   const persistPending = () => {
-    if (!apiSnapshot || !pendingSnapshot || outboundPaused) return
+    if (
+      loadedVersionId !== 'latest' ||
+      !apiSnapshot ||
+      !pendingSnapshot ||
+      outboundPaused
+    ) {
+      return
+    }
     const commands = diffStoredSites(apiSnapshot, pendingSnapshot)
     if (!commands.length) {
       removeSession('pending')
@@ -282,11 +289,11 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
     setLocalContentUpdatedAt(siteId.value, contentUpdatedAt)
   }
 
-  const markClean = () => {
+  const markClean = (clearPending = true) => {
     cleanHistory = pendingSnapshot?.history
     contentDirty.value = false
     pendingBatch = undefined
-    removeSession('pending')
+    if (clearPending) removeSession('pending')
   }
 
   const rebasePending = (canonical: IStoredSite, pendingCommands: WireCommand[]) => {
@@ -322,8 +329,9 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
       response.operation_floor > revision + 1 ||
       response.current_revision < revision ||
       !contiguous ||
-      (!operations.length && response.current_revision > revision)
+      revision + operations.length !== response.current_revision
     ) {
+      persistPending()
       snapshotRefreshRequired = true
       return
     }
@@ -341,6 +349,7 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
       canonical = applyAcceptedOperations(apiSnapshot, operations)
     } catch (error) {
       console.log('Operation replay failed, reloading site:', error)
+      persistPending()
       snapshotRefreshRequired = true
       return
     }
@@ -590,13 +599,20 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
 
   // Imports, templates and site resets replace the whole document. The server bumps
   // the revision without logging operations, so other tabs reload the snapshot.
-  const replaceSnapshot = async () => {
+  const replaceSnapshot = async (revision: number | 'overwrite') => {
+    let baseRevision = revision
     if (!pendingSnapshot) return
     saveError.value = undefined
     requestInFlight.value = true
     try {
       const stored = pendingSnapshot
-      const payload: IUpdateSiteApiRequest = {}
+      // Only an explicit overwrite may advance the precondition. Freeze it for retries.
+      if (baseRevision === 'overwrite') {
+        const latest = await getFn(siteId.value, 'latest')
+        if (!latest) throw new Error('Could not load the latest site revision')
+        baseRevision = latest.revision
+      }
+      const payload: IUpdateSiteApiRequest = { base_revision: baseRevision }
       for (const section of documentSections) {
         payload[section] = stored[section] ?? undefined
       }
@@ -607,15 +623,22 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
         operation_floor: result.operation_floor ?? 0,
         content_updated_at: result.content_updated_at,
       }
-      pendingSnapshot = { ...apiSnapshot, ...privateState() }
       ownSnapshotRevision = result.revision
       snapshotRefreshRequired = result.revision === undefined
       outboundPaused = false
-      markClean()
+      if (pendingSnapshot === stored) {
+        pendingSnapshot = { ...apiSnapshot }
+        markClean()
+      } else {
+        // Edits made while the PATCH was in flight still need a batch.
+        contentDirty.value = diffStoredSites(apiSnapshot, pendingSnapshot).length > 0
+        if (contentDirty.value) startSaveTimer(3000)
+        else markClean()
+      }
       updateLocalCache(result.content_updated_at)
       markSaved()
     } catch (error) {
-      recordSaveError(error, replaceSnapshot)
+      recordSaveError(error, () => replaceSnapshot(baseRevision))
     } finally {
       requestInFlight.value = false
     }
@@ -651,9 +674,15 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
     savePrivateState(stored)
     pendingSnapshot = stored
     updateLocalCache(Date.now())
+    if (options?.snapshot || options?.immediate) {
+      clearTimeout(saveTimer)
+      saveTimer = undefined
+    }
     if (options?.snapshot) {
       contentDirty.value = true
-      await enqueue(replaceSnapshot)
+      const base =
+        options.snapshot === 'overwrite' ? 'overwrite' : revisionOf(apiSnapshot)
+      await enqueue(() => replaceSnapshot(base))
       return
     }
     // A cheap conservative check; the debounced submit computes the real diff
@@ -662,10 +691,6 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
       documentSections.some((section) => stored[section] !== apiSnapshot?.[section])
     if (!contentDirty.value) return
     if (options?.immediate) {
-      if (saveTimer) {
-        clearTimeout(saveTimer)
-        saveTimer = undefined
-      }
       await enqueue(submitPending)
     } else {
       startSaveTimer(3000)
@@ -690,6 +715,9 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
     if (versionId !== loadedVersionId) disconnectCollaboration()
     const siteData = await getFn(siteId.value, versionId)
     if (!siteData) return undefined
+    clearTimeout(saveTimer)
+    saveTimer = undefined
+    retryWrite = undefined
     loadedVersionId = versionId
     const data = {
       ...siteData,
@@ -710,8 +738,9 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
     outboundPaused = false
     snapshotRefreshRequired = false
     remoteChangePending = false
-    markClean()
-    const persisted = readSession<IPersistedPending>('pending')
+    const persisted =
+      versionId === 'latest' ? readSession<IPersistedPending>('pending') : undefined
+    markClean(false)
     if (persisted?.commands.length) {
       try {
         pendingSnapshot = {
@@ -722,6 +751,7 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
         cleanHistory = null
         contentDirty.value = diffStoredSites(apiSnapshot, pendingSnapshot).length > 0
         if (contentDirty.value) startSaveTimer(3000)
+        else markClean()
       } catch (error) {
         console.log('Discarding conflicting unsaved edits after reload:', error)
         preserveRecovery(

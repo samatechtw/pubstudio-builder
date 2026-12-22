@@ -110,6 +110,13 @@ export const collaborationTests = (options: {
           .sort((left, right) => left - right),
       ).toEqual([1, 2])
 
+      const stale = await api
+        .patch(endpoint)
+        .set('Authorization', auth)
+        .send({ name: 'Stale import', base_revision: initial.body.revision })
+        .expect(409)
+      expect(stale.body.code).toEqual('UpdateStale')
+
       const merged = await api
         .get(snapshotEndpoint)
         .set('Authorization', auth)
@@ -281,11 +288,26 @@ export const collaborationTests = (options: {
       await api
         .patch(endpoint)
         .set('Authorization', auth)
-        .send({ name: 'Snapshot replacement' })
+        .send({ name: 'Snapshot replacement', base_revision: 1 })
         .expect(200)
       await expect(resetMessage).resolves.toMatchObject({
         type: 'snapshot_reset',
         revision: 2,
+      })
+      const reloaded = await api
+        .get(snapshotEndpoint)
+        .set('Authorization', auth)
+        .expect(200)
+      expect(reloaded.body).toMatchObject({ name: 'Snapshot replacement', revision: 2 })
+      const catchup = await api
+        .get(`${endpoint}/operations`)
+        .query({ after_revision: 0 })
+        .set('Authorization', auth)
+        .expect(200)
+      expect(catchup.body).toMatchObject({
+        current_revision: 2,
+        snapshot_required: true,
+        operations: [],
       })
     })
 

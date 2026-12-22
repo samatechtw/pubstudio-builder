@@ -3,15 +3,6 @@
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/frontend/feature-external/src",
   "projectType": "library",
-  "targets": {
-    "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": ["{options.outputFile}"],
-      "options": {
-        "lintFilePatterns": ["libs/frontend/feature-external/**/*.ts"],
-        "eslintConfig": "libs/frontend/feature-external/.eslintrc.cjs"
-      }
-    }
-  },
+  "targets": {},
   "tags": ["scope:frontend", "type:feature"]
 }

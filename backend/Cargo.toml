@@ -12,39 +12,37 @@ members = [
 lib-command-replay = { path = "./lib-command-replay" }
 lib-shared-site-api = { path = "./lib-shared-site-api" }
 lib-shared-types = { path = "./lib-shared-types" }
-aes = "0.8.4"
 axum = { version = "0.8.1", features = ["ws"] }
-axum-extra = { version = "0.10.0", features = ["typed-header"] }
+axum-extra = { version = "0.12.6", features = ["typed-header"] }
 axum-macros = "0.5.0"
-base64 = "0.22.1"
-cbc = { version = "0.1.2", features = ["std"] }
+base64 = "0.23.1"
 chrono = { version = "0.4.39", features = ["serde"] }
 clap = { version = "4.5.26", features = ["derive", "env"] }
 const_format = "0.2.34"
 lazy_static = "1.5.0"
-jsonwebtoken = "9.3.0"
-reqwest = { version = "0.12.12", default-features = false, features = ["json", "rustls-tls"] }
+jsonwebtoken = { version = "12.0.0", features = ["aws_lc_rs"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls", "form", "query"] }
 serde = { version = "1.0.217", features = ["derive"] }
 serde_json = "1.0.137"
 serde_path_to_error = "0.1.16"
-sqlx = { version = "0.8.3", features = ["runtime-tokio-rustls", "chrono"] }
-strum = { version = "0.26.3", features = ["derive"] }
+sqlx = { version = "0.9.1", features = ["runtime-tokio", "tls-rustls-aws-lc-rs", "chrono"] }
+strum = { version = "0.28.0", features = ["derive"] }
 thiserror = "2.0.11"
 tokio = "1.43.0"
-tower-http = { version = "0.6.2", features = ["trace"] }
+tower-http = { version = "0.7.1", features = ["trace"] }
 tracing = "0.1.41"
 tracing-subscriber = { version = "0.3.19", features = ["env-filter"] }
 tracing-appender = "0.2.3"
 tracing-bunyan-formatter = { default-features = false, version = "0.3.10" }
 uuid = { version = "1.12.0", features = ["serde", "v4"] }
-validator = { version = "0.20.0", features = ["derive"] }
+validator = { version = "0.21.0", features = ["derive"] }
 regex = "1.11.1"
-rusty-s3 = "0.7.0"
+rusty-s3 = "0.12.0"
 tower = "0.5.2"
 tracing-core = "0.1.33"
 nu-ansi-term = "0.50.1"
 moka = { version = "0.12.10", features = ["future"] }
-file-rotate = "0.7.6"
+file-rotate = "0.9.0"
 urlencoding = "2.1.3"
 dotenvy = "0.15.7"
 

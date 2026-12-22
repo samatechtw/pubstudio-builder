@@ -9,9 +9,14 @@ edits from different sources merge on their own. A command whose precondition fa
 and the client keeps the rejected work for recovery. Undo history is per tab, undo
 submits the inverse as a new command. Loading the accepted version after a conflict
 restores the tab's history from its last clean state, so rejected edits cannot be undone
-over the other writer's values. Full snapshot writes remain for imports, migrations,
-and restores, and trigger a `snapshot_reset` so clients reload. Presence, cursors,
-and character-level text merging are not handled.
+over the other writer's values. Presence, cursors and character-level text merging
+are not handled.
+
+Imports, templates and resets replace the document with a PATCH. Both APIs check
+`base_revision` in the update query and return `409 UpdateStale` on a mismatch.
+**Overwrite Data** fetches the latest revision before trying again. A successful
+replacement sends `snapshot_reset` to other tabs. Pending edits survive a reload
+in session storage and replay only on the latest version.
 
 ## Transport
 
