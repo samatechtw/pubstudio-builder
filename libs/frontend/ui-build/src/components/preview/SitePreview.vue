@@ -110,9 +110,9 @@ onMounted(() => {
   display: flex;
   min-height: 100%;
   /* Page Root */
-  & > :deep(div) {
+  & > div {
     min-height: v-bind(rootComponentMinHeight) !important;
-    /* Select anything that is the direct children of page root */
+
     & > * {
       flex-shrink: 0;
     }

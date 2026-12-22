@@ -1,4 +1,3 @@
-import libAssetsPlugin from '@laynezh/vite-plugin-lib-assets'
 import Vue from '@vitejs/plugin-vue'
 import path from 'path'
 import { defineConfig } from 'vite'
@@ -10,13 +9,10 @@ const resolve = (p: string): string => path.resolve(__dirname, p)
 
 export default defineConfig({
   assetsInclude,
+  define: { 'process.env.NODE_ENV': JSON.stringify('production') },
   plugins: [
     Vue(),
     dts({ bundleTypes: true, pathsToAliases: false, aliases: declarationAliases }),
-    libAssetsPlugin({
-      limit: 1024 * 4,
-      include: /\.(pdf|jpg|jpeg|png|webm|mp4|svg|ttf|woff|woff2)$/,
-    }),
   ],
   resolve: {
     tsconfigPaths: true,
@@ -41,6 +37,7 @@ export default defineConfig({
         // globals to use in the UMD build for externalized deps
         globals: {
           vue: 'Vue',
+          'petite-vue-i18n': 'PetiteVueI18n',
         },
       },
     },
