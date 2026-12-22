@@ -55,9 +55,9 @@ jobs:
       - name: Run unit tests
         if: success() || failure()
         run: pnpm test
-      - name: Build external lib
+      - name: Build and test the browser library
         if: success() || failure()
-        run: npm run build:feature-external
+        run: pnpm build:feature-external && node tools/scripts/test-builder-bundle.mjs
 
   build-apps:
     needs: pre_job

@@ -1,4 +1,3 @@
-import libAssetsPlugin from '@laynezh/vite-plugin-lib-assets'
 import Vue from '@vitejs/plugin-vue'
 import path from 'path'
 import { defineConfig } from 'vite'
@@ -13,10 +12,6 @@ export default defineConfig({
   plugins: [
     Vue(),
     dts({ bundleTypes: true, pathsToAliases: false, aliases: declarationAliases }),
-    libAssetsPlugin({
-      limit: 1024 * 4,
-      include: /\.(pdf|jpg|jpeg|png|webm|mp4|svg|ttf|woff|woff2)$/,
-    }),
   ],
   resolve: {
     tsconfigPaths: true,
