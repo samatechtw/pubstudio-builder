@@ -1,16 +1,14 @@
 import { SiteType } from '@pubstudio/shared/type-api-platform-site'
 import { ISiteMetadata } from '@pubstudio/shared/type-api-site-sites'
-import { SiteApiResetService } from '@pubstudio/shared/util-test-reset'
 import supertest from 'supertest'
 import TestAgent from 'supertest/lib/agent'
 import { adminAuthHeader, ownerAuthHeader } from '../helpers/auth-helpers'
-import { SITE_SEEDS } from '../mocks/site-seeds'
+import { resetSites } from '../helpers/reset-sites'
 import { testConfig } from '../test.config'
 
 describe('List Sites', () => {
   const testEndpoint = (id: string) => `/api/sites_metadata/${id}`
   let api: TestAgent
-  let resetService: SiteApiResetService
   let adminAuth: string
   let siteId: string
 
@@ -20,8 +18,7 @@ describe('List Sites', () => {
   })
 
   beforeEach(async () => {
-    resetService = new SiteApiResetService('http://127.0.0.1:3100', adminAuth, SITE_SEEDS)
-    await resetService.reset()
+    await resetSites(adminAuth)
     siteId = '870aafc9-36e9-476a-b38c-c1aaaad9d9fe'
   })
 
@@ -72,7 +69,7 @@ describe('List Sites', () => {
     })
 
     it('when user is not authorized', () => {
-      const ownerAuth = ownerAuthHeader('4009627b-2b7c-4f11-9860-015fed54592f')
+      const ownerAuth = ownerAuthHeader('3ba201ff-a8d8-42bb-84ef-8470e6d97f78')
 
       return api.get(testEndpoint(siteId)).set('Authorization', ownerAuth).expect({
         code: 'None',

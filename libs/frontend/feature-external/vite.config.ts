@@ -13,7 +13,7 @@ export default defineConfig({
   assetsInclude,
   plugins: [
     Vue(),
-    dts({ rollupTypes: true }),
+    dts({ bundleTypes: true }),
     libAssetsPlugin({
       limit: 1024 * 4,
       include: /\.(pdf|jpg|jpeg|png|webm|mp4|svg|ttf|woff|woff2)$/,

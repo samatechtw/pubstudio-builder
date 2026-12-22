@@ -5,20 +5,18 @@ import {
   IListRowsResponse,
   IListTablesResponse,
 } from '@pubstudio/shared/type-api-site-custom-data'
-import { SiteApiResetService } from '@pubstudio/shared/util-test-reset'
 import supertest from 'supertest'
 import TestAgent from 'supertest/lib/agent'
 import { adminAuthHeader, ownerAuthHeader } from '../helpers/auth-helpers'
 import { mockCreateTablePayload } from '../mocks/mock-create-custom-table-payload'
 import { mockListRowsPayload } from '../mocks/mock-list-rows-payload'
 import { mockListTablesPayload } from '../mocks/mock-list-tables-payload'
-import { SITE_SEEDS } from '../mocks/site-seeds'
+import { resetSites } from '../helpers/reset-sites'
 import { testConfig } from '../test.config'
 
 describe('Create Custom Table', () => {
   const testEndpoint = (siteId: string) => `/api/sites/${siteId}/custom_data`
   let api: TestAgent
-  let resetService: SiteApiResetService
   let adminAuth: string
   let siteId: string
   let tableName: string
@@ -27,7 +25,6 @@ describe('Create Custom Table', () => {
   beforeAll(() => {
     api = supertest(testConfig.get('apiUrl'))
     adminAuth = adminAuthHeader()
-    resetService = new SiteApiResetService('http://127.0.0.1:3100', adminAuth, SITE_SEEDS)
   })
 
   beforeEach(async () => {
@@ -37,7 +34,7 @@ describe('Create Custom Table', () => {
       action: CustomDataAction.CreateTable,
       data: mockCreateTablePayload(tableName),
     }
-    await resetService.reset()
+    await resetSites(adminAuth)
   })
 
   const verifyTable = async () => {
@@ -117,7 +114,7 @@ describe('Create Custom Table', () => {
 
   describe('when request is not valid', () => {
     it('when user is not authorized', () => {
-      const ownerAuth = ownerAuthHeader('ecee2f88-024b-467b-81ec-bf92b06c86e1')
+      const ownerAuth = ownerAuthHeader('3ba201ff-a8d8-42bb-84ef-8470e6d97f78')
 
       return api
         .post(testEndpoint(siteId))

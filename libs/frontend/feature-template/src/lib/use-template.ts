@@ -82,11 +82,10 @@ export const useTemplate = (): ITemplateFeature => {
     }
   }
 
-  const listTemplates = async (query?: IListPlatformTemplatesRequest): Promise<void> => {
+  const listTemplates = async (
+    query: IListPlatformTemplatesRequest = {},
+  ): Promise<void> => {
     listLoading.value = true
-    if (!query) {
-      query = {}
-    }
     if (!query.collection_id) {
       query.collection_id = GLOBAL_TEMPLATE_COLLECTION_ID
     }

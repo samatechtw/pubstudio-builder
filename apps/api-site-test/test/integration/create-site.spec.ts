@@ -2,30 +2,27 @@ import {
   ICreateSiteApiRequest,
   ICreateSiteApiResponse,
 } from '@pubstudio/shared/type-api-site-sites'
-import { SiteApiResetService } from '@pubstudio/shared/util-test-reset'
 import supertest from 'supertest'
 import TestAgent from 'supertest/lib/agent'
 import { adminAuthHeader, ownerAuthHeader } from '../helpers/auth-helpers'
 import { mockCreateSitePayload } from '../mocks/mock-create-site-payload'
-import { SITE_SEEDS } from '../mocks/site-seeds'
+import { resetSites } from '../helpers/reset-sites'
 import { testConfig } from '../test.config'
 
 describe('Create Site', () => {
   const testEndpoint = '/api/sites'
   let api: TestAgent
   let adminAuth: string
-  let resetService: SiteApiResetService
   let payload: ICreateSiteApiRequest
 
   beforeAll(async () => {
     api = supertest(testConfig.get('apiUrl'))
     adminAuth = adminAuthHeader()
-    resetService = new SiteApiResetService('http://127.0.0.1:3100', adminAuth, SITE_SEEDS)
   })
 
   beforeEach(async () => {
     payload = mockCreateSitePayload()
-    await resetService.reset()
+    await resetSites(adminAuth)
   })
 
   it('returns 201 status code and message when requester is admin', async () => {
@@ -41,7 +38,7 @@ describe('Create Site', () => {
 
   describe('when request is not valid', () => {
     it('when user is not authorized', () => {
-      const ownerAuth = ownerAuthHeader('ecee2f88-024b-467b-81ec-bf92b06c86e1')
+      const ownerAuth = ownerAuthHeader('3ba201ff-a8d8-42bb-84ef-8470e6d97f78')
 
       return api.post(testEndpoint).set('Authorization', ownerAuth).expect({
         code: 'None',

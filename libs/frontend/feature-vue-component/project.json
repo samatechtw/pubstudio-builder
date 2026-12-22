@@ -4,14 +4,6 @@
   "sourceRoot": "libs/frontend/feature-vue-component/src",
   "projectType": "library",
   "targets": {
-    "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": ["{options.outputFile}"],
-      "options": {
-        "lintFilePatterns": ["libs/frontend/feature-vue-component/**/*.ts"],
-        "eslintConfig": "libs/frontend/feature-vue-component/.eslintrc.cjs"
-      }
-    },
     "test": {
       "executor": "nx:run-commands",
       "outputs": ["{workspaceRoot}/coverage/libs/frontend/feature-vue-component"],

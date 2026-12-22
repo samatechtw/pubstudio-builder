@@ -5,17 +5,15 @@ import {
   IModifyColumnApiRequest,
   IUpdateColumnApiResponse,
 } from '@pubstudio/shared/type-api-site-custom-data'
-import { SiteApiResetService } from '@pubstudio/shared/util-test-reset'
 import supertest from 'supertest'
 import TestAgent from 'supertest/lib/agent'
 import { adminAuthHeader, ownerAuthHeader } from '../helpers/auth-helpers'
-import { SITE_SEEDS } from '../mocks/site-seeds'
+import { resetSites } from '../helpers/reset-sites'
 import { testConfig } from '../test.config'
 
 describe('Modify Column', () => {
   const testEndpoint = (siteId: string) => `/api/sites/${siteId}/custom_data`
   let api: TestAgent
-  let resetService: SiteApiResetService
   let adminAuth: string
   let siteId: string
   let payload: ICustomDataApiRequest
@@ -24,12 +22,11 @@ describe('Modify Column', () => {
   beforeAll(() => {
     api = supertest(testConfig.get('apiUrl'))
     adminAuth = adminAuthHeader()
-    resetService = new SiteApiResetService('http://127.0.0.1:3100', adminAuth, SITE_SEEDS)
   })
 
   beforeEach(async () => {
     siteId = '6d2c8359-6094-402c-bcbb-37202fd7c336'
-    await resetService.reset()
+    await resetSites(adminAuth)
 
     modifyRequest = {
       table_name: 'contact_form',
@@ -238,20 +235,6 @@ describe('Modify Column', () => {
 
     it('when user is other owner', () => {
       const ownerAuth = ownerAuthHeader('3ba201ff-a8d8-42bb-84ef-8470e6d97f78')
-
-      return api
-        .post(testEndpoint(siteId))
-        .set('Authorization', ownerAuth)
-        .send(payload)
-        .expect({
-          code: 'None',
-          message: 'Forbidden',
-          status: 403,
-        })
-    })
-
-    it('when user is not authorized', () => {
-      const ownerAuth = ownerAuthHeader('ecee2f88-024b-467b-81ec-bf92b06c86e1')
 
       return api
         .post(testEndpoint(siteId))

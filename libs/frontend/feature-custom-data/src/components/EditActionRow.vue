@@ -54,7 +54,7 @@ import {
   IUpdateRecipientListItem,
 } from '../lib/i-recipient-list-item'
 import EmailRecipients from './EmailRecipients.vue'
-import { onMounted, ref } from 'vue'
+import { ref, watch } from 'vue'
 
 interface IMultiselectOption {
   label: string
@@ -72,6 +72,7 @@ const { action } = defineProps<{
 
 const emit = defineEmits<{
   (e: 'removeAction'): void
+  (e: 'update:action', action: ICustomTableEvent): void
 }>()
 
 // Key for email recipient list rendering
@@ -118,19 +119,23 @@ const updateRecipient = (item: IUpdateRecipientListItem) => {
 
 const selectTrigger = (trigger: string | undefined) => {
   if (trigger) {
-    action.trigger = trigger as ICustomTableEventTrigger
+    emit('update:action', { ...action, trigger: trigger as ICustomTableEventTrigger })
   }
 }
 
 const selectType = (eventType: string | undefined) => {
   if (eventType) {
-    action.event_type = eventType as ICustomTableEventType
+    emit('update:action', { ...action, event_type: eventType as ICustomTableEventType })
   }
 }
 
-onMounted(() => {
-  recipients.value = makeRecipients(action)
-})
+watch(
+  () => action.options,
+  () => {
+    recipients.value = makeRecipients(action)
+  },
+  { immediate: true },
+)
 </script>
 
 <style lang="postcss" scoped>

@@ -2,7 +2,7 @@ use std::borrow::Cow::Borrowed;
 use std::{collections::BTreeMap, sync::Arc};
 
 use async_trait::async_trait;
-use lib_shared_site_api::db::util::{append_column_info_to_query, append_or_eq, quote};
+use lib_shared_site_api::db::util::{append_column_info_to_query, quote};
 use lib_shared_site_api::db::{
     db_error::{map_sqlx_err, DbError},
     db_result::list_result,
@@ -173,15 +173,13 @@ impl CustomDataRepoTrait for CustomDataRepo {
 
         let table_name = dto.table_name;
 
-        let mut query: QueryBuilder<'_, Sqlite> = QueryBuilder::new("CREATE TABLE ");
+        let mut query: QueryBuilder<Sqlite> = QueryBuilder::new("CREATE TABLE ");
         query.push(quote(&table_name));
         query.push(" (id INTEGER PRIMARY KEY NOT NULL");
 
         let mut query = append_column_info_to_query(query, Action::CreateTable, &dto.columns);
 
         query.push(")");
-
-        println!("SQL Query: {}", query.sql());
 
         query
             .build()
@@ -202,7 +200,7 @@ impl CustomDataRepoTrait for CustomDataRepo {
             if index != 0 {
                 query.push(", ");
             }
-            query.push(key);
+            query.push(quote(key));
         }
         query.push(") VALUES (");
         for (index, value) in dto.row.values().enumerate() {
@@ -212,8 +210,6 @@ impl CustomDataRepoTrait for CustomDataRepo {
             query.push_bind(value);
         }
         query.push(") RETURNING *");
-
-        println!("SQL Query: {}", query.sql());
 
         let row = query
             .build()
@@ -230,10 +226,13 @@ impl CustomDataRepoTrait for CustomDataRepo {
 
         let table_name = dto.table_name;
 
-        sqlx::query(&format!("DELETE FROM {} WHERE id = ?1", table_name))
-            .bind(dto.row_id)
-            .execute(&mut *conn)
-            .await?;
+        sqlx::query(sqlx::AssertSqlSafe(format!(
+            "DELETE FROM {} WHERE id = ?1",
+            quote(&table_name)
+        )))
+        .bind(dto.row_id)
+        .execute(&mut *conn)
+        .await?;
 
         Ok(())
     }
@@ -246,16 +245,16 @@ impl CustomDataRepoTrait for CustomDataRepo {
         entries: Vec<(String, String)>,
     ) -> Result<bool, DbError> {
         let mut conn = self.get_db_conn(site_id).await?;
-        let mut count = 0;
-
         let mut query = QueryBuilder::new("SELECT id FROM ");
-        query.push(table_name);
+        query.push(quote(&table_name));
         query.push(" WHERE ");
 
+        let mut filters = query.separated(" OR ");
         for (name, val) in entries.iter() {
-            let result = append_or_eq(query, name, Some(val), count);
-            query = result.0;
-            count = result.1;
+            filters
+                .push(quote(name))
+                .push_unseparated(" = ")
+                .push_bind_unseparated(val);
         }
 
         let result = query.build().fetch_optional(&mut *conn).await?;
@@ -280,13 +279,11 @@ impl CustomDataRepoTrait for CustomDataRepo {
 
         let mut q = QueryBuilder::new("SELECT *, COUNT(*) OVER () AS count FROM ");
 
-        q.push(table_name);
+        q.push(quote(&table_name));
         q.push(" LIMIT ");
         q.push_bind(query.to - query.from + 1);
         q.push(" OFFSET ");
         q.push_bind(query.from - 1);
-
-        println!("SQL Query: {}", q.sql());
 
         let results = q
             .build()
@@ -309,7 +306,7 @@ impl CustomDataRepoTrait for CustomDataRepo {
         let table_name = query.table_name;
         let mut q = QueryBuilder::new("SELECT * FROM ");
 
-        q.push(table_name);
+        q.push(quote(&table_name));
         if let Some(filters) = query.filters {
             if let Some(field_eq) = filters.field_eq {
                 q.push(" WHERE ");
@@ -319,7 +316,6 @@ impl CustomDataRepoTrait for CustomDataRepo {
             }
         }
         q.push(" LIMIT 1");
-        println!("SQL Query: {}", q.sql());
 
         let row = q
             .build()
@@ -337,14 +333,14 @@ impl CustomDataRepoTrait for CustomDataRepo {
     ) -> Result<Option<CustomDataRow>, DbError> {
         let mut conn = self.get_db_conn(site_id).await?;
 
-        let row = sqlx::query(&format!(
+        let row = sqlx::query(sqlx::AssertSqlSafe(format!(
             r#"
             SELECT *
             FROM {}
             WHERE id = ?1
         "#,
-            table_name
-        ))
+            quote(&table_name)
+        )))
         .bind(id)
         .try_map(map_to_key_value)
         .fetch_one(&mut *conn)
@@ -363,23 +359,19 @@ impl CustomDataRepoTrait for CustomDataRepo {
         let table_name = dto.table_name;
 
         let mut query = QueryBuilder::new("UPDATE ");
-        query.push(table_name);
+        query.push(quote(&table_name));
         query.push(" SET ");
 
-        let mut set_values = String::new();
-        for (k, v) in dto.new_row.iter() {
-            if !set_values.is_empty() {
-                set_values.push_str(", ");
-            }
-            set_values.push_str(&format!("{} = '{}'", quote(k), v));
+        let mut assignments = query.separated(", ");
+        for (column, value) in &dto.new_row {
+            assignments
+                .push(quote(column))
+                .push_unseparated(" = ")
+                .push_bind_unseparated(value);
         }
-
-        query.push(set_values);
         query.push(" WHERE id = ");
         query.push_bind(dto.row_id);
         query.push(" RETURNING *");
-
-        println!("SQL Query: {}", query.sql());
 
         Ok(query
             .build()
@@ -394,8 +386,8 @@ impl CustomDataRepoTrait for CustomDataRepo {
 
         let table_name = dto.table_name;
 
-        let mut query: QueryBuilder<'_, Sqlite> = QueryBuilder::new("ALTER TABLE ");
-        query.push(table_name);
+        let mut query: QueryBuilder<Sqlite> = QueryBuilder::new("ALTER TABLE ");
+        query.push(quote(&table_name));
         query.push(" ADD COLUMN ");
 
         let mut query = append_column_info_to_query(query, Action::AddColumn, &dto.column);
@@ -415,11 +407,11 @@ impl CustomDataRepoTrait for CustomDataRepo {
         let table_name = dto.table_name.clone();
         let column = dto.column_name.clone();
 
-        sqlx::query(&format!(
+        sqlx::query(sqlx::AssertSqlSafe(format!(
             "ALTER TABLE {} DROP COLUMN {}",
-            table_name,
+            quote(&table_name),
             quote(&column)
-        ))
+        )))
         .execute(&mut *conn)
         .await?;
 
@@ -438,12 +430,12 @@ impl CustomDataRepoTrait for CustomDataRepo {
             .get_db_pool(site_id, &self.manifest_dir)
             .await?;
 
-        sqlx::query(&format!(
+        sqlx::query(sqlx::AssertSqlSafe(format!(
             "ALTER TABLE {} RENAME COLUMN {} TO {}",
-            table,
+            quote(&table),
             quote(old_column),
             quote(new_column)
-        ))
+        )))
         .execute(&pool)
         .await
         .map_err(map_custom_data_sqlx_err)?;
@@ -456,9 +448,12 @@ impl CustomDataRepoTrait for CustomDataRepo {
     async fn delete_table(&self, site_id: &str, table_name: &str) -> Result<(), DbError> {
         let mut conn = self.get_db_conn(site_id).await?;
 
-        sqlx::query(&format!("DROP TABLE {}", quote(table_name)))
-            .execute(&mut *conn)
-            .await?;
+        sqlx::query(sqlx::AssertSqlSafe(format!(
+            "DROP TABLE {}",
+            quote(table_name)
+        )))
+        .execute(&mut *conn)
+        .await?;
 
         Ok(())
     }
@@ -469,11 +464,11 @@ impl CustomDataRepoTrait for CustomDataRepo {
         old_name: &str,
         new_name: &str,
     ) -> Result<(), DbError> {
-        sqlx::query(&format!(
+        sqlx::query(sqlx::AssertSqlSafe(format!(
             "ALTER TABLE {} RENAME TO {}",
             quote(old_name),
             quote(new_name)
-        ))
+        )))
         .execute(tx.as_mut())
         .await?;
 

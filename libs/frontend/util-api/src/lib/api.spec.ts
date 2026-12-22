@@ -45,7 +45,7 @@ describe('web API', () => {
         throw new Error('Test interceptor complete')
       },
     )
-    expect(api.request({ url: 'datetest', data })).rejects.toThrow(
+    await expect(api.request({ url: 'datetest', data })).rejects.toThrow(
       'Test interceptor complete',
     )
   })

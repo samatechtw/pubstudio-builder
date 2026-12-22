@@ -4,14 +4,6 @@
   "sourceRoot": "libs/frontend/feature-mailing-list-form/src",
   "projectType": "library",
   "targets": {
-    "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": ["{options.outputFile}"],
-      "options": {
-        "lintFilePatterns": ["libs/frontend/feature-mailing-list-form/**/*.ts"],
-        "eslintConfig": "libs/frontend/feature-mailing-list-form/.eslintrc.cjs"
-      }
-    },
     "test": {
       "executor": "nx:run-commands",
       "outputs": ["{workspaceRoot}/coverage/libs/frontend/feature-mailing-list-form"],

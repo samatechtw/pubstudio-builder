@@ -13,6 +13,7 @@ use lib_command_replay::{
     CollaborationServerMessage, CommandBatch, OperationsResponse, StoredSiteDocument,
     SubmitBatchResponse,
 };
+use lib_shared_site_api::collaboration::check_catchup;
 use lib_shared_site_api::collaboration::error::{
     collaboration_error, internal_error, replay_error,
 };
@@ -303,13 +304,16 @@ async fn load_operations(
         .map(map_operation)
         .collect::<Result<Vec<_>, _>>()
         .map_err(|error| ApiError::internal_error().message(error))?;
-    Ok(OperationsResponse {
-        current_revision,
-        operation_floor: 0,
-        content_updated_at,
-        operations,
-        snapshot_required: false,
-    })
+    Ok(check_catchup(
+        after_revision,
+        OperationsResponse {
+            current_revision,
+            operation_floor: 0,
+            content_updated_at,
+            operations,
+            snapshot_required: false,
+        },
+    ))
 }
 
 // The caller's write is already committed; failing to notify must not fail the request

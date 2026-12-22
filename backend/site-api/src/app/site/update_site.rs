@@ -60,6 +60,7 @@ pub async fn update_site(
     if let Some(value) = &dto.pages {
         validator.validate_pages(value)?;
     }
+    let base_revision = dto.base_revision;
     let has_update_key = dto.update_key.is_some();
     let document_changed = dto.name.is_some()
         || dto.version.is_some()
@@ -90,7 +91,13 @@ pub async fn update_site(
                 .code(ApiErrorCode::NoUpdates)
                 .message("No updates were made for the request.".to_string()),
             DbError::EntityNotFound() => {
-                if has_update_key {
+                if base_revision.is_some() {
+                    ApiError {
+                        status: StatusCode::CONFLICT,
+                        code: ApiErrorCode::UpdateStale,
+                        message: "base_revision did not match".into(),
+                    }
+                } else if has_update_key {
                     ApiError::bad_request()
                         .code(ApiErrorCode::UpdateStale)
                         .message("update_key did not match")

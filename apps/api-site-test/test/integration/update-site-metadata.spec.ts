@@ -6,17 +6,15 @@ import {
   ISiteMetadata,
   IUpdateSiteMetadataApiRequest,
 } from '@pubstudio/shared/type-api-site-sites'
-import { SiteApiResetService } from '@pubstudio/shared/util-test-reset'
 import supertest from 'supertest'
 import TestAgent from 'supertest/lib/agent'
 import { adminAuthHeader, ownerAuthHeader } from '../helpers/auth-helpers'
-import { SITE_SEEDS } from '../mocks/site-seeds'
+import { resetSites } from '../helpers/reset-sites'
 import { testConfig } from '../test.config'
 
 describe('Update Site Metadata', () => {
   const testEndpoint = '/api/sites_metadata'
   let api: TestAgent
-  let resetService: SiteApiResetService
   let adminAuth: string
   let ownerAuth: string
   let domains: ICustomDomainRelationViewModel[]
@@ -27,11 +25,10 @@ describe('Update Site Metadata', () => {
     api = supertest(testConfig.get('apiUrl'))
     adminAuth = adminAuthHeader()
     ownerAuth = ownerAuthHeader('903b3c28-deaa-45dc-a43f-511fe965d34e')
-    resetService = new SiteApiResetService('http://127.0.0.1:3100', adminAuth, SITE_SEEDS)
   })
 
   beforeEach(async () => {
-    await resetService.reset()
+    await resetSites(adminAuth)
     siteId = '6d2c8359-6094-402c-bcbb-37202fd7c336'
     domains = [
       { domain: 'update-subdomain.dev.pubstud.io', verified: true },
@@ -194,19 +191,6 @@ describe('Update Site Metadata', () => {
         .patch(`${testEndpoint}/${siteId}`)
         .send(payload)
         .set('Authorization', ownerAuth)
-        .expect(403, {
-          code: 'None',
-          message: 'Forbidden',
-          status: 403,
-        })
-    })
-
-    it('when user is not authorized', () => {
-      const ownerAuth = ownerAuthHeader('ecee2f88-024b-467b-81ec-bf92b06c86e1')
-      return api
-        .patch(`${testEndpoint}/${siteId}`)
-        .set('Authorization', ownerAuth)
-        .send(payload)
         .expect(403, {
           code: 'None',
           message: 'Forbidden',

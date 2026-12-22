@@ -4,14 +4,6 @@
   "sourceRoot": "libs/frontend/feature-sites/src",
   "projectType": "library",
   "targets": {
-    "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": ["{options.outputFile}"],
-      "options": {
-        "lintFilePatterns": ["libs/frontend/feature-sites/**/*.ts"],
-        "eslintConfig": "libs/frontend/feature-sites/.eslintrc.cjs"
-      }
-    },
     "test": {
       "executor": "nx:run-commands",
       "outputs": ["{workspaceRoot}/coverage/libs/frontend/feature-sites"],

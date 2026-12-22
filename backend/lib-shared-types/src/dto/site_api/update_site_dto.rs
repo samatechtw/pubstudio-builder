@@ -20,6 +20,7 @@ pub struct UpdateSiteDto {
     pub disabled: Option<bool>,
     #[validate(regex(path = "*REGEX_DATE"))]
     pub update_key: Option<String>,
+    pub base_revision: Option<i64>,
     pub enable_preview: Option<bool>,
 }
 

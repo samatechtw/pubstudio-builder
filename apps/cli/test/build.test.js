@@ -87,6 +87,6 @@ test('typed defaults, explicit metadata, and build diagnostics', async (t) => {
   await assert.rejects(compile(), /invalid metadata for size/)
   await write("import fs from 'node:fs'; console.log(fs)")
   await assert.rejects(compile(), /Unsupported external node:fs.*Badge.vue/)
-  await write("const load = () => import('./Other.vue')")
+  await write("import('./Other.vue')")
   await assert.rejects(compile(), /Dynamic import.*Other.vue.*Badge.vue/)
 })

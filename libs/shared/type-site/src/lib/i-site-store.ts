@@ -14,7 +14,7 @@ export interface ISiteSaveOptions {
   ignoreUpdateKey?: boolean
   forceUpdate?: boolean
   // Replace the whole server document (imports, templates, site resets)
-  snapshot?: boolean
+  snapshot?: true | 'overwrite'
 }
 
 // Types to mimic site API in `apps/web-site/src/app/api.ts`

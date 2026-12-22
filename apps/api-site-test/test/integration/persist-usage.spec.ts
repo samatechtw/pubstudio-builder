@@ -1,29 +1,26 @@
 import { CustomDataAction } from '@pubstudio/shared/type-api-site-custom-data'
 import { IGetSiteUsageApiResponse } from '@pubstudio/shared/type-api-site-sites'
-import { SiteApiResetService } from '@pubstudio/shared/util-test-reset'
 import supertest from 'supertest'
 import TestAgent from 'supertest/lib/agent'
 import { adminAuthHeader } from '../helpers/auth-helpers'
 import { mockAddRowPayload1 } from '../mocks/mock-add-row-payload'
 import { mockCreateTablePayload } from '../mocks/mock-create-custom-table-payload'
-import { SITE_SEEDS } from '../mocks/site-seeds'
+import { resetSites } from '../helpers/reset-sites'
 import { testConfig } from '../test.config'
 
 describe('Persist Site Usage', () => {
   const usageEndpoint = (siteId: string) => `/api/sites/${siteId}/usage`
   let api: TestAgent
-  let resetService: SiteApiResetService
   let adminAuth: string
   let siteId: string
 
   beforeAll(() => {
     api = supertest(testConfig.get('apiUrl'))
     adminAuth = adminAuthHeader()
-    resetService = new SiteApiResetService('http://127.0.0.1:3100', adminAuth, SITE_SEEDS)
   })
 
   beforeEach(async () => {
-    await resetService.reset()
+    await resetSites(adminAuth)
     siteId = '2af5f0a4-c273-42ff-b5bc-847332cbb29f'
   })
 

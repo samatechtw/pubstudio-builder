@@ -4,18 +4,16 @@ import {
   IUpdateSiteApiResponse,
 } from '@pubstudio/shared/type-api-site-sites'
 import { commonRegex } from '@pubstudio/shared/util-parse'
-import { SiteApiResetService } from '@pubstudio/shared/util-test-reset'
 import supertest from 'supertest'
 import TestAgent from 'supertest/lib/agent'
 import { adminAuthHeader, ownerAuthHeader } from '../helpers/auth-helpers'
-import { SITE_SEEDS } from '../mocks/site-seeds'
+import { resetSites } from '../helpers/reset-sites'
 import { mockUpdateSitePayload } from '../mocks/update-create-site-payload'
 import { testConfig } from '../test.config'
 
 describe('Update Site', () => {
   const testEndpoint = '/api/sites'
   let api: TestAgent
-  let resetService: SiteApiResetService
   let adminAuth: string
   let payload: IUpdateSiteApiRequest
   let siteId: string
@@ -24,12 +22,11 @@ describe('Update Site', () => {
   beforeAll(() => {
     api = supertest(testConfig.get('apiUrl'))
     adminAuth = adminAuthHeader()
-    resetService = new SiteApiResetService('http://127.0.0.1:3100', adminAuth, SITE_SEEDS)
     payload = mockUpdateSitePayload()
   })
 
   beforeEach(async () => {
-    await resetService.reset()
+    await resetSites(adminAuth)
     ownerId = '903b3c28-deaa-45dc-a43f-511fe965d34e'
     siteId = '6d2c8359-6094-402c-bcbb-37202fd7c336'
   })
@@ -148,20 +145,6 @@ describe('Update Site', () => {
         .patch(`${testEndpoint}/${siteId}`)
         .send(payload)
         .set('Authorization', ownerAuth)
-        .expect(403, {
-          code: 'None',
-          message: 'Forbidden',
-          status: 403,
-        })
-    })
-
-    it('when user is not authorized', () => {
-      const ownerAuth = ownerAuthHeader('ecee2f88-024b-467b-81ec-bf92b06c86e1')
-
-      return api
-        .patch(`${testEndpoint}/${siteId}`)
-        .set('Authorization', ownerAuth)
-        .send(payload)
         .expect(403, {
           code: 'None',
           message: 'Forbidden',

@@ -128,8 +128,10 @@ const exportSite = () => {
 }
 
 const overwriteData = () => {
-  siteStore.save(site.value, { immediate: true, ignoreUpdateKey: true })
-  cancel()
+  void siteStore.save(site.value, {
+    immediate: true,
+    snapshot: isStale.value ? 'overwrite' : undefined,
+  })
 }
 
 const clearHistory = () => {
@@ -142,7 +144,7 @@ const refreshPage = () => {
 }
 
 const cancel = async () => {
-  const conflict = isConflict.value
+  const conflict = isConflict.value || isStale.value
   siteStore.saveError = undefined
   if (conflict) {
     // Dismissing a conflict loads the accepted server version; the rejected local

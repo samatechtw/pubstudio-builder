@@ -362,5 +362,264 @@
       "page_order": ["/"]
     },
     "changed": false
+  },
+  {
+    "name": "delete field and reorder remaining pages",
+    "initial": {
+      "name": "Site",
+      "version": "3",
+      "context": {
+        "theme": "red"
+      },
+      "defaults": {},
+      "pages": {},
+      "page_order": ["/old", "/a", "/b"]
+    },
+    "batch": {
+      "protocol_version": 1,
+      "batch_id": "delete-field-and-reorder-remaining-pages",
+      "client_id": "fixture-client",
+      "base_revision": 0,
+      "commands": [
+        {
+          "type": "delete",
+          "section": "context",
+          "path": ["theme"],
+          "expected": "red"
+        },
+        {
+          "type": "remove",
+          "section": "page_order",
+          "path": [],
+          "item_id": "/old",
+          "expected": "/old"
+        },
+        {
+          "type": "move",
+          "section": "page_order",
+          "path": [],
+          "item_id": "/b",
+          "expected_after_id": "/a",
+          "expected_before_id": null,
+          "after_id": null,
+          "before_id": "/a"
+        }
+      ]
+    },
+    "expected": {
+      "name": "Site",
+      "version": "3",
+      "context": {},
+      "defaults": {},
+      "pages": {},
+      "page_order": ["/b", "/a"]
+    },
+    "changed": true
+  },
+  {
+    "name": "repeated field and list changes",
+    "initial": {
+      "name": "Site",
+      "version": "3",
+      "context": {},
+      "defaults": {},
+      "pages": {},
+      "page_order": ["/b", "/a"]
+    },
+    "batch": {
+      "protocol_version": 1,
+      "batch_id": "repeated-field-and-list-changes",
+      "client_id": "fixture-client",
+      "base_revision": 0,
+      "commands": [
+        {
+          "type": "delete",
+          "section": "context",
+          "path": ["theme"],
+          "expected": "red"
+        },
+        {
+          "type": "remove",
+          "section": "page_order",
+          "path": [],
+          "item_id": "/old",
+          "expected": "/old"
+        },
+        {
+          "type": "move",
+          "section": "page_order",
+          "path": [],
+          "item_id": "/b",
+          "expected_after_id": "/a",
+          "expected_before_id": null,
+          "after_id": null,
+          "before_id": "/a"
+        },
+        {
+          "type": "insert",
+          "section": "page_order",
+          "path": [],
+          "item_id": "/a",
+          "item": "/a",
+          "after_id": "/b",
+          "before_id": null
+        }
+      ]
+    },
+    "expected": {
+      "name": "Site",
+      "version": "3",
+      "context": {},
+      "defaults": {},
+      "pages": {},
+      "page_order": ["/b", "/a"]
+    },
+    "changed": false
+  },
+  {
+    "name": "delete after edit",
+    "initial": {
+      "name": "Site",
+      "version": "3",
+      "context": {
+        "theme": "blue"
+      },
+      "defaults": {},
+      "pages": {},
+      "page_order": []
+    },
+    "batch": {
+      "protocol_version": 1,
+      "batch_id": "delete-after-edit",
+      "client_id": "fixture-client",
+      "base_revision": 0,
+      "commands": [
+        {
+          "type": "delete",
+          "section": "context",
+          "path": ["theme"],
+          "expected": "red"
+        }
+      ]
+    },
+    "conflict": {
+      "command_index": 0,
+      "reason": "the deleted value changed"
+    }
+  },
+  {
+    "name": "move after removal",
+    "initial": {
+      "name": "Site",
+      "version": "3",
+      "context": {},
+      "defaults": {},
+      "pages": {},
+      "page_order": ["/a"]
+    },
+    "batch": {
+      "protocol_version": 1,
+      "batch_id": "move-after-removal",
+      "client_id": "fixture-client",
+      "base_revision": 0,
+      "commands": [
+        {
+          "type": "move",
+          "section": "page_order",
+          "path": [],
+          "item_id": "/b",
+          "expected_after_id": "/a",
+          "expected_before_id": null,
+          "after_id": null,
+          "before_id": "/a"
+        }
+      ]
+    },
+    "conflict": {
+      "command_index": 0,
+      "reason": "the moved item no longer exists"
+    }
+  },
+  {
+    "name": "insert duplicate ID",
+    "initial": {
+      "name": "Site",
+      "version": "3",
+      "context": {
+        "items": [
+          {
+            "id": "a",
+            "value": 2
+          }
+        ]
+      },
+      "defaults": {},
+      "pages": {},
+      "page_order": []
+    },
+    "batch": {
+      "protocol_version": 1,
+      "batch_id": "insert-duplicate-ID",
+      "client_id": "fixture-client",
+      "base_revision": 0,
+      "commands": [
+        {
+          "type": "insert",
+          "section": "context",
+          "path": ["items"],
+          "item_id": "a",
+          "item": {
+            "id": "a",
+            "value": 1
+          },
+          "after_id": null,
+          "before_id": null
+        }
+      ]
+    },
+    "conflict": {
+      "command_index": 0,
+      "reason": "an item with the new ID already exists with different data"
+    }
+  },
+  {
+    "name": "remove after edit",
+    "initial": {
+      "name": "Site",
+      "version": "3",
+      "context": {
+        "items": [
+          {
+            "id": "a",
+            "value": 2
+          }
+        ]
+      },
+      "defaults": {},
+      "pages": {},
+      "page_order": []
+    },
+    "batch": {
+      "protocol_version": 1,
+      "batch_id": "remove-after-edit",
+      "client_id": "fixture-client",
+      "base_revision": 0,
+      "commands": [
+        {
+          "type": "remove",
+          "section": "context",
+          "path": ["items"],
+          "item_id": "a",
+          "expected": {
+            "id": "a",
+            "value": 1
+          }
+        }
+      ]
+    },
+    "conflict": {
+      "command_index": 0,
+      "reason": "the removed item changed"
+    }
   }
 ]

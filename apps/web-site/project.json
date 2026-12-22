@@ -26,13 +26,6 @@
         "host": "127.0.0.1",
         "dist": "dist/apps/web-site"
       }
-    },
-    "lint": {
-      "executor": "@nx/eslint:lint",
-      "options": {
-        "lintFilePatterns": ["apps/web-site/**/*.{js,ts,vue}"],
-        "eslintConfig": "apps/web-site/.eslintrc.cjs"
-      }
     }
   },
   "tags": ["scope:web-site", "type:app"]

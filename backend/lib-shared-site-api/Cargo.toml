@@ -12,12 +12,10 @@ path = "src/lib.rs"
 [dependencies]
 lib-command-replay = { workspace = true }
 lib-shared-types = { workspace = true }
-aes = { workspace = true }
 axum = { workspace = true }
 axum-extra = { workspace = true }
 axum-macros = { workspace = true }
 base64 = { workspace = true }
-cbc = { workspace = true }
 chrono = { workspace = true }
 lazy_static = { workspace = true }
 jsonwebtoken = { workspace = true }
@@ -29,13 +27,13 @@ sqlx = { workspace = true }
 strum = { workspace = true }
 thiserror = { workspace = true }
 tokio = { version = "1.43.0", features = ["rt", "time"] }
-tower-http = { version = "0.6.2", features = ["trace"] }
+tower-http = { version = "0.7.1", features = ["trace"] }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 tracing-appender = { workspace = true }
 tracing-bunyan-formatter = { workspace = true }
 uuid = { workspace = true }
-validator = "0.20.0"
+validator = { workspace = true }
 regex = { workspace = true }
 rusty-s3 = { workspace = true }
 tower = { workspace = true }

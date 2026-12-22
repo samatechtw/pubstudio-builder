@@ -1,23 +1,19 @@
-import { SiteApiResetService } from '@pubstudio/shared/util-test-reset'
 import supertest from 'supertest'
 import TestAgent from 'supertest/lib/agent'
 import { adminAuthHeader } from '../helpers/auth-helpers'
-import { SITE_SEEDS } from '../mocks/site-seeds'
+import { resetSites } from '../helpers/reset-sites'
 import { testConfig } from '../test.config'
 
 describe('Validate Site Domain', () => {
   const testEndpoint = '/api/sites/validate_domain'
   let api: TestAgent
-  let resetService: SiteApiResetService
 
   beforeAll(() => {
     api = supertest(testConfig.get('apiUrl'))
-    const adminAuth = adminAuthHeader()
-    resetService = new SiteApiResetService('http://127.0.0.1:3100', adminAuth, SITE_SEEDS)
   })
 
   beforeEach(async () => {
-    await resetService.reset()
+    await resetSites(adminAuthHeader())
   })
 
   describe('when request with valid hostname', () => {

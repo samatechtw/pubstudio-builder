@@ -1,27 +1,33 @@
 {
   "defaultBase": "main",
-  "tasksRunnerOptions": {
-    "default": {
-      "runner": "nx/tasks-runners/default",
-      "options": {
-        "cacheableOperations": ["build", "lint", "test", "e2e", "integration-test"],
-        "runtimeCacheInputs": ["node -v"],
-        "useDaemonProcess": false,
-        "parallel": 1
-      }
-    }
-  },
-  "defaultProject": "web-site",
   "targetDefaults": {
     "build": {
       "dependsOn": ["^build"],
-      "inputs": ["production", "^production"]
+      "inputs": ["production", "^production"],
+      "cache": true
+    },
+    "test": {
+      "cache": true
     }
   },
   "$schema": "./node_modules/nx/schemas/nx-schema.json",
   "namedInputs": {
     "default": ["{projectRoot}/**/*", "sharedGlobals"],
-    "sharedGlobals": [],
+    "sharedGlobals": [
+      {
+        "runtime": "node -v"
+      },
+      "{workspaceRoot}/tsconfig.base.json"
+    ],
     "production": ["default"]
-  }
+  },
+  "plugins": [
+    {
+      "plugin": "@nx/eslint/plugin",
+      "include": ["apps/**/*", "libs/**/*", "eslint.config.mjs"],
+      "options": {
+        "extensions": ["ts", "js", "vue"]
+      }
+    }
+  ]
 }

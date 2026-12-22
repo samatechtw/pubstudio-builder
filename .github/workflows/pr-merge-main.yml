@@ -95,7 +95,7 @@ jobs:
       - name: Install rust
         uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: '1.90.0'
+          toolchain: stable
       - name: Cache build
         uses: Swatinem/rust-cache@v2
         with:
@@ -195,9 +195,9 @@ jobs:
           node-version: 'lts/*'
       - name: Install dependencies
         run: |
-          npm install -g semantic-release@23
-          npm install -g @semantic-release/changelog@6
-          npm install -g conventional-changelog-conventionalcommits@7
+          npm install -g semantic-release@26
+          npm install -g @semantic-release/changelog@8
+          npm install -g conventional-changelog-conventionalcommits@10
       - name: Release
         env:
           # Default GITHUB_TOKEN is OK as long as there no workflows triggered

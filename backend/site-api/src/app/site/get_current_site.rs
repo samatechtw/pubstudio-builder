@@ -3,8 +3,8 @@ use axum::{
     http::HeaderMap,
     Json,
 };
-use axum_extra::extract::Host;
 use lib_shared_site_api::error::api_error::ApiError;
+use lib_shared_site_api::util::domains::RequestHost;
 use lib_shared_types::dto::site_api::get_current_site_dto::{
     GetCurrentSiteQuery, GetCurrentSiteResponse,
 };
@@ -19,7 +19,7 @@ use crate::{
 
 pub async fn get_current_site(
     State(context): State<ApiContext>,
-    Host(hostname): Host,
+    RequestHost(hostname): RequestHost,
     headers: HeaderMap,
     Query(query): Query<GetCurrentSiteQuery>,
 ) -> Result<Json<GetCurrentSiteResponse>, ApiError> {

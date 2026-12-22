@@ -30,7 +30,9 @@ export async function buildComponent(input, watch, onBundle) {
       {
         name: 'pubstudio-component',
         enforce: 'pre',
-        resolveId(id, importer) {
+        resolveId(id, importer, options) {
+          if (options.kind === 'dynamic-import')
+            this.error(`Dynamic import ${id} in ${importer} requires code splitting`)
           if (normalizePath(id) === entry) return '\0' + entry
           if (isBuiltin(id) || /^(https?:|\/\/)/.test(id))
             this.error('Unsupported external ' + id + ' in ' + importer)
@@ -48,15 +50,6 @@ export async function buildComponent(input, watch, onBundle) {
         },
         buildStart() {
           this.addWatchFile(sidecar)
-        },
-        resolveDynamicImport(source, importer) {
-          this.error(
-            'Dynamic import ' +
-              String(source) +
-              ' in ' +
-              importer +
-              ' requires code splitting',
-          )
         },
         generateBundle: {
           order: 'post',
@@ -99,7 +92,7 @@ export async function buildComponent(input, watch, onBundle) {
         fileName: () => 'component.js',
         cssFileName: 'component',
       },
-      rollupOptions: {
+      rolldownOptions: {
         external: ['vue'],
         onwarn(warning, warn) {
           if (

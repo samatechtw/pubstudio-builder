@@ -26,6 +26,7 @@
     </div>
     <ColumnForm
       v-for="(info, index) in columns"
+      :key="index"
       :showDelete="columns.length > 1"
       :info="info"
       class="column-info"

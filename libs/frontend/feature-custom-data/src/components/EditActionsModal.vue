@@ -15,10 +15,12 @@
     <div class="edit-actions">
       <EditActionRow
         v-for="(event, index) in newEvents"
+        :key="index"
         :label="`${t('action')} ${index + 1}`"
         :triggers="triggers"
         :eventTypes="eventTypes"
         :action="event"
+        @update:action="newEvents[index] = $event"
         @removeAction="removeAction(index)"
       />
       <div class="add-action" @click="addAction">

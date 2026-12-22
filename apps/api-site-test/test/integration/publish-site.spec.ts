@@ -2,17 +2,15 @@ import {
   IGetSiteVersionApiResponse,
   IPublishSiteApiRequest,
 } from '@pubstudio/shared/type-api-site-sites'
-import { SiteApiResetService } from '@pubstudio/shared/util-test-reset'
 import supertest from 'supertest'
 import TestAgent from 'supertest/lib/agent'
 import { adminAuthHeader, ownerAuthHeader } from '../helpers/auth-helpers'
-import { SITE_SEEDS } from '../mocks/site-seeds'
+import { resetSites } from '../helpers/reset-sites'
 import { testConfig } from '../test.config'
 
 describe('Publish Site', () => {
   const testEndpoint = '/api/sites'
   let api: TestAgent
-  let resetService: SiteApiResetService
   let adminAuth: string
   let payload: IPublishSiteApiRequest
   let siteId: string
@@ -21,18 +19,13 @@ describe('Publish Site', () => {
   beforeAll(() => {
     api = supertest(testConfig.get('apiUrl'))
     adminAuth = adminAuthHeader()
-    resetService = new SiteApiResetService(
-      testConfig.get('apiUrl'),
-      adminAuth,
-      SITE_SEEDS,
-    )
   })
 
   beforeEach(async () => {
     ownerId = '903b3c28-deaa-45dc-a43f-511fe965d34e'
     siteId = '6d2c8359-6094-402c-bcbb-37202fd7c336'
     payload = { publish: true }
-    await resetService.reset()
+    await resetSites(adminAuth)
   })
 
   const verifyPublished = async (siteId: string, published: boolean) => {

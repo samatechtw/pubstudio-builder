@@ -6,11 +6,11 @@ runs:
     - name: Setup PNPM
       uses: pnpm/action-setup@v6
       with:
-        version: 10.6.1
-    - name: Set up NodeJS v20
+        version: 10.34.10
+    - name: Set up NodeJS v24
       uses: actions/setup-node@v7
       with:
-        node-version: 20
+        node-version: 24
         registry-url: 'https://registry.npmjs.org'
         cache: 'pnpm'
     - name: Install npm modules
