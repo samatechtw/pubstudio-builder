@@ -93,13 +93,16 @@ export const useMailingListForm = (): IMailingListFormFeature => {
         const nameInput = form.children?.[2]
         const emailInput = form.children?.[1]
         const error = form.children?.[3]
+        if (!emailInput || !error) return
+
         // Remove name input if not included in table
         if (!hasName && nameInput) {
           const removeName = makeRemoveComponentData(site.value, nameInput)
-          appendLastCommand(site.value, {
-            type: CommandType.RemoveComponent,
-            data: removeName,
-          })
+          appendLastCommand(
+            site.value,
+            { type: CommandType.RemoveComponent, data: removeName },
+            false,
+          )
         }
         // Add form submit event behavior
         const submitEvent: IComponentEvent = {
@@ -110,9 +113,9 @@ export const useMailingListForm = (): IMailingListFormFeature => {
               behaviorId: mailingListBehaviorId,
               args: {
                 tableName,
-                emailId: emailInput?.id ?? '',
-                nameId: nameInput?.id ?? '',
-                errorId: error?.id ?? '',
+                emailId: emailInput.id,
+                nameId: hasName && nameInput ? nameInput.id : '',
+                errorId: error.id,
                 apiEmailField: 'email',
                 apiNameField: hasName ? 'name' : '',
               },
@@ -129,17 +132,16 @@ export const useMailingListForm = (): IMailingListFormFeature => {
             {
               behaviorId: clearErrorBehaviorId,
               args: {
-                errorId: error?.id ?? '',
+                errorId: error.id,
               },
             },
           ],
         }
-        if (nameInput) {
+        if (hasName && nameInput) {
           appendEvent(site.value, nameInput, inputEvent, false)
         }
-        if (emailInput) {
-          appendEvent(site.value, emailInput, inputEvent, false)
-        }
+        // Save the complete setup with the form insertion.
+        appendEvent(site.value, emailInput, inputEvent)
       }
     }
   }
