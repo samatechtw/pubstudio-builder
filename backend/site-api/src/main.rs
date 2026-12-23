@@ -161,10 +161,31 @@ async fn main() {
     }
 
     // Run server
+    let dev = context.config.exec_env == lib_shared_types::shared::core::ExecEnv::Dev;
     let mut app = Router::new()
         .merge(app_router(&context))
         .with_state(context)
         .layer(ServiceBuilder::new().layer(cors));
+    // The HTTPS proxy preserves the public Host, including its port.
+    if dev {
+        if let Ok(host) = std::env::var("DEV_PUBLISHED_HOST") {
+            app = app.layer(axum::middleware::from_fn(
+                move |mut req: axum::extract::Request, next: axum::middleware::Next| {
+                    let headers = req.headers_mut();
+                    if headers
+                        .get(header::HOST)
+                        .is_some_and(|h| h == host.as_str())
+                    {
+                        headers.insert(
+                            header::HOST,
+                            header::HeaderValue::from_static("test3.localhost"),
+                        );
+                    }
+                    next.run(req)
+                },
+            ));
+        }
+    }
     // Enables logging. Use `RUST_LOG=trace`
     app = create_trace_layer(app);
 

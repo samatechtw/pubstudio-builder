@@ -1,18 +1,17 @@
 import { ExecEnv } from '@pubstudio/shared/util-core'
 import convict from 'convict'
+import { testTarget } from '@pubstudio/shared/util-test-reset'
 
 export const testConfig = convict({
   apiUrl: {
     doc: 'Site API URL',
     format: String,
-    default: 'http://127.0.0.1:3100',
-    env: 'API_URL',
+    default: testTarget('API_URL', 3100),
   },
   apiTestHelperUrl: {
     doc: 'API Test Helper URL',
     format: String,
-    default: 'http://127.0.0.1:3001',
-    env: 'API_TEST_HELPER_URL',
+    default: testTarget('API_TEST_HELPER_URL', 3001),
   },
   execEnv: {
     doc: 'API execution environment ',

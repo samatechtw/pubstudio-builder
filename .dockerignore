@@ -18,6 +18,6 @@
 !tools/scripts/package-subset-module.js
 !tools/nginx
 !tools/prebuilds
-!tools/test/backup_test_dev_ci.db
 
 *.db*
+!tools/test/backup_test_dev_ci.db
