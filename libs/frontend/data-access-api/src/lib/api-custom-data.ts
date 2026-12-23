@@ -13,7 +13,9 @@ import {
   IListTablesApiQuery,
   IListTablesResponse,
   IModifyColumnApiRequest,
+  IRemoveColumnApiRequest,
   IRemoveRowApiRequest,
+  ICustomTableViewModel,
   IUpdateRowApiRequest,
   IUpdateRowResponse,
   IUpdateTableApiRequest,
@@ -92,8 +94,15 @@ export const useCustomDataApi = (siteId: string): IApiCustomData => {
   const modifyColumn = async (
     api: PSApiShim | undefined,
     payload: IModifyColumnApiRequest,
-  ): Promise<void> => {
-    await customDataRequest(api, 'ModifyColumn', payload)
+  ): Promise<ICustomTableViewModel> => {
+    return customDataRequest(api, 'ModifyColumn', payload)
+  }
+
+  const removeColumn = async (
+    api: PSApiShim | undefined,
+    payload: IRemoveColumnApiRequest,
+  ): Promise<ICustomTableViewModel> => {
+    return customDataRequest(api, 'RemoveColumn', payload)
   }
 
   const updateTable = async (
@@ -119,6 +128,7 @@ export const useCustomDataApi = (siteId: string): IApiCustomData => {
     removeRow,
     addColumn,
     modifyColumn,
+    removeColumn,
     updateTable,
     deleteTable,
   }

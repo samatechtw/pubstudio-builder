@@ -47,7 +47,9 @@ import {
   IListTablesApiQuery,
   IListTablesResponse,
   IModifyColumnApiRequest,
+  IRemoveColumnApiRequest,
   IRemoveRowApiRequest,
+  ICustomTableViewModel,
   IUpdateRowApiRequest,
   IUpdateRowResponse,
   IUpdateTableApiRequest,
@@ -92,7 +94,11 @@ export interface IApiCustomData {
   modifyColumn: (
     api: PSApiShim | undefined,
     payload: IModifyColumnApiRequest,
-  ) => Promise<void>
+  ) => Promise<ICustomTableViewModel>
+  removeColumn: (
+    api: PSApiShim | undefined,
+    payload: IRemoveColumnApiRequest,
+  ) => Promise<ICustomTableViewModel>
   updateTable: (
     api: PSApiShim | undefined,
     payload: IUpdateTableApiRequest,

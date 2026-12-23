@@ -4,6 +4,7 @@
     :show="show"
     cls="custom-data-modal"
     :cancelByClickingOutside="false"
+    :cancelWithEscape="!showAccess"
     escapeEvent="keyup"
     @cancel="cancel"
   >
@@ -29,7 +30,10 @@
         @click="showNewTable = true"
       />
       <ErrorMessage v-if="errorKey" :error="t(errorKey)" class="table-error" />
-      <div v-if="selectedTableName" class="table-actions">
+      <div v-if="selectedTable && !loadingTables" class="table-actions">
+        <button class="edit-actions-text public-access" @click="showAccess = true">
+          {{ t('custom_data.public_access') }}
+        </button>
         <div class="edit-actions-text" @click="showEditActions = true">
           {{ t('custom_data.edit_actions') }}
         </div>
@@ -45,12 +49,21 @@
         {{ tables?.length ? t('build.table_select') : t('build.table_placeholder') }}
       </div>
       <CustomDataTable
-        v-else
+        v-else-if="selectedTable"
+        :key="selectedTable.id"
         :table="selectedTable"
         :columns="selectedColumns"
         :siteId="siteId"
+        @changed="replaceTable"
       />
     </div>
+    <PublicAccessModal
+      v-if="selectedTable && showAccess"
+      :siteId="siteId"
+      :table="selectedTable"
+      @saved="accessSaved"
+      @cancel="showAccess = false"
+    />
     <EditActionsModal
       :show="showEditActions"
       :siteId="siteId"
@@ -95,7 +108,7 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, onMounted, ref, toRefs, watch } from 'vue'
+import { computed, ref, toRefs, watch } from 'vue'
 import { useI18n } from 'petite-vue-i18n'
 import { STMultiselect } from '@samatech/vue-components'
 import {
@@ -109,6 +122,7 @@ import { setSelectedTable } from '@pubstudio/frontend/data-access-command'
 import {
   ICustomTableColumn,
   ICustomTableViewModel,
+  IPublicTableAccess,
 } from '@pubstudio/shared/type-api-site-custom-data'
 import { useSiteSource } from '@pubstudio/frontend/feature-site-store'
 import { useCustomDataApi } from '@pubstudio/frontend/data-access-api'
@@ -118,18 +132,20 @@ import CreateTableModal from './CreateTableModal.vue'
 import { useDataTable } from '../lib/use-data-table'
 import ExportTableModal from './ExportTableModal.vue'
 import ImportTableModal from './ImportTableModal.vue'
+import { parseApiErrorKey, toApiError } from '@pubstudio/frontend/util-api'
 import { useRoute } from '@pubstudio/frontend/util-router'
 import DeleteTableModal from './DeleteTableModal.vue'
+import PublicAccessModal from './PublicAccessModal.vue'
 import EditActionsModal from './EditActionsModal.vue'
 
 const { t } = useI18n()
 const route = useRoute()
-const { editor } = useSiteSource()
-const { apiSite } = useSiteSource()
+const { editor, apiSite } = useSiteSource()
 
 const loadingTables = ref(false)
 const tables = ref<ICustomTableViewModel[]>([])
 const showNewColumn = ref(false)
+const showAccess = ref(false)
 const showEditActions = ref(false)
 const showNewTable = ref(false)
 const showExport = ref(false)
@@ -191,9 +207,19 @@ const listTables = async () => {
     const response = await api.listTables(apiSite, {})
     tables.value = response.results
   } catch (e) {
-    console.log('List custom data tables error: ', e)
+    tables.value = []
+    errorKey.value = parseApiErrorKey(toApiError(e))
   }
   loadingTables.value = false
+}
+
+const accessSaved = (policy: IPublicTableAccess) => {
+  if (selectedTable.value) selectedTable.value.public_access = policy
+  showAccess.value = false
+}
+
+const replaceTable = (table: ICustomTableViewModel) => {
+  tables.value = tables.value.map((item) => (item.id === table.id ? table : item))
 }
 
 const tableActions = [
@@ -250,15 +276,16 @@ const tableCreated = async (tableName: string) => {
   selectTable(tableName)
 }
 
-watch(show, async () => {
-  await listTables()
-})
-
-onMounted(async () => {
-  if (show.value) {
-    await listTables()
-  }
-})
+watch(
+  show,
+  (opened) => {
+    if (opened) {
+      errorKey.value = undefined
+      listTables()
+    }
+  },
+  { immediate: true },
+)
 </script>
 
 <style lang="postcss">
@@ -310,6 +337,12 @@ onMounted(async () => {
     @mixin title-medium 14px;
     color: $color-primary;
     cursor: pointer;
+  }
+  .public-access {
+    margin-right: 16px;
+    padding: 0;
+    background: none;
+    border: none;
   }
   .actions-dropdown {
     margin-left: 16px;
