@@ -9,6 +9,8 @@ export interface IEditColumnName {
   newName: string
 }
 
+export type IColumnChange = IEditColumnName | { remove: string }
+
 export interface IEditTableColumnRule extends Omit<ICustomTableColumnRule, 'parameter'> {
   parameter?: string
 }

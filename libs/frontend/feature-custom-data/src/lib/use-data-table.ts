@@ -6,9 +6,10 @@ import {
   ICustomTableColumn,
   ICustomTableEvent,
   ICustomTableRow,
+  ICustomTableViewModel,
 } from '@pubstudio/shared/type-api-site-custom-data'
 import { computed, ComputedRef, Ref, ref } from 'vue'
-import { IEditColumnName } from './i-edit-column'
+import { IColumnChange } from './i-edit-column'
 
 export interface IUseDataTableFeature {
   page: Ref<number>
@@ -27,7 +28,10 @@ export interface IUseDataTableFeature {
   addRow: (tableName: string, row: ICustomTableRow) => Promise<void>
   updateRow: (tableName: string, row: ICustomTableRow) => Promise<void>
   deleteRow: (tableName: string, index: number) => Promise<void>
-  modifyColumn: (tableName: string, info: IEditColumnName) => Promise<void>
+  modifyColumn: (
+    tableName: string,
+    info: IColumnChange,
+  ) => Promise<ICustomTableViewModel | undefined>
   addColumn: (tableName: string, info: ICustomTableColumn) => Promise<void>
   updateTableEvents: (tableName: string, events: ICustomTableEvent[]) => Promise<void>
   deleteTable: (tableName: string) => Promise<void>
@@ -137,7 +141,7 @@ export const useDataTable = (siteId: Ref<string>): IUseDataTableFeature => {
     loading.value = false
   }
 
-  const modifyColumn = async (tableName: string, info: IEditColumnName) => {
+  const modifyColumn = async (tableName: string, info: IColumnChange) => {
     errorKey.value = undefined
     if (!apiSite) {
       return
@@ -145,16 +149,22 @@ export const useDataTable = (siteId: Ref<string>): IUseDataTableFeature => {
     loading.value = true
 
     try {
-      await api.modifyColumn(apiSite, {
+      if ('newName' in info) {
+        return await api.modifyColumn(apiSite, {
+          table_name: tableName,
+          old_column_name: info.oldName,
+          new_column_name: info.newName,
+        })
+      }
+      return await api.removeColumn(apiSite, {
         table_name: tableName,
-        old_column_name: info.oldName,
-        new_column_name: info.newName,
+        column_name: info.remove,
       })
-      newRow.value = undefined
     } catch (e) {
       errorKey.value = parseApiErrorKey(toApiError(e))
+    } finally {
+      loading.value = false
     }
-    loading.value = false
   }
 
   const addColumn = async (tableName: string, info: ICustomTableColumn) => {

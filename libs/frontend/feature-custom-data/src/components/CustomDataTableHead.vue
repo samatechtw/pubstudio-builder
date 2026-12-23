@@ -16,6 +16,14 @@
         >
           <STInput v-model="editColumn.newName" class="name-input" />
           <Check class="check" color="#009879" @click="confirmEditName" />
+          <button
+            v-if="columns.length > 1"
+            class="remove-column"
+            :title="t('custom_data.remove_column')"
+            @click="removeColumn(column.name)"
+          >
+            <Trash color="#b7436a" />
+          </button>
           <Cross class="cancel" @click="editColumn = undefined" />
         </div>
         <div v-else class="th-content">
@@ -27,7 +35,7 @@
             :message="column.data_type.toString()"
           />
           -->
-          <Edit class="edit" @click="editName(column.name)" />
+          <Edit v-if="!disableSelect" class="edit" @click="editName(column.name)" />
         </div>
       </th>
       <th class="action">
@@ -48,7 +56,8 @@ import { STInput } from '@samatech/vue-components'
 import { Check, Checkbox, Cross, Edit, Plus, Trash } from '@pubstudio/frontend/ui-widgets'
 import { ICustomTableColumn } from '@pubstudio/shared/type-api-site-custom-data'
 import { ref } from 'vue'
-import { IEditColumnName } from '../lib/i-edit-column'
+import { useI18n } from 'petite-vue-i18n'
+import { IColumnChange, IEditColumnName } from '../lib/i-edit-column'
 
 defineProps<{
   columns: ICustomTableColumn[]
@@ -59,10 +68,16 @@ defineProps<{
 const emit = defineEmits<{
   (e: 'addRow'): void
   (e: 'deleteRows'): void
-  (e: 'editColumn', nameInfo: IEditColumnName): void
+  (e: 'editColumn', nameInfo: IColumnChange): void
   (e: 'selectAll'): void
 }>()
+const { t } = useI18n()
 const editColumn = ref<IEditColumnName>()
+
+const removeColumn = (remove: string) => {
+  emit('editColumn', { remove })
+  editColumn.value = undefined
+}
 
 const editName = (name: string) => {
   editColumn.value = { oldName: name, newName: name }
@@ -121,6 +136,13 @@ th.select-all-wrap {
   @mixin size 22px;
   cursor: pointer;
 }
+.remove-column {
+  background: none;
+  border: none;
+  padding: 0;
+  margin-left: 8px;
+}
+.remove-column,
 .trash {
   @mixin size 22px;
   cursor: pointer;

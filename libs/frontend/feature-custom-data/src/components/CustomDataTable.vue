@@ -7,7 +7,7 @@
       :disableSelect="disableSelect"
       @addRow="showAddRow"
       @deleteRows="deleteRows"
-      @editColumn="confirmEditColumn"
+      @editColumn="editColumn"
       @selectAll="selectAll"
     />
     <tbody>
@@ -58,6 +58,14 @@
     />
   </template>
   <ConfirmModal
+    v-if="pendingChange"
+    show
+    :title="pendingChange.title"
+    :text="pendingChange.warning"
+    @confirm="confirmEditColumn(pendingChange.change)"
+    @cancel="pendingChange = undefined"
+  />
+  <ConfirmModal
     :show="showConfirmDelete"
     :title="t('build.confirm_delete')"
     :text="t('custom_data.delete_rows')"
@@ -81,15 +89,17 @@ import { defaultCustomRow } from '../lib/default-custom-row'
 import EditTableRow from './EditTableRow.vue'
 import ViewTableRow from './ViewTableRow.vue'
 import CustomDataTableHead from './CustomDataTableHead.vue'
-import { IEditColumnName } from '../lib/i-edit-column'
+import { usesField } from '../lib/public-access'
+import { IColumnChange } from '../lib/i-edit-column'
 
 const { t } = useI18n()
 
 const props = defineProps<{
-  table: ICustomTableViewModel | undefined
+  table: ICustomTableViewModel
   columns: ICustomTableColumn[]
   siteId: string
 }>()
+const emit = defineEmits<{ (e: 'changed', table: ICustomTableViewModel): void }>()
 const { table, siteId, columns } = toRefs(props)
 
 const {
@@ -198,20 +208,32 @@ const confirmUpdateRow = async (row: ICustomTableRow) => {
   }
 }
 
-const confirmEditColumn = async (info: IEditColumnName) => {
-  if (table.value) {
-    await modifyColumn(table.value.name, info)
-    if (!errorKey.value) {
-      for (const row of rows.value) {
-        row[info.newName] = row[info.oldName]
-        delete row[info.oldName]
-      }
-      table.value.columns[info.newName] = {
-        ...table.value.columns[info.oldName],
-        name: info.newName,
-      }
-      delete table.value.columns[info.oldName]
+const pendingChange = ref<{ change: IColumnChange; title: string; warning?: string }>()
+
+const editColumn = (change: IColumnChange) => {
+  const field = 'remove' in change ? change.remove : change.oldName
+  const referenced = usesField(table.value.public_access, field)
+  if ('remove' in change || referenced) {
+    pendingChange.value = {
+      change,
+      title:
+        'remove' in change
+          ? t('custom_data.remove_warning', { field })
+          : t('custom_data.rename_column', { field, name: change.newName }),
+      warning: referenced ? t('custom_data.policy_warning') : undefined,
     }
+  } else {
+    confirmEditColumn(change)
+  }
+}
+
+const confirmEditColumn = async (change: IColumnChange) => {
+  pendingChange.value = undefined
+  const updated = await modifyColumn(table.value.name, change)
+  if (updated) {
+    selectedRows.clear()
+    allSelected.value = false
+    emit('changed', updated)
   }
 }
 
