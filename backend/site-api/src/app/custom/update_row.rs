@@ -10,6 +10,7 @@ use lib_shared_types::{
     error::api_error::ApiErrorCode,
 };
 use serde_json::Value;
+use uuid::Uuid;
 use validator::Validate;
 
 use crate::api_context::ApiContext;
@@ -94,7 +95,7 @@ pub async fn update_row(
             .ok_or_else(ApiError::forbidden)?;
         super::access::check_fields(&edit.fields, &dto.new_row)?;
         let code = dto.edit_code.as_deref().ok_or_else(ApiError::forbidden)?;
-        if !uuid::Uuid::parse_str(code).is_ok_and(|id| id.get_version_num() == 4) {
+        if !Uuid::parse_str(code).is_ok_and(|id| id.get_version_num() == 4) {
             return Err(ApiError::forbidden());
         }
         Some((edit.code_column.clone(), code.to_owned()))

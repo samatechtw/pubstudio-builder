@@ -6,6 +6,7 @@ use lib_shared_types::dto::custom_data::{
     custom_event_dto::{EmailRowOptions, EventInfo, EventTrigger},
     CustomDataRow,
 };
+use serde_json::Value;
 
 use crate::{api_context::ApiContext, config::Config};
 
@@ -35,7 +36,7 @@ async fn send_add_row_mail(
     .await
 }
 
-pub fn parse_email_row_options(options: serde_json::Value) -> Result<EmailRowOptions, ApiError> {
+pub fn parse_email_row_options(options: Value) -> Result<EmailRowOptions, ApiError> {
     let row_options: EmailRowOptions = serde_json::from_value(options).map_err(|e| {
         ApiError::internal_error().message(format!("Failed to deserialize events: {}", e))
     })?;

@@ -1,5 +1,5 @@
-use crate::reqwest::Url;
-use crate::{error::api_error::ApiError, reqwest};
+use crate::{error::api_error::ApiError, reqwest, reqwest::Url};
+use reqwest::Client;
 use rusty_s3::{Bucket, Credentials, S3Action, UrlStyle};
 use std::time::Duration;
 use tracing::warn;
@@ -68,7 +68,7 @@ impl S3Client {
         let expires_in = Duration::from_secs(600);
         let url = delete_object.sign(expires_in);
 
-        match reqwest::Client::new().delete(url).send().await {
+        match Client::new().delete(url).send().await {
             Ok(res) => {
                 if res.status().is_success() {
                     Ok(())
@@ -130,7 +130,7 @@ impl S3Client {
         let expires_in = Duration::from_secs(600);
         let url = head_object.sign(expires_in);
 
-        match reqwest::Client::new().head(url).send().await {
+        match Client::new().head(url).send().await {
             Ok(res) => Ok(res.status().is_success()),
             Err(err) => Err(ApiError::internal_error()
                 .message("Failed to send HEAD request".to_string() + &err.to_string())),
@@ -153,7 +153,7 @@ impl S3Client {
         let expires_in = Duration::from_secs(600);
         let url = upload_object.sign(expires_in);
 
-        match reqwest::Client::new().put(url).body(body).send().await {
+        match Client::new().put(url).body(body).send().await {
             Ok(res) => {
                 if res.status().is_success() {
                     Ok(())
@@ -181,7 +181,7 @@ impl S3Client {
         let expires_in = Duration::from_secs(600);
         let url = delete_object.sign(expires_in);
 
-        match reqwest::Client::new().delete(url).send().await {
+        match Client::new().delete(url).send().await {
             Ok(res) => {
                 if res.status().is_success() {
                     Ok(())
@@ -209,7 +209,7 @@ impl S3Client {
         let expires_in = Duration::from_secs(600);
         let url = get_object.sign(expires_in);
 
-        match reqwest::Client::new().get(url).send().await {
+        match Client::new().get(url).send().await {
             Ok(res) => {
                 if res.status().is_success() {
                     let bytes = res

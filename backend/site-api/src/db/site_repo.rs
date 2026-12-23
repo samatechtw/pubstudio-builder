@@ -17,10 +17,13 @@ use lib_shared_types::{
         site_metadata_entity::SiteMetadataEntity, static_page_entity::StaticPageEntity,
     },
 };
-use sqlx::{migrate::MigrateDatabase, sqlite::SqliteRow, Error, QueryBuilder, Row, SqlitePool};
+use sqlx::{
+    migrate::MigrateDatabase, sqlite::SqliteRow, Error, QueryBuilder, Row, Sqlite, SqlitePool,
+};
 use std::{
     fs::{self, File},
     io::Write,
+    path::Path,
     sync::Arc,
 };
 
@@ -277,8 +280,8 @@ impl SiteRepoTrait for SiteRepo {
         let site_db_url = self.site_db_url(id);
 
         // Create new database
-        if !sqlx::Sqlite::database_exists(&site_db_url).await? {
-            sqlx::Sqlite::create_database(&site_db_url).await?;
+        if !Sqlite::database_exists(&site_db_url).await? {
+            Sqlite::create_database(&site_db_url).await?;
         }
 
         // Connect to the database
@@ -319,12 +322,12 @@ impl SiteRepoTrait for SiteRepo {
     async fn delete_site(&self, id: &str) -> Result<(), DbError> {
         let site_db_url = self.site_db_url(id);
 
-        if sqlx::Sqlite::database_exists(&site_db_url).await? {
+        if Sqlite::database_exists(&site_db_url).await? {
             // Remove the connection pool from the map
             self.db_pool_manager.remove_db_pool(id).await?;
 
             // Delete the database
-            sqlx::Sqlite::drop_database(&site_db_url).await?;
+            Sqlite::drop_database(&site_db_url).await?;
 
             Ok(())
         } else {
@@ -488,7 +491,7 @@ impl SiteRepoTrait for SiteRepo {
 
         let backup_file = format!("db/sites/backups/backup_{}.db", id);
 
-        if std::path::Path::new(&backup_file).exists() {
+        if Path::new(&backup_file).exists() {
             fs::remove_file(&backup_file).map_err(|e| DbError::FileError(e.to_string()))?;
         }
 

@@ -15,3 +15,9 @@ pub enum ExecEnv {
     #[strum(serialize = "prod")]
     Prod,
 }
+
+impl ExecEnv {
+    pub fn is_dev_or_ci(self) -> bool {
+        matches!(self, Self::Dev | Self::Ci)
+    }
+}

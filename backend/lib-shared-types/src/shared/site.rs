@@ -78,7 +78,7 @@ impl SiteType {
         }
     }
     pub fn get_bandwidth_allowance(&self, exec_env: ExecEnv) -> u64 {
-        if exec_env == ExecEnv::Dev || exec_env == ExecEnv::Ci {
+        if exec_env.is_dev_or_ci() {
             match self {
                 // Reduced bandwidth for testing
                 SiteType::Free => 7500,
@@ -96,7 +96,7 @@ impl SiteType {
         }
     }
     pub fn get_custom_data_allowance(&self, exec_env: ExecEnv) -> i64 {
-        let allowance = if exec_env == ExecEnv::Dev || exec_env == ExecEnv::Ci {
+        let allowance = if exec_env.is_dev_or_ci() {
             match self {
                 // Reduced allowance for testing. An empty custom table costs one 4096-byte root
                 // page so a site stays under the limit with one table and exceeds it with two.

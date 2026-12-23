@@ -12,6 +12,7 @@ use lib_shared_site_api::{
     validator::site_data_len_validator::SiteDataValidator,
 };
 use lib_shared_types::{
+    constants::operation_floor,
     dto::site_api::{
         site_viewmodel::{to_api_response, SiteViewModel},
         update_site_dto::{UpdateSiteDto, UpdateSiteDtoWithContentUpdatedAt},
@@ -137,7 +138,7 @@ pub async fn update_site(
             id,
             CollaborationServerMessage::SnapshotReset {
                 revision: site.revision,
-                operation_floor: lib_shared_types::constants::operation_floor(site.revision),
+                operation_floor: operation_floor(site.revision),
                 content_updated_at: site.content_updated_at,
             },
         );

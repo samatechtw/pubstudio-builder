@@ -1,4 +1,11 @@
-use axum::http::{header::ORIGIN, HeaderMap};
+use axum::{
+    extract::FromRequestParts,
+    http::{
+        header::{HOST, ORIGIN},
+        request::Parts,
+        HeaderMap, StatusCode,
+    },
+};
 use lib_shared_types::type_util::{is_port, REGEX_PORT};
 
 pub fn domain_from_parts(domain: &str, subdomain: &str) -> String {
@@ -34,19 +41,16 @@ pub fn origin_domain(headers: &HeaderMap) -> Option<String> {
 /// Use the HTTP authority or Host supplied by the reverse proxy.
 pub struct RequestHost(pub String);
 
-impl<S: Send + Sync> axum::extract::FromRequestParts<S> for RequestHost {
-    type Rejection = axum::http::StatusCode;
+impl<S: Send + Sync> FromRequestParts<S> for RequestHost {
+    type Rejection = StatusCode;
 
-    async fn from_request_parts(
-        parts: &mut axum::http::request::Parts,
-        _: &S,
-    ) -> Result<Self, Self::Rejection> {
+    async fn from_request_parts(parts: &mut Parts, _: &S) -> Result<Self, Self::Rejection> {
         parts
             .uri
             .authority()
             .map(|a| a.as_str())
-            .or_else(|| parts.headers.get(axum::http::header::HOST)?.to_str().ok())
+            .or_else(|| parts.headers.get(HOST)?.to_str().ok())
             .map(|host| Self(host.to_owned()))
-            .ok_or(axum::http::StatusCode::BAD_REQUEST)
+            .ok_or(StatusCode::BAD_REQUEST)
     }
 }

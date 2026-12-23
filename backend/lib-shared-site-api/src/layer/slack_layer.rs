@@ -1,8 +1,7 @@
 use std::collections::HashMap;
 
 use lib_shared_types::shared::core::ExecEnv;
-use serde::Serialize;
-use serde::{ser::SerializeMap, Serializer};
+use serde::{ser::SerializeMap, Serialize, Serializer};
 use serde_json::{Error, Value};
 use tracing_bunyan_formatter::JsonStorage;
 use tracing_core::{Event, Level, Subscriber};
@@ -127,7 +126,7 @@ impl SlackLayer {
         map_serializer.end()?;
 
         let metadata = {
-            let data: HashMap<String, serde_json::Value> =
+            let data: HashMap<String, Value> =
                 serde_json::from_slice(metadata_buffer.as_slice()).unwrap();
             serde_json::to_string_pretty(&data).unwrap()
         };
@@ -140,7 +139,7 @@ impl SlackLayer {
         event: &Event,
         metadata: String,
         exec_env: &ExecEnv,
-    ) -> Result<String, serde_json::Error> {
+    ) -> Result<String, Error> {
         let event_level = event.metadata().level();
         let event_level_emoji = match *event_level {
             Level::TRACE => ":mag:",
@@ -183,7 +182,7 @@ impl<S> Layer<S> for SlackLayer
 where
     S: Subscriber + for<'a> LookupSpan<'a>,
 {
-    fn on_event(&self, event: &tracing::Event, ctx: Context<'_, S>) {
+    fn on_event(&self, event: &Event, ctx: Context<'_, S>) {
         let webhook_url = match *event.metadata().level() {
             Level::ERROR => &self.error_webhook_url,
             Level::WARN | Level::INFO => &self.info_webhook_url,
@@ -210,7 +209,7 @@ where
         let blocks_result = Self::build_blocks(message, event, metadata, &self.exec_env);
         match blocks_result {
             Ok(blocks) => {
-                if self.exec_env == ExecEnv::Dev || self.exec_env == ExecEnv::Ci {
+                if self.exec_env.is_dev_or_ci() {
                     println!("Skip slack log: {blocks}");
                     return;
                 }
@@ -230,7 +229,9 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Duration;
     use tower_http::trace::{DefaultOnEos, OnEos};
+    use tracing::Span;
     use tracing_subscriber::prelude::*;
 
     #[test]
@@ -244,7 +245,7 @@ mod tests {
         };
 
         tracing::subscriber::with_default(tracing_subscriber::registry().with(layer), || {
-            DefaultOnEos::new().on_eos(None, std::time::Duration::ZERO, &tracing::Span::current());
+            DefaultOnEos::new().on_eos(None, Duration::ZERO, &Span::current());
             tracing::trace!("request details");
             tracing::info!("");
             tracing::info!("site created");

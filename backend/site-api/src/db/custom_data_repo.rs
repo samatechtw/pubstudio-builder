@@ -1,26 +1,26 @@
-use std::borrow::Cow::Borrowed;
-use std::{collections::BTreeMap, sync::Arc};
+use std::{borrow::Cow::Borrowed, collections::BTreeMap, sync::Arc};
 
 use async_trait::async_trait;
-use lib_shared_site_api::db::util::{append_column_info_to_query, quote};
 use lib_shared_site_api::db::{
     db_error::{map_sqlx_err, DbError},
     db_result::list_result,
+    util::{append_column_info_to_query, quote},
 };
-use lib_shared_types::dto::custom_data::add_column_dto::AddColumn;
-use lib_shared_types::dto::custom_data::custom_data_dto::Action;
-use lib_shared_types::dto::custom_data::get_row_query::GetRowQuery;
-use lib_shared_types::dto::custom_data::remove_column_dto::RemoveColumn;
-use lib_shared_types::dto::custom_data::remove_row_dto::RemoveRow;
-use lib_shared_types::dto::custom_data::CustomDataRow;
 use lib_shared_types::dto::custom_data::{
+    add_column_dto::AddColumn,
     add_row_dto::AddRow,
     create_table_dto::CreateTable,
+    custom_data_dto::Action,
+    get_row_query::GetRowQuery,
     list_rows_query::{ListRowsQuery, ListRowsResponse},
+    remove_column_dto::RemoveColumn,
+    remove_row_dto::RemoveRow,
     update_row_dto::UpdateRow,
+    CustomDataRow,
 };
-use sqlx::Transaction;
-use sqlx::{sqlite::SqliteRow, Column, Error, QueryBuilder, Row, Sqlite};
+use sqlx::{
+    sqlite::SqliteRow, AssertSqlSafe, Column, Error, QueryBuilder, Row, Sqlite, Transaction,
+};
 
 use super::site_db_pool_manager::{DbPoolManager, SqlitePoolConnection};
 
@@ -227,7 +227,7 @@ impl CustomDataRepoTrait for CustomDataRepo {
 
         let table_name = dto.table_name;
 
-        sqlx::query(sqlx::AssertSqlSafe(format!(
+        sqlx::query(AssertSqlSafe(format!(
             "DELETE FROM {} WHERE id = ?1",
             quote(&table_name)
         )))
@@ -334,7 +334,7 @@ impl CustomDataRepoTrait for CustomDataRepo {
     ) -> Result<Option<CustomDataRow>, DbError> {
         let mut conn = self.get_db_conn(site_id).await?;
 
-        let row = sqlx::query(sqlx::AssertSqlSafe(format!(
+        let row = sqlx::query(AssertSqlSafe(format!(
             r#"
             SELECT *
             FROM {}
@@ -416,7 +416,7 @@ impl CustomDataRepoTrait for CustomDataRepo {
         let table_name = dto.table_name.clone();
         let column = dto.column_name.clone();
 
-        sqlx::query(sqlx::AssertSqlSafe(format!(
+        sqlx::query(AssertSqlSafe(format!(
             "ALTER TABLE {} DROP COLUMN {}",
             quote(&table_name),
             quote(&column)
@@ -439,7 +439,7 @@ impl CustomDataRepoTrait for CustomDataRepo {
             .get_db_pool(site_id, &self.manifest_dir)
             .await?;
 
-        sqlx::query(sqlx::AssertSqlSafe(format!(
+        sqlx::query(AssertSqlSafe(format!(
             "ALTER TABLE {} RENAME COLUMN {} TO {}",
             quote(&table),
             quote(old_column),
@@ -457,12 +457,9 @@ impl CustomDataRepoTrait for CustomDataRepo {
     async fn delete_table(&self, site_id: &str, table_name: &str) -> Result<(), DbError> {
         let mut conn = self.get_db_conn(site_id).await?;
 
-        sqlx::query(sqlx::AssertSqlSafe(format!(
-            "DROP TABLE {}",
-            quote(table_name)
-        )))
-        .execute(&mut *conn)
-        .await?;
+        sqlx::query(AssertSqlSafe(format!("DROP TABLE {}", quote(table_name))))
+            .execute(&mut *conn)
+            .await?;
 
         Ok(())
     }
@@ -473,7 +470,7 @@ impl CustomDataRepoTrait for CustomDataRepo {
         old_name: &str,
         new_name: &str,
     ) -> Result<(), DbError> {
-        sqlx::query(sqlx::AssertSqlSafe(format!(
+        sqlx::query(AssertSqlSafe(format!(
             "ALTER TABLE {} RENAME TO {}",
             quote(old_name),
             quote(new_name)

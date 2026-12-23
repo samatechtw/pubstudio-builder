@@ -8,7 +8,7 @@ use lib_command_replay::{
 use lib_shared_types::shared::user::RequestUser;
 use std::{future::Future, time::Duration};
 use tokio::{
-    sync::broadcast,
+    sync::broadcast::error::RecvError,
     time::{interval, timeout},
 };
 
@@ -118,13 +118,13 @@ pub async fn serve<F, Fut, E, Check>(
                     }).await { return; }
                 }
                 Ok(CollaborationServerMessage::Revision { current_revision, .. }) if current_revision <= last_revision => {}
-                Ok(CollaborationServerMessage::Revision { .. }) | Err(broadcast::error::RecvError::Lagged(_)) => {
+                Ok(CollaborationServerMessage::Revision { .. }) | Err(RecvError::Lagged(_)) => {
                     let Ok(response) = load(last_revision).await else { return; };
                     let Some(revision) = send_catchup(&mut socket, response).await else { return; };
                     last_revision = revision;
                 }
                 Ok(_) => {}
-                Err(broadcast::error::RecvError::Closed) => return,
+                Err(RecvError::Closed) => return,
             },
             _ = heartbeat.tick() => {
                 if let Err(error) = check_session().await {

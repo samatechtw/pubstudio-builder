@@ -1,6 +1,7 @@
 use chrono::{DateTime, Utc};
 use std::{
     borrow::Cow,
+    error::Error,
     fmt::{self, Display},
 };
 use tracing::span;
@@ -18,7 +19,7 @@ use tracing_subscriber::{
 };
 
 /// Renders an error into a list of sources, *including* the error
-struct ErrorSourceList<'a>(&'a (dyn std::error::Error + 'static));
+struct ErrorSourceList<'a>(&'a (dyn Error + 'static));
 
 impl<'a> Display for ErrorSourceList<'a> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -281,7 +282,7 @@ impl<'a> field::Visit for FmtVisitor<'a> {
         self.record_debug(field, &value)
     }
 
-    fn record_error(&mut self, field: &Field, value: &(dyn std::error::Error + 'static)) {
+    fn record_error(&mut self, field: &Field, value: &(dyn Error + 'static)) {
         if let Some(source) = value.source() {
             let bold = self.bold();
             self.record_debug(

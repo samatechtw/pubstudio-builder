@@ -34,7 +34,7 @@ fn init_nonblocking_layer(crate_name: &str) -> (NonBlocking, WorkerGuard) {
         format!("./logs/{}_log", crate_name), // Base log file name
         AppendTimestamp::with_format(
             "%y-%m-%d-%H",
-            FileLimit::Age(std::time::Duration::from_secs(14 * 86400)),
+            FileLimit::Age(Duration::from_secs(14 * 86400)),
             DateFrom::Now,
         ),
         ContentLimit::Time(TimeFrequency::Daily), // Rotate daily
@@ -54,7 +54,7 @@ fn init_filter_layer(crate_name: &str) -> EnvFilter {
         "{}=debug,lib_shared_site_api=debug,tower_http=debug,axum::rejection=trace",
         crate_name
     );
-    tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| default_filter.into())
+    EnvFilter::try_from_default_env().unwrap_or_else(|_| default_filter.into())
 }
 
 pub fn setup_logging(crate_name: &str) -> WorkerGuard {

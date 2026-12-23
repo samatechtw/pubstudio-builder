@@ -1,3 +1,5 @@
+use std::time::Instant;
+
 use axum::{
     extract::{
         ws::{WebSocket, WebSocketUpgrade},
@@ -13,25 +15,35 @@ use lib_command_replay::{
     CollaborationServerMessage, CommandBatch, OperationsResponse, StoredSiteDocument,
     SubmitBatchResponse,
 };
-use lib_shared_site_api::collaboration::check_catchup;
-use lib_shared_site_api::collaboration::error::{internal_error, replay_error};
 use lib_shared_site_api::{
-    error::api_error::ApiError, util::json_extractor::PsJson,
+    collaboration::{
+        check_catchup,
+        error::{internal_error, replay_error},
+        log_batch,
+        socket::{
+            close_auth_error, close_with_error, read_authentication, serve,
+            MAX_CLIENT_MESSAGE_BYTES,
+        },
+        validate_base_revision,
+    },
+    error::api_error::ApiError,
+    util::json_extractor::PsJson,
     validator::site_data_len_validator::SiteDataValidator,
 };
-use lib_shared_types::constants::operation_floor;
-use lib_shared_types::shared::user::{RequestUser, UserType};
+use lib_shared_types::{
+    constants::operation_floor,
+    shared::{
+        site::SiteType,
+        user::{RequestUser, UserType},
+    },
+};
 use serde::Deserialize;
-use sqlx::{sqlite::SqliteRow, Connection, Row, Sqlite};
+use sqlx::{sqlite::SqliteRow, Connection, Row, Sqlite, Transaction};
 
 use crate::{
     api_context::ApiContext,
     app::ssg::generate_static::spawn_regenerate_static_pages,
     middleware::auth::{authenticate_token, verify_site_owner},
-};
-
-use lib_shared_site_api::collaboration::socket::{
-    close_auth_error, close_with_error, read_authentication, serve, MAX_CLIENT_MESSAGE_BYTES,
 };
 
 #[derive(Deserialize)]
@@ -46,10 +58,10 @@ pub async fn submit_operations(
     Extension(user): Extension<RequestUser>,
     PsJson(batch): PsJson<CommandBatch>,
 ) -> Response {
-    let started = std::time::Instant::now();
+    let started = Instant::now();
     let command_count = batch.commands.len();
     let result = submit_operations_result(&site_id, &context, &user, batch).await;
-    lib_shared_site_api::collaboration::log_batch(started, command_count, &result);
+    log_batch(started, command_count, &result);
     match result {
         Ok((response, published, content_changed, site_size, site_type)) => {
             if !response.duplicate {
@@ -85,16 +97,7 @@ async fn submit_operations_result(
     context: &ApiContext,
     user: &RequestUser,
     batch: CommandBatch,
-) -> Result<
-    (
-        SubmitBatchResponse,
-        bool,
-        bool,
-        u64,
-        lib_shared_types::shared::site::SiteType,
-    ),
-    Response,
-> {
+) -> Result<(SubmitBatchResponse, bool, bool, u64, SiteType), Response> {
     verify_site_owner(context, user, site_id)
         .await
         .map_err(IntoResponse::into_response)?;
@@ -150,7 +153,7 @@ async fn submit_operations_result(
     }
 
     let revision: i64 = row.try_get("revision").map_err(internal_error)?;
-    lib_shared_site_api::collaboration::validate_base_revision(batch.base_revision, revision)?;
+    validate_base_revision(batch.base_revision, revision)?;
     let document = StoredSiteDocument::from_stored(
         row.try_get("name").map_err(internal_error)?,
         row.try_get("version").map_err(internal_error)?,
@@ -391,7 +394,7 @@ async fn collaboration_socket(mut socket: WebSocket, site_id: String, context: A
 }
 
 async fn find_operation(
-    tx: &mut sqlx::Transaction<'_, Sqlite>,
+    tx: &mut Transaction<'_, Sqlite>,
     version_id: i64,
     batch_id: &str,
 ) -> Result<Option<AcceptedOperation>, sqlx::Error> {

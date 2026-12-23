@@ -7,7 +7,7 @@ use lib_shared_site_api::{
     error::api_error::ApiError,
     util::json_extractor::PsJson,
 };
-use lib_shared_types::{dto::site_api::reset_all_dto::ResetAllDto, shared::core::ExecEnv};
+use lib_shared_types::dto::site_api::reset_all_dto::ResetAllDto;
 
 use crate::{
     api_context::ApiContext,
@@ -18,8 +18,7 @@ use crate::{
 };
 
 async fn reset_all_helper(context: ApiContext, dto: ResetAllDto) -> Result<(), ApiError> {
-    let env = context.config.exec_env;
-    if env != ExecEnv::Dev && env != ExecEnv::Ci {
+    if !context.config.exec_env.is_dev_or_ci() {
         return Err(ApiError::forbidden());
     }
 

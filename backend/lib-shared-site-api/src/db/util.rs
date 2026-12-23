@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use lib_shared_types::dto::custom_data::{create_table_dto::ColumnInfo, custom_data_dto::Action};
-use sqlx::{Database, QueryBuilder};
+use sqlx::{Database, Encode, QueryBuilder, Type};
 use strum::{Display, EnumString};
 use uuid::Uuid;
 
@@ -31,11 +31,7 @@ pub fn append_op<DB: Database>(
 /// Appends a " field = $x" binding to the query builder,
 /// prepended with " AND" if it's not the first call
 /// Returns the input `count + 1` if a parameter was bound
-pub fn append_eq<
-    'a,
-    DB: Database,
-    T: 'a + ToString + sqlx::Type<DB> + sqlx::Encode<'a, DB> + Send,
->(
+pub fn append_eq<'a, DB: Database, T: 'a + ToString + Type<DB> + Encode<'a, DB> + Send>(
     query: QueryBuilder<DB>,
     op: DbOp,
     arg_name: &str,
@@ -51,11 +47,7 @@ pub fn append_eq<
     (query, count)
 }
 
-pub fn append_and_eq<
-    'a,
-    DB: Database,
-    T: 'a + ToString + sqlx::Type<DB> + sqlx::Encode<'a, DB> + Send,
->(
+pub fn append_and_eq<'a, DB: Database, T: 'a + ToString + Type<DB> + Encode<'a, DB> + Send>(
     query: QueryBuilder<DB>,
     arg_name: &str,
     arg: Option<T>,
@@ -64,11 +56,7 @@ pub fn append_and_eq<
     append_eq(query, DbOp::And, arg_name, arg, count)
 }
 
-pub fn append_or_eq<
-    'a,
-    DB: Database,
-    T: 'a + ToString + sqlx::Type<DB> + sqlx::Encode<'a, DB> + Send,
->(
+pub fn append_or_eq<'a, DB: Database, T: 'a + ToString + Type<DB> + Encode<'a, DB> + Send>(
     query: QueryBuilder<DB>,
     arg_name: &str,
     arg: Option<T>,
@@ -77,7 +65,7 @@ pub fn append_or_eq<
     append_eq(query, DbOp::Or, arg_name, arg, count)
 }
 
-fn push_comma<DB: sqlx::Database>(
+fn push_comma<DB: Database>(
     mut query: QueryBuilder<DB>,
     arg_name: &str,
     count: u32,
@@ -92,11 +80,7 @@ fn push_comma<DB: sqlx::Database>(
 
 // Appends a comma separated value to the query.
 // Option/None is accepted, which converts to NULL
-pub fn append_nullable_comma<
-    'a,
-    T: 'a + sqlx::Type<DB> + sqlx::Encode<'a, DB> + Send,
-    DB: sqlx::Database,
->(
+pub fn append_nullable_comma<'a, T: 'a + Type<DB> + Encode<'a, DB> + Send, DB: Database>(
     mut query: QueryBuilder<DB>,
     arg_name: &str,
     arg: T,
@@ -108,11 +92,7 @@ pub fn append_nullable_comma<
 }
 
 // Appends a non-null comma separated value to the query.
-pub fn append_comma<
-    'a,
-    T: 'a + sqlx::Type<DB> + sqlx::Encode<'a, DB> + Send,
-    DB: sqlx::Database,
->(
+pub fn append_comma<'a, T: 'a + Type<DB> + Encode<'a, DB> + Send, DB: Database>(
     query: QueryBuilder<DB>,
     arg_name: &str,
     arg: Option<T>,
@@ -142,7 +122,7 @@ pub fn append_array_contains<'a, DB, T>(
 ) -> (QueryBuilder<DB>, u32)
 where
     DB: Database,
-    T: 'a + sqlx::Type<DB> + sqlx::Encode<'a, DB> + Send,
+    T: 'a + Type<DB> + Encode<'a, DB> + Send,
 {
     if let Some(arg_val) = arg {
         let (mut q, count) = append_op(query, DbOp::And, count);

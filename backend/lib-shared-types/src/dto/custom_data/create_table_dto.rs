@@ -4,13 +4,13 @@ use serde::{Deserialize, Serialize};
 use strum::{Display, EnumString};
 use validator::Validate;
 
-use super::custom_event_dto::EventInfo;
+use super::{custom_event_dto::EventInfo, public_access::PublicAccess};
 
 #[derive(Deserialize, Validate)]
 #[serde(deny_unknown_fields)]
 pub struct CreateTable {
     #[serde(default)]
-    pub public_access: super::public_access::PublicAccess,
+    pub public_access: PublicAccess,
     pub table_name: String,
     pub columns: HashMap<String, ColumnInfo>,
     #[validate(nested)]

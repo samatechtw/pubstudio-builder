@@ -16,7 +16,7 @@ use lib_shared_types::{
     },
 };
 use serde_json::Value;
-use sqlx::{sqlite::SqliteRow, Error, Row, Sqlite, Transaction};
+use sqlx::{sqlite::SqliteRow, types::Json, Error, Row, Sqlite, Transaction};
 
 use super::site_db_pool_manager::{DbPoolManager, SqlitePoolConnection};
 
@@ -76,9 +76,7 @@ fn map_to_custom_data_info_entity(row: SqliteRow) -> Result<CustomDataInfoEntity
         name: row.try_get("name")?,
         columns: row.try_get("columns")?,
         events: row.try_get("events")?,
-        public_access: row
-            .try_get::<sqlx::types::Json<PublicAccess>, _>("public_access")?
-            .0,
+        public_access: row.try_get::<Json<PublicAccess>, _>("public_access")?.0,
     })
 }
 
@@ -111,7 +109,7 @@ impl CustomDataInfoRepoTrait for CustomDataInfoRepo {
         .bind(dto.name)
         .bind(dto.columns)
         .bind(dto.events)
-        .bind(sqlx::types::Json(dto.public_access))
+        .bind(Json(dto.public_access))
         .try_map(map_to_custom_data_info_entity)
         .fetch_one(&mut *conn)
         .await?;
@@ -186,7 +184,7 @@ impl CustomDataInfoRepoTrait for CustomDataInfoRepo {
         "#,
         )
         .bind(events)
-        .bind(public_access.map(sqlx::types::Json))
+        .bind(public_access.map(Json))
         .bind(table_name)
         .try_map(map_to_custom_data_info_entity)
         .fetch_one(&mut *conn)

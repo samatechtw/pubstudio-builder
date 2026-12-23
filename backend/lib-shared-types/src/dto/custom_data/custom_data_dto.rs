@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use strum::{Display, EnumString};
 use validator::Validate;
 
@@ -6,7 +7,7 @@ use validator::Validate;
 #[serde(deny_unknown_fields)]
 pub struct CustomDataDto {
     pub action: Action,
-    pub data: serde_json::Value,
+    pub data: Value,
 }
 
 #[derive(

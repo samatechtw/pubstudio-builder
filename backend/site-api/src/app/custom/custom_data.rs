@@ -1,3 +1,4 @@
+use serde_json::Value;
 use std::{net::SocketAddr, sync::atomic::Ordering};
 
 use axum::{
@@ -27,7 +28,7 @@ use super::{
     update_row::update_row, update_table::update_table,
 };
 
-pub fn parse_request_data<T: DeserializeOwned>(data: serde_json::Value) -> Result<T, ApiError> {
+pub fn parse_request_data<T: DeserializeOwned>(data: Value) -> Result<T, ApiError> {
     serde_json::from_value(data).map_err(|e| ApiError::bad_request().message(e.to_string()))
 }
 
