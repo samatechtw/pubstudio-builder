@@ -46,10 +46,8 @@ export interface IContactFormFeature {
 }
 
 const isContactTable = (table: ICustomTableViewModel): boolean => {
-  const columns = Object.keys(table.columns)
-  const hasEmail = columns.some((name) => name.toLowerCase() === 'email')
-  const hasMessage = columns.some((name) => name.toLowerCase() === 'message')
-  return hasEmail && hasMessage
+  const fields = table.public_access.add
+  return !!fields?.includes('email') && fields.includes('message')
 }
 
 const resetContactTables = () => {
@@ -208,6 +206,7 @@ export const useContactForm = (): IContactFormFeature => {
       })
     }
     try {
+      tablePayload.public_access = { add: Object.keys(tablePayload.columns) }
       const table = await api.createTable(apiSite, tablePayload)
       setupContactForm(table.name, hasName)
     } catch (e) {
@@ -221,9 +220,7 @@ export const useContactForm = (): IContactFormFeature => {
   const linkContactTable = async (tableName: string) => {
     const table = contactTables.value.find((table) => table.name === tableName)
     if (table) {
-      const hasName = Object.keys(table.columns).some(
-        (name) => name.toLowerCase() === 'name',
-      )
+      const hasName = !!table.public_access.add?.includes('name')
       try {
         setupContactForm(tableName, hasName)
       } catch (e) {

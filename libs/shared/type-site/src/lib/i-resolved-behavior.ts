@@ -53,6 +53,7 @@ export interface IBehaviorHelpers {
     table: string,
     rowId: string | number,
     row: Record<string, string>,
+    editCode?: string,
   ): Promise<IUpdateRowResponse>
   getRow(table: string, filters: IRowFilters): Promise<ICustomTableRow | undefined>
   getPublicUsage(site: ISite): Promise<IGetPublicSiteUsageApiResponse>

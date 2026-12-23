@@ -9,6 +9,8 @@ use super::custom_event_dto::EventInfo;
 #[derive(Deserialize, Validate)]
 #[serde(deny_unknown_fields)]
 pub struct CreateTable {
+    #[serde(default)]
+    pub public_access: super::public_access::PublicAccess,
     pub table_name: String,
     pub columns: HashMap<String, ColumnInfo>,
     #[validate(nested)]

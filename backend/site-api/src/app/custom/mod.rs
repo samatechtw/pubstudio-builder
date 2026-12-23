@@ -1,3 +1,4 @@
+mod access;
 pub mod add_column;
 pub mod add_row;
 pub mod create_table;

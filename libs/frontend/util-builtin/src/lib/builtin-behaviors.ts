@@ -129,6 +129,51 @@ export const clearFormErrorBehavior: IBehavior = {
 `,
 }
 
+const formSubmitCode = (contact: boolean) => `event?.preventDefault()
+const submit = async () => {
+  const button = helpers.findComponent(component, (cmp) => cmp.tag === 'button')
+  const target = button ?? component
+  if (helpers.getState(target, 'submitting', false)) return
+
+  const { error, ...fields } = helpers.requireArgs(args, [
+    'tableName', 'emailId', 'errorId', 'apiEmailField',
+    ${contact ? "'messageId', 'apiMessageField'," : ''}
+  ])
+  const errorCmp = getComponent(site, fields.errorId)
+  if (error) {
+    console.warn(error)
+    helpers.setContent(errorCmp, 'Unknown form error')
+    return
+  }
+
+  helpers.setState(target, 'submitting', true)
+  try {
+    helpers.setLoading(button, true)
+    const row = { [fields.apiEmailField]: helpers.getValue(fields.emailId) ?? '' }
+    if (fields.messageId) {
+      row[fields.apiMessageField] = helpers.getValue(fields.messageId) ?? ''
+    }
+    const name = args.nameId && helpers.getValue(args.nameId)
+    if (args.apiNameField && name) {
+      row[args.apiNameField] = name
+    }
+    await helpers.addRow(fields.tableName, row)
+    helpers.setCustomStyle(errorCmp, 'opacity', '1')
+    helpers.setCustomStyle(errorCmp, 'color', '\${color-success}')
+    helpers.setContent(errorCmp, '${contact ? 'Contact request sent!' : 'Subscribed!'}')
+    ${contact ? "helpers.setState(button, 'hide', true)" : ''}
+  } catch (e) {
+    helpers.setError(errorCmp, e, {
+      CustomDataUniqueFail: "${contact ? 'Contact request already submitted' : "You're already subscribed!"}",
+    })
+  } finally {
+    helpers.setState(target, 'submitting', false)
+    helpers.setLoading(button, false)
+  }
+}
+submit()
+`
+
 export const contactFormBehavior: IBehavior = {
   id: contactFormBehaviorId,
   name: 'Contact Form Submit',
@@ -174,53 +219,7 @@ export const contactFormBehavior: IBehavior = {
       help: 'The column to store the contact name in the API table (optional)',
     },
   },
-  code: `event?.preventDefault()
-const { error: argError, ...resolvedArgs } = helpers.requireArgs(args, [
-  'tableName',
-  'emailId',
-  'messageId',
-  'errorId',
-  'apiEmailField',
-  'apiMessageField',
-])
-const submit = async () => {
-  const errorCmp = getComponent(site, resolvedArgs.errorId)
-  if (argError) {
-    console.warn(argError)
-    helpers.setContent(errorCmp, 'Unknown form error')
-  } else {
-    let name
-    const email = helpers.getValue(resolvedArgs.emailId)
-    const message = helpers.getValue(resolvedArgs.messageId)
-    if (args?.nameId) {
-      name = helpers.getValue(args.nameId)
-    }
-    const button = helpers.findComponent(component, (cmp) => cmp.tag === 'button')
-    try {
-      helpers.setLoading(button, true)
-      const row = {
-        [resolvedArgs.apiEmailField]: email ?? '',
-        [resolvedArgs.apiMessageField]: message ?? '',
-      }
-      if (args?.apiNameField && name) {
-        row[args?.apiNameField] = name
-      }
-      await helpers.addRow(resolvedArgs.tableName, row)
-      helpers.setCustomStyle(errorCmp, 'opacity', '1')
-      helpers.setCustomStyle(errorCmp, 'color', '\${color-success}')
-      helpers.setContent(errorCmp, 'Contact request sent!')
-      helpers.setLoading(button, false)
-      helpers.setState(button, 'hide', true)
-    } catch (e) {
-      helpers.setError(errorCmp, e, {
-        CustomDataUniqueFail: 'Contact request already submitted',
-      })
-      helpers.setLoading(button, false)
-    }
-  }
-}
-submit()
-`,
+  code: formSubmitCode(true),
 }
 
 export const mailingListBehavior: IBehavior = {
@@ -258,46 +257,7 @@ export const mailingListBehavior: IBehavior = {
       help: 'The column to store the contact name in the API table (optional)',
     },
   },
-  code: `event?.preventDefault()
-const { error: argError, ...resolvedArgs } = helpers.requireArgs(args, [
-  'tableName',
-  'emailId',
-  'errorId',
-  'apiEmailField',
-])
-const errorCmp = getComponent(site, resolvedArgs.errorId)
-if (argError) {
-  console.warn(argError)
-  helpers.setContent(errorCmp, 'Unknown form error')
-} else {
-  let name
-  const email = helpers.getValue(resolvedArgs.emailId)
-  if (args?.nameId) {
-    name = helpers.getValue(args.nameId)
-  }
-  const button = helpers.findComponent(component, (cmp) => cmp.tag === 'button')
-  try {
-    helpers.setLoading(button, true)
-    const row = {
-      [resolvedArgs.apiEmailField]: email ?? '',
-    }
-    if (args?.apiNameField && name) {
-      row[args?.apiNameField] = name
-    }
-    helpers.addRow(resolvedArgs.tableName, row).then(() => {
-      helpers.setCustomStyle(errorCmp, 'opacity', '1')
-      helpers.setCustomStyle(errorCmp, 'color', '\${color-success}')
-      helpers.setContent(errorCmp, 'Subscribed!')
-      helpers.setLoading(button, false)
-    })
-  } catch (e) {
-    helpers.setError(errorCmp, e, {
-      CustomDataUniqueFail: "You're already subscribed!",
-    })
-    helpers.setLoading(button, false)
-  }
-}
-`,
+  code: formSubmitCode(false),
 }
 
 const showLightboxBehavior: IBehavior = {

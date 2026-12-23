@@ -2,6 +2,9 @@ use std::{
     borrow::Borrow,
     collections::{HashMap, HashSet},
     future::Future,
+    net::IpAddr,
+    sync::{atomic::AtomicUsize, Arc},
+    time::Duration,
 };
 
 use lib_shared_types::{
@@ -30,6 +33,7 @@ pub type PageNamesCache = Cache<String, HashSet<String>>; // key: site_id, value
 
 #[derive(Clone)]
 pub struct AppCache {
+    pub submissions: Cache<(String, IpAddr), Arc<AtomicUsize>>,
     pub cache: SiteUsageCache,
     pub domain_cache: SiteDomainCache,
     pub metadata_cache: SiteMetadataCache,
@@ -47,6 +51,10 @@ impl AppCache {
         let site_data_cache = Cache::new(2_000);
         let page_routes_cache = Cache::new(2_000);
         AppCache {
+            submissions: Cache::builder()
+                .max_capacity(10_000)
+                .time_to_live(Duration::from_secs(60))
+                .build(),
             cache,
             domain_cache,
             metadata_cache,

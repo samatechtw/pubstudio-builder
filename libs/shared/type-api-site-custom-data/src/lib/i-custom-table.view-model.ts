@@ -34,7 +34,14 @@ export interface EmailRowOptions {
 export type ICustomTableEventType = 'EmailRow'
 export type ICustomTableEventTrigger = 'AddRow' | 'UpdateRow'
 
+export interface IPublicTableAccess {
+  add?: string[]
+  get?: { by: string; fields: string[] }
+  update?: { code_column: string; fields: string[] }
+}
+
 export interface ICustomTableViewModel {
+  public_access: IPublicTableAccess
   id: string
   name: string
   columns: ICustomTableColumns

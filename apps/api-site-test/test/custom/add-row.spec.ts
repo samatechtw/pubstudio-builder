@@ -14,6 +14,7 @@ import {
   mockAddInvalidRow4,
   mockAddRowPayload1,
 } from '../mocks/mock-add-row-payload'
+import { mockCreateTablePayload } from '../mocks/mock-create-custom-table-payload'
 import { resetSites } from '../helpers/reset-sites'
 import { testConfig } from '../test.config'
 
@@ -104,6 +105,59 @@ describe('Add Row', () => {
 
     const body: IAddRowApiResponse = res.body
     expect(body.events).toEqual(1)
+  })
+
+  it('keeps new tables private and limits submissions to the allowed fields', async () => {
+    const url = testEndpoint(siteId)
+    const table = mockCreateTablePayload('inbox')
+    await api
+      .post(url)
+      .set('Authorization', adminAuth)
+      .send({ action: 'CreateTable', data: table })
+      .expect(201)
+    const submit = (row: Record<string, string>) =>
+      api.post(url).send({ action: 'AddRow', data: { table_name: 'inbox', row } })
+    await submit({ name: 'One' }).expect(403)
+    await api
+      .post(url)
+      .set('Authorization', adminAuth)
+      .send({
+        action: 'UpdateTable',
+        data: { old_name: 'inbox', public_access: { add: ['name'] } },
+      })
+      .expect(200)
+    await submit({ name: 'One', phone: '123' }).expect(403)
+    await submit({ name: 'One' }).expect(200)
+  })
+
+  it('limits submissions per site and ignores client supplied IP headers', async () => {
+    const url = testEndpoint(siteId)
+    for (let i = 0; i < 10; i++) {
+      rowData.row.name = `Visitor${i}`
+      await api.post(url).send(payload).expect(200)
+    }
+    rowData.row.name = 'Blocked'
+    await api
+      .post(url)
+      .set('X-Forwarded-For', '192.0.2.1')
+      .set('X-Real-IP', '192.0.2.1')
+      .send(payload)
+      .expect(429)
+    await api
+      .post(testEndpoint('870aafc9-36e9-476a-b38c-c1aaaad9d9fe'))
+      .send(payload)
+      .expect(200)
+    await api
+      .post(url)
+      .set('Authorization', adminAuth)
+      .send({
+        action: 'GetRow',
+        data: {
+          table_name: 'contact_form',
+          filters: { field_eq: { field: 'name', value: 'Blocked' } },
+        },
+      })
+      .expect(200, 'null')
   })
 
   describe('when request is not valid', () => {

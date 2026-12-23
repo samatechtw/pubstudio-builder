@@ -134,6 +134,19 @@ pub async fn save_column_info(
     table_name: &str,
     columns_map: HashMap<String, ColumnInfo>,
 ) -> Result<CustomDataInfoEntity, ApiError> {
+    // A removed or renamed field must not become public if its name is reused.
+    let table = context
+        .custom_data_info_repo
+        .get_table(site_id, table_name)
+        .await
+        .map_err(map_custom_table_err)?;
+    if super::access::validate_policy(&table.public_access, &columns_map).is_err() {
+        context
+            .custom_data_info_repo
+            .update_settings(site_id, table_name, None, Some(Default::default()))
+            .await
+            .map_err(map_custom_table_err)?;
+    }
     let column_value: Value = serde_json::to_value(columns_map).map_err(|e| {
         ApiError::internal_error().message(format!("Failed to convert HashMap to JSON: {}", e))
     })?;

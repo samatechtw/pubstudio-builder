@@ -1,5 +1,7 @@
+use std::{net::SocketAddr, sync::atomic::Ordering};
+
 use axum::{
-    extract::{Path, State},
+    extract::{ConnectInfo, Path, State},
     http::StatusCode,
     response::{IntoResponse, Response},
     Extension, Json,
@@ -30,22 +32,45 @@ pub fn parse_request_data<T: DeserializeOwned>(data: serde_json::Value) -> Resul
 }
 
 pub async fn custom_data(
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
     Path(id): Path<String>,
     State(context): State<ApiContext>,
     Extension(user): Extension<RequestUser>,
     PsJson(dto): PsJson<CustomDataDto>,
 ) -> Result<(StatusCode, Response), ApiError> {
     check_bad_form(dto.validate())?;
-    let allow_anon = matches!(
-        dto.action,
-        Action::AddRow | Action::UpdateRow | Action::GetRow
-    );
-
-    if !allow_anon && user.user_type == UserType::Anonymous {
+    let public = match user.user_type {
+        UserType::Anonymous => true,
+        UserType::Cron => return Err(ApiError::forbidden()),
+        UserType::Admin => false,
+        UserType::Owner => match verify_site_owner(&context, &user, &id).await {
+            Ok(()) => false,
+            Err(e) if e.status == StatusCode::FORBIDDEN => true,
+            Err(e) => return Err(e),
+        },
+    };
+    if public
+        && !matches!(
+            dto.action,
+            Action::AddRow | Action::GetRow | Action::UpdateRow
+        )
+    {
         return Err(ApiError::forbidden());
     }
-    if !allow_anon {
-        verify_site_owner(&context, &user, &id).await?;
+
+    if matches!(dto.action, Action::AddRow) || (public && dto.action == Action::UpdateRow) {
+        // HTTPS ingress loses the original client IP. Forwarded headers can be spoofed.
+        let attempts = context
+            .cache
+            .submissions
+            .get_with((id.clone(), peer.ip()), async { Default::default() })
+            .await;
+        if attempts.fetch_add(1, Ordering::Relaxed) >= 10 {
+            return Err(ApiError {
+                status: StatusCode::TOO_MANY_REQUESTS,
+                ..ApiError::bad_request().message("Too many submissions. Try again in a minute.")
+            });
+        }
     }
 
     return match dto.action {
@@ -68,7 +93,7 @@ pub async fn custom_data(
             ))
         }
         Action::AddRow => {
-            let response = add_row(&context, &id, dto.data).await?;
+            let response = add_row(&context, &id, dto.data, public).await?;
 
             Ok((StatusCode::OK, Json(response).into_response()))
         }
@@ -91,12 +116,12 @@ pub async fn custom_data(
             Ok((StatusCode::OK, Json(response).into_response()))
         }
         Action::GetRow => {
-            let response = get_row(&context, &id, dto.data).await?;
+            let response = get_row(&context, &id, dto.data, public).await?;
 
             Ok((StatusCode::OK, Json(response).into_response()))
         }
         Action::UpdateRow => {
-            let response = update_row(&context, &id, dto.data).await?;
+            let response = update_row(&context, &id, dto.data, public).await?;
 
             Ok((StatusCode::OK, Json(response).into_response()))
         }

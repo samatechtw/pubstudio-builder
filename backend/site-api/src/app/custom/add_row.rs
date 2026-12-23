@@ -32,20 +32,26 @@ pub async fn add_row(
     context: &ApiContext,
     site_id: &String,
     data: Value,
+    public: bool,
 ) -> Result<AddRowResponse, ApiError> {
     let dto: AddRow = parse_request_data(data)?;
     check_bad_form(dto.validate())?;
     validate_table_name(&dto.table_name)?;
     validate_column_names(dto.row.keys())?;
 
+    let table = super::access::row_table(context, site_id, &dto.table_name, public).await?;
+    if public {
+        super::access::check_fields(&table.public_access.add, &dto.row)?;
+    }
+
     // Check if site's custom_data_allowance is already exceeded
     validate_custom_data_allowance(context, site_id).await?;
 
     // Validate data by checking columns in custom_data_info
-    let table = validate_row_data(context, site_id, &dto.table_name, None, &dto.row).await?;
+    validate_row_data(context, site_id, &table, None, &dto.row).await?;
 
     // Save row to database
-    let row = context
+    let mut row = context
         .custom_data_repo
         .add_row(site_id, dto)
         .await
@@ -57,6 +63,9 @@ pub async fn add_row(
 
     // Trigger AddRow table events
     let events = parse_event_info(&table.events)?;
+    if let Some(edit) = table.public_access.update {
+        row.remove(&edit.code_column);
+    }
     let triggered = trigger_add_row(context, &table.name, events, row).await?;
 
     Ok(AddRowResponse {

@@ -227,13 +227,6 @@ describe('Update Row', () => {
 
     // Update row and check events
     payload.data = mockUpdateRowPayload2()
-    const res = await api.post(testEndpoint(siteId)).send(payload).expect(200)
-
-    const body: IUpdateRowResponse = res.body
-    expect(body.events).toEqual(1)
-  })
-
-  it('when user is not authorized', async () => {
     const res = await api
       .post(testEndpoint(siteId))
       .set('Authorization', adminAuth)
@@ -241,20 +234,60 @@ describe('Update Row', () => {
       .expect(200)
 
     const body: IUpdateRowResponse = res.body
-
-    expect(body.updated_row['name']).toEqual('Jessie')
-    expect(body.updated_row['message']).toEqual('Hello there!')
-    expect(body.updated_row['email']).toEqual('jjj@abc.com')
+    expect(body.events).toEqual(1)
   })
 
-  it('when requester is anonymous', async () => {
-    const res = await api.post(testEndpoint(siteId)).send(payload).expect(200)
+  it('denies anonymous and unrelated owners access by id', async () => {
+    await api.post(testEndpoint(siteId)).send(payload).expect(403)
+    await api
+      .post(testEndpoint(siteId))
+      .set('Authorization', ownerAuthHeader('0c069253-e45d-487c-b7c0-cbe467c33a10'))
+      .send(payload)
+      .expect(403)
+  })
 
-    const body: IUpdateRowResponse = res.body
-
-    expect(body.updated_row['name']).toEqual('Jessie')
-    expect(body.updated_row['message']).toEqual('Hello there!')
-    expect(body.updated_row['email']).toEqual('jjj@abc.com')
+  it('requires the row code and only permits configured edits without returning private fields', async () => {
+    const url = testEndpoint(siteId)
+    const code = '838f5aa0-48af-47cc-ae6e-245ea778bcb0'
+    const update = { code_column: 'name', fields: ['message'] }
+    const configure = (public_access: object) =>
+      api
+        .post(url)
+        .set('Authorization', adminAuth)
+        .send({
+          action: 'UpdateTable',
+          data: { old_name: 'contact_form', public_access },
+        })
+    await configure({ update, add: ['name'] }).expect(400)
+    await configure({ update, get: { by: 'email', fields: ['name'] } }).expect(400)
+    await configure({ update }).expect(200)
+    await api
+      .post(url)
+      .set('Authorization', adminAuth)
+      .send(makePayload({ name: code }))
+      .expect(200)
+    const edit = (
+      edit_code: string | undefined,
+      new_row = { message: 'Changed' } as Record<string, string>,
+    ) =>
+      api.post(url).send({
+        action: 'UpdateRow',
+        data: { table_name: 'contact_form', row_id: 1, edit_code, new_row },
+      })
+    await edit(undefined).expect(403)
+    await edit('738f5aa0-48af-47cc-ae6e-245ea778bcb0').expect(403)
+    await edit(code, { email: 'new@example.com' }).expect(403)
+    await edit(code).expect(200, { updated_row: {}, events: 0 })
+    const res = await api
+      .post(url)
+      .set('Authorization', adminAuth)
+      .send({ action: 'GetRow', data: { table_name: 'contact_form' } })
+      .expect(200)
+    expect(res.body).toMatchObject({
+      message: 'Changed',
+      name: code,
+      email: 'john_test@abc.com',
+    })
   })
 
   describe('when request is not valid', () => {

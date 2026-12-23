@@ -3,6 +3,7 @@ use serde_json::Value;
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct CustomDataInfoDto {
+    pub public_access: super::public_access::PublicAccess,
     pub name: String,
     pub columns: Value,
     pub events: Value,

@@ -43,6 +43,7 @@ async fn reset_all_helper(context: ApiContext, dto: ResetAllDto) -> Result<(), A
     }
 
     // Clear all caches
+    context.cache.submissions.invalidate_all();
     context.cache.cache.invalidate_all();
     context.cache.sync().await;
     context.cache.metadata_cache.invalidate_all();
