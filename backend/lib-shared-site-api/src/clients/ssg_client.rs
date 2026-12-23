@@ -1,3 +1,4 @@
+use reqwest::Client;
 use std::time::Duration;
 
 use lib_shared_types::dto::site_api::ssg_dto::{SsgGenerateRequest, SsgGenerateResponse};
@@ -11,7 +12,7 @@ pub async fn ssg_generate(
     request: &SsgGenerateRequest,
 ) -> Result<SsgGenerateResponse, ApiError> {
     let url = format!("{}/api/generate", ssg_url.trim_end_matches('/'));
-    let client = reqwest::Client::builder()
+    let client = Client::builder()
         .timeout(Duration::from_secs(60))
         .build()
         .map_err(|e| ApiError::internal_error().message(e.to_string()))?;

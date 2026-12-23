@@ -1,14 +1,16 @@
+use super::public_access::PublicAccess;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use crate::entity::site_api::site_custom_data_info_entity::CustomDataInfoEntity;
 
 #[derive(Deserialize, Serialize)]
 pub struct CustomDataInfoViewModel {
-    pub public_access: super::public_access::PublicAccess,
+    pub public_access: PublicAccess,
     pub id: String,
     pub name: String,
-    pub columns: serde_json::Value,
-    pub events: serde_json::Value,
+    pub columns: Value,
+    pub events: Value,
 }
 
 pub fn to_api_response(entity: CustomDataInfoEntity) -> CustomDataInfoViewModel {

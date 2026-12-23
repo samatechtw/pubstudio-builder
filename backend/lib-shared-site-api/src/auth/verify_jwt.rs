@@ -24,7 +24,7 @@ pub fn verify_jwt(public_key: String, token: &str) -> Result<UserToken, ApiError
 
     let decoded = jsonwebtoken::decode::<JwtClaims>(
         token,
-        &jsonwebtoken::DecodingKey::from_rsa_pem(decoded_public_key.as_bytes()).map_err(|e| {
+        &DecodingKey::from_rsa_pem(decoded_public_key.as_bytes()).map_err(|e| {
             ApiError::internal_error().message(format!("JWT decode error: {}", e.to_string()))
         })?,
         &validation,

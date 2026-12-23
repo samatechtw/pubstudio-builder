@@ -1,12 +1,14 @@
+use crate::dto::custom_data::public_access::PublicAccess;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 #[derive(Deserialize, Serialize, Debug)]
 pub struct CustomDataInfoEntity {
-    pub public_access: crate::dto::custom_data::public_access::PublicAccess,
+    pub public_access: PublicAccess,
     pub id: u32,
     pub name: String,
-    pub columns: serde_json::Value,
-    pub events: serde_json::Value,
+    pub columns: Value,
+    pub events: Value,
 }
 
 #[derive(Debug)]

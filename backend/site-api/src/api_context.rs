@@ -1,5 +1,7 @@
-use lib_shared_site_api::collaboration::CollaborationHub;
-use lib_shared_site_api::{cache::cache::AppCache, clients::s3_client::S3Client};
+use lib_shared_site_api::{
+    cache::cache::AppCache, clients::s3_client::S3Client, collaboration::CollaborationHub,
+    reqwest::Client,
+};
 
 use crate::{
     config::Config,
@@ -14,7 +16,7 @@ use std::sync::Arc;
 #[derive(Clone)]
 pub struct ApiContext {
     pub config: Arc<Config>,
-    pub session_client: lib_shared_site_api::reqwest::Client,
+    pub session_client: Client,
     pub s3_client: S3Client,
     pub metadata_repo: DynSitesMetadataRepo,
     pub backup_repo: DynBackupRepo,

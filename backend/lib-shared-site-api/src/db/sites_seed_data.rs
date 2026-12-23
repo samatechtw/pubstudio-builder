@@ -1,3 +1,4 @@
+use serde_json::Value;
 use std::str::FromStr;
 
 use chrono::{DateTime, Duration, Utc};
@@ -61,7 +62,7 @@ pub fn make_namespace(name: &str) -> String {
 }
 
 pub fn stringified_json(str: &str) -> String {
-    let val: serde_json::Value = str.into();
+    let val: Value = str.into();
     val.to_string()
 }
 

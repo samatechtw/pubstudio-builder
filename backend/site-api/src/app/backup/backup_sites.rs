@@ -52,7 +52,7 @@ async fn upload_backup(
             return None;
         }
     };
-    if env == ExecEnv::Ci || env == ExecEnv::Dev {
+    if env.is_dev_or_ci() {
         return Some(BackupEntityProps {
             site_id,
             url: key,

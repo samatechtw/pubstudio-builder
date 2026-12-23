@@ -95,9 +95,7 @@ pub async fn validate_custom_data_allowance(
     Ok(())
 }
 
-pub fn parse_column_info(
-    columns: &serde_json::Value,
-) -> Result<HashMap<String, ColumnInfo>, ApiError> {
+pub fn parse_column_info(columns: &Value) -> Result<HashMap<String, ColumnInfo>, ApiError> {
     let column_info_map: HashMap<String, ColumnInfo> = serde_json::from_value(columns.clone())
         .map_err(|e| {
             ApiError::internal_error().message(format!("Failed to deserialize columns: {}", e))
@@ -106,7 +104,7 @@ pub fn parse_column_info(
     Ok(column_info_map)
 }
 
-pub fn parse_event_info(events: &serde_json::Value) -> Result<Vec<EventInfo>, ApiError> {
+pub fn parse_event_info(events: &Value) -> Result<Vec<EventInfo>, ApiError> {
     let event_info_map: Vec<EventInfo> = serde_json::from_value(events.clone()).map_err(|e| {
         ApiError::internal_error().message(format!("Failed to deserialize events: {}", e))
     })?;

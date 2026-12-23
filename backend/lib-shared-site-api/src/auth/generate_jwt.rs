@@ -2,13 +2,12 @@ use std::str::FromStr;
 
 use base64::{engine::general_purpose, Engine};
 use chrono::{Duration, Utc};
-use jsonwebtoken::{EncodingKey, Header};
+use jsonwebtoken::{Algorithm, EncodingKey, Header};
 use lib_shared_types::shared::user::UserType;
 use uuid::Uuid;
 
-use crate::error::api_error::ApiError;
-
 use super::types::{ConfirmClaims, JwtClaims, UserToken};
+use crate::error::api_error::ApiError;
 
 pub fn generate_admin_jwt(private_key: String) -> Result<UserToken, ApiError> {
     sign_jwt(
@@ -64,11 +63,11 @@ fn sign_jwt(
         service,
     };
 
-    let header = jsonwebtoken::Header::new(jsonwebtoken::Algorithm::RS256);
+    let header = Header::new(Algorithm::RS256);
     let token = jsonwebtoken::encode(
         &header,
         &claims,
-        &jsonwebtoken::EncodingKey::from_rsa_pem(decoded_private_key.as_bytes())
+        &EncodingKey::from_rsa_pem(decoded_private_key.as_bytes())
             .map_err(|_| ApiError::internal_error())?,
     )
     .map_err(|_| ApiError::internal_error())?;

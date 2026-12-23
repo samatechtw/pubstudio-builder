@@ -1,5 +1,8 @@
 use lib_shared_types::shared::core::ExecEnv;
-use reqwest::header;
+use reqwest::{
+    header::{HeaderValue, CONTENT_TYPE},
+    Client,
+};
 
 use serde_json::json;
 use tracing::{error, info};
@@ -31,7 +34,7 @@ async fn send_mails_to(
     html: Option<String>,
     endpoint: &str,
 ) -> Result<(), MailError> {
-    if params.env == ExecEnv::Dev || params.env == ExecEnv::Ci {
+    if params.env.is_dev_or_ci() {
         return Ok(());
     }
 
@@ -67,7 +70,7 @@ async fn send_mails_to(
 
     // MailerSend's `to` array does not isolate recipients from each other, so send one
     // request per recipient and aggregate any failures.
-    let client = reqwest::Client::new();
+    let client = Client::new();
     let mut errors: Vec<String> = vec![];
     let mut unavailable = false;
 
@@ -88,13 +91,10 @@ async fn send_mails_to(
             .post(endpoint)
             .json(&body)
             .bearer_auth(&params.api_key)
-            .header(
-                header::CONTENT_TYPE,
-                header::HeaderValue::from_static("application/json"),
-            )
+            .header(CONTENT_TYPE, HeaderValue::from_static("application/json"))
             .header(
                 "X-Requested-With",
-                header::HeaderValue::from_static("XMLHttpRequest"),
+                HeaderValue::from_static("XMLHttpRequest"),
             )
             .send()
             .await;
@@ -142,6 +142,8 @@ fn provider_unavailable(status: u16, body: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::mail::Email;
+    use tokio::net::TcpListener;
     #[test]
     fn classifies_provider_responses() {
         assert!(provider_unavailable(
@@ -169,7 +171,7 @@ mod tests {
             (422, r#"{"message":"Invalid recipient #MS42208"}"#, false),
             (202, "", false),
         ] {
-            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
             let endpoint = format!("http://{}", listener.local_addr().unwrap());
             let app = Router::new().route(
                 "/",
@@ -177,8 +179,8 @@ mod tests {
             );
             let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
             let params = MailParams {
-                sender: super::super::Email::new("sender@example.com"),
-                recipients: vec![super::super::Email::new("recipient@example.com")],
+                sender: Email::new("sender@example.com"),
+                recipients: vec![Email::new("recipient@example.com")],
                 api_key: "mock-only".into(),
                 env: ExecEnv::Prod,
             };

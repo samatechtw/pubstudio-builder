@@ -5,6 +5,7 @@ use lib_shared_types::{
         site_metadata_entity::SiteMetadataEntity, static_page_entity::StaticPageEntity,
     },
 };
+use std::time::Duration;
 use tracing::{error, info, warn};
 
 use crate::api_context::ApiContext;
@@ -126,7 +127,7 @@ pub fn spawn_regenerate_static_pages(
     let site_id = site_id.to_string();
     tokio::spawn(async move {
         if let Some(expected) = expected_content_updated_at {
-            tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+            tokio::time::sleep(Duration::from_secs(2)).await;
             match context
                 .site_repo
                 .get_site_latest_version(&site_id, true)

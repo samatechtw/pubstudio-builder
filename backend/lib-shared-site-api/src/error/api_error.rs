@@ -1,15 +1,17 @@
 use core::fmt;
+use std::error::Error;
 
 use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
+    Json,
 };
 use lib_shared_types::error::api_error::{ApiErrorCode, ErrorResponse};
 
 pub type Result<T> = core::result::Result<T, ApiError>;
 
 // region:    --- ApiError Boilerplate
-impl std::error::Error for ApiError {}
+impl Error for ApiError {}
 
 impl fmt::Display for ApiError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
@@ -110,6 +112,6 @@ impl ApiError {
             status: status_code.into(),
         };
 
-        (status_code, axum::Json(error_response)).into_response()
+        (status_code, Json(error_response)).into_response()
     }
 }

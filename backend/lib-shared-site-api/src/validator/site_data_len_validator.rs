@@ -1,4 +1,5 @@
 use lib_shared_types::{error::api_error::ApiErrorCode, shared::site::SiteType};
+use serde_json::Value;
 
 use crate::error::api_error::ApiError;
 
@@ -11,7 +12,7 @@ impl SiteDataValidator {
         Self { site_type }
     }
 
-    pub fn validate_context(&self, context: &serde_json::Value) -> Result<(), ApiError> {
+    pub fn validate_context(&self, context: &Value) -> Result<(), ApiError> {
         self.validate_field_length(
             context,
             self.site_type.get_max_context_length(),
@@ -21,7 +22,7 @@ impl SiteDataValidator {
         Ok(())
     }
 
-    pub fn validate_history(&self, history: &serde_json::Value) -> Result<(), ApiError> {
+    pub fn validate_history(&self, history: &Value) -> Result<(), ApiError> {
         self.validate_field_length(
             history,
             self.site_type.get_max_history_length(),
@@ -31,7 +32,7 @@ impl SiteDataValidator {
         Ok(())
     }
 
-    pub fn validate_pages(&self, pages: &serde_json::Value) -> Result<(), ApiError> {
+    pub fn validate_pages(&self, pages: &Value) -> Result<(), ApiError> {
         self.validate_field_length(
             pages,
             self.site_type.get_max_pages_length(),
@@ -42,7 +43,7 @@ impl SiteDataValidator {
 
     fn validate_field_length(
         &self,
-        value: &serde_json::Value,
+        value: &Value,
         max_length: u64,
         error_message: &str,
     ) -> Result<(), ApiError> {

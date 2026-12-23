@@ -3,26 +3,24 @@ use std::{
     collections::HashMap,
     sync::{Arc, Mutex},
 };
-use tokio::sync::broadcast;
+use tokio::sync::broadcast::{self, error::RecvError, Receiver, Sender};
 const COLLABORATION_CHANNEL_CAPACITY: usize = 512;
 
 /// Process-local fan-out for collaboration events. A hosted site is pinned to one
 /// Site API instance. Platform API also forwards PostgreSQL revision notices here.
 #[derive(Clone, Default)]
 pub struct CollaborationHub {
-    channels: Arc<Mutex<HashMap<String, broadcast::Sender<CollaborationServerMessage>>>>,
+    channels: Arc<Mutex<HashMap<String, Sender<CollaborationServerMessage>>>>,
 }
 
 pub struct CollaborationSubscription {
     site_id: String,
-    channels: Arc<Mutex<HashMap<String, broadcast::Sender<CollaborationServerMessage>>>>,
-    receiver: Option<broadcast::Receiver<CollaborationServerMessage>>,
+    channels: Arc<Mutex<HashMap<String, Sender<CollaborationServerMessage>>>>,
+    receiver: Option<Receiver<CollaborationServerMessage>>,
 }
 
 impl CollaborationSubscription {
-    pub async fn recv(
-        &mut self,
-    ) -> Result<CollaborationServerMessage, broadcast::error::RecvError> {
+    pub async fn recv(&mut self) -> Result<CollaborationServerMessage, RecvError> {
         self.receiver
             .as_mut()
             .expect("active subscription")

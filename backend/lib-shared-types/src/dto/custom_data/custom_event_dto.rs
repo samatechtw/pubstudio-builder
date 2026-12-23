@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use strum::{Display, EnumString};
-use validator::{Validate, ValidationError};
+use validator::{Validate, ValidationError, ValidationErrors};
 
 use crate::dto::validate::validate_vec_item_lengths;
 
@@ -16,17 +16,17 @@ pub enum EventInfo {
 
 impl Validate for EventInfo {
     #[allow(unused_mut)]
-    fn validate(&self) -> ::std::result::Result<(), ::validator::ValidationErrors> {
-        let mut errors = ::validator::ValidationErrors::new();
+    fn validate(&self) -> Result<(), ValidationErrors> {
+        let mut errors = ValidationErrors::new();
         let mut result = if errors.is_empty() {
-            ::std::result::Result::Ok(())
+            Ok(())
         } else {
-            ::std::result::Result::Err(errors)
+            Err(errors)
         };
         match self {
             #[allow(unused_variables)]
             EventInfo::EmailRow { trigger, options } => {
-                ::validator::ValidationErrors::merge(result, "EmailRow", options.validate())
+                ValidationErrors::merge(result, "EmailRow", options.validate())
             }
         }
     }

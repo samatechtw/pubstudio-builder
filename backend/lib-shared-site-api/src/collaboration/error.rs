@@ -4,8 +4,9 @@ use axum::{
     response::{IntoResponse, Response},
     Json,
 };
-use lib_command_replay::ReplayError;
+use lib_command_replay::{ReplayConflict, ReplayError};
 use serde::Serialize;
+use std::fmt::Display;
 
 #[derive(Serialize)]
 struct CollaborationError {
@@ -13,7 +14,7 @@ struct CollaborationError {
     status: u16,
     message: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    conflict: Option<lib_command_replay::ReplayConflict>,
+    conflict: Option<ReplayConflict>,
 }
 
 pub fn replay_error(error: ReplayError) -> Response {
@@ -46,7 +47,7 @@ pub fn collaboration_error(
     status: StatusCode,
     code: &'static str,
     message: &str,
-    conflict: Option<lib_command_replay::ReplayConflict>,
+    conflict: Option<ReplayConflict>,
 ) -> Response {
     (
         status,
@@ -60,6 +61,6 @@ pub fn collaboration_error(
         .into_response()
 }
 
-pub fn internal_error(error: impl std::fmt::Display) -> Response {
+pub fn internal_error(error: impl Display) -> Response {
     ApiError::internal_error().message(error).into_response()
 }

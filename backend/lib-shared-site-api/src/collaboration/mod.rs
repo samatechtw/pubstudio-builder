@@ -1,17 +1,14 @@
 use axum::{http::StatusCode, response::Response};
 use lib_command_replay::OperationsResponse;
 use lib_shared_types::constants::operation_floor;
+use std::time::Instant;
 
 mod hub;
 pub mod socket;
 pub use hub::CollaborationHub;
 pub mod error;
 
-pub fn log_batch<T>(
-    started: std::time::Instant,
-    command_count: usize,
-    result: &Result<T, Response>,
-) {
+pub fn log_batch<T>(started: Instant, command_count: usize, result: &Result<T, Response>) {
     let conflict = matches!(result, Err(response) if response.status() == StatusCode::CONFLICT);
     tracing::info!(
         command_count,

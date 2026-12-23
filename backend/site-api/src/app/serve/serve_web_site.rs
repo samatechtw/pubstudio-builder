@@ -3,13 +3,13 @@ use axum::{
     http::{header, HeaderMap, StatusCode},
     response::{Html, IntoResponse, Response},
 };
-use lib_shared_site_api::util::domains::RequestHost;
 use lib_shared_site_api::{
     db::sites_seed_data::SITE_SEED_VERSION,
     error::api_error::ApiError,
     util::{
-        domains::domain_without_port,
+        domains::{domain_without_port, RequestHost},
         get_site_html::{get_site_html, get_site_html_dev, get_site_js, get_site_js_dev},
+        static_page,
     },
 };
 use lib_shared_types::{
@@ -26,7 +26,8 @@ use crate::{
 pub const SITE_JS_PATH: &str = "/_ps/site.js";
 
 fn serve_site_js(context: &ApiContext) -> Response {
-    let js = if context.config.exec_env == ExecEnv::Dev {
+    let dev = context.config.exec_env == ExecEnv::Dev;
+    let js = if dev {
         get_site_js_dev()
     } else {
         get_site_js().to_string()
@@ -37,7 +38,7 @@ fn serve_site_js(context: &ApiContext) -> Response {
             (header::CONTENT_TYPE, "application/javascript".to_string()),
             (
                 header::CACHE_CONTROL,
-                if context.config.exec_env == lib_shared_types::shared::core::ExecEnv::Dev {
+                if dev {
                     "no-store"
                 } else {
                     "public, max-age=31536000, immutable"
@@ -65,9 +66,7 @@ pub async fn serve_web_site_helper(
     // Statically generated pages take priority (previews are always dynamic)
     if query.p.is_none() {
         if let Some(page) = serve_static_page(context, &site_id, path, headers).await? {
-            return Ok(lib_shared_site_api::util::static_page::response(
-                page, path, headers,
-            ));
+            return Ok(static_page::response(page, path, headers));
         }
     }
 

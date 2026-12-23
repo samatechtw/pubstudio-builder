@@ -9,7 +9,8 @@ use lib_shared_types::{
     shared::site::SiteType,
 };
 use sqlx::{
-    sqlite::SqliteRow, Error, Executor, QueryBuilder, Row, Sqlite, SqlitePool, Transaction,
+    sqlite::SqliteRow, AssertSqlSafe, Error, Executor, QueryBuilder, Row, Sqlite, SqlitePool,
+    Transaction,
 };
 use std::sync::Arc;
 
@@ -297,7 +298,7 @@ impl SitesMetadataRepoTrait for SitesMetadataRepo {
         ];
 
         for table in tables.iter() {
-            sqlx::query(sqlx::AssertSqlSafe(format!(r#"DROP TABLE {}"#, table)))
+            sqlx::query(AssertSqlSafe(format!(r#"DROP TABLE {}"#, table)))
                 .execute(&mut *self.get_db_conn().await?)
                 .await?;
         }

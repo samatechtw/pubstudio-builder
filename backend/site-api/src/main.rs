@@ -1,30 +1,42 @@
-use axum::http::{header, Method};
-use axum::Router;
-use lib_shared_site_api::cache::cache::AppCache;
-use lib_shared_site_api::clients::s3_client::S3Client;
-use lib_shared_site_api::collaboration::CollaborationHub;
-use lib_shared_site_api::log::{create_trace_layer, setup_logging};
+use std::{collections::HashMap, net::SocketAddr, sync::Arc, time::Duration};
 
+use axum::{
+    extract::Request,
+    http::{header, HeaderValue, Method},
+    middleware::Next,
+    Router,
+};
 use clap::Parser;
-use site_api::api_context::ApiContext;
-use site_api::app::app_router::app_router;
-use site_api::app::usage::helpers::populate_usage_cache;
-use site_api::config::Config;
-use site_api::cron::setup_cron_jobs;
-use site_api::db::backup_repo::{BackupRepo, DynBackupRepo};
-use site_api::db::custom_data_info_repo::{CustomDataInfoRepo, DynCustomDataInfoRepo};
-use site_api::db::custom_data_repo::{CustomDataRepo, DynCustomDataRepo};
-use site_api::db::site_db_pool_manager::DbPoolManager;
-use site_api::db::site_repo::{DynSiteRepo, SiteRepo};
-use site_api::db::sites_metadata_repo::{DynSitesMetadataRepo, SitesMetadataRepo};
-use site_api::db::usage_repo::{DynUsageRepo, UsageRepo};
+use lib_shared_site_api::{
+    cache::cache::AppCache,
+    clients::s3_client::S3Client,
+    collaboration::CollaborationHub,
+    log::{create_trace_layer, setup_logging},
+    reqwest::{redirect::Policy, Client},
+};
+use lib_shared_types::shared::core::ExecEnv;
+use site_api::{
+    api_context::ApiContext,
+    app::{
+        app_router::app_router, ssg::generate_static::repair_missing_pages,
+        usage::helpers::populate_usage_cache,
+    },
+    config::Config,
+    cron::setup_cron_jobs,
+    db::{
+        backup_repo::{BackupRepo, DynBackupRepo},
+        custom_data_info_repo::{CustomDataInfoRepo, DynCustomDataInfoRepo},
+        custom_data_repo::{CustomDataRepo, DynCustomDataRepo},
+        site_db_pool_manager::DbPoolManager,
+        site_repo::{DynSiteRepo, SiteRepo},
+        sites_metadata_repo::{DynSitesMetadataRepo, SitesMetadataRepo},
+        usage_repo::{DynUsageRepo, UsageRepo},
+    },
+};
 use sqlx::migrate::MigrateDatabase;
-use std::collections::HashMap;
-use std::sync::Arc;
+use tokio::{net::TcpListener, sync::RwLock};
 use tower::ServiceBuilder;
 use tower_http::cors::{Any, CorsLayer};
-
-use tokio::sync::RwLock;
 
 #[tokio::main]
 async fn main() {
@@ -106,9 +118,9 @@ async fn main() {
 
     let context = ApiContext {
         config: Arc::new(config),
-        session_client: lib_shared_site_api::reqwest::Client::builder()
-            .timeout(std::time::Duration::from_secs(3))
-            .redirect(lib_shared_site_api::reqwest::redirect::Policy::none())
+        session_client: Client::builder()
+            .timeout(Duration::from_secs(3))
+            .redirect(Policy::none())
             .build()
             .expect("Failed to build session client"),
         s3_client,
@@ -154,14 +166,11 @@ async fn main() {
     let sites = context.metadata_repo.list_sites().await.unwrap();
     context.site_repo.migrate_all(&sites).await.unwrap();
     if context.config.ssg_url.is_some() {
-        tokio::spawn(site_api::app::ssg::generate_static::repair_missing_pages(
-            context.clone(),
-            sites,
-        ));
+        tokio::spawn(repair_missing_pages(context.clone(), sites));
     }
 
     // Run server
-    let dev = context.config.exec_env == lib_shared_types::shared::core::ExecEnv::Dev;
+    let dev = context.config.exec_env == ExecEnv::Dev;
     let mut app = Router::new()
         .merge(app_router(&context))
         .with_state(context)
@@ -170,16 +179,13 @@ async fn main() {
     if dev {
         if let Ok(host) = std::env::var("DEV_PUBLISHED_HOST") {
             app = app.layer(axum::middleware::from_fn(
-                move |mut req: axum::extract::Request, next: axum::middleware::Next| {
+                move |mut req: Request, next: Next| {
                     let headers = req.headers_mut();
                     if headers
                         .get(header::HOST)
                         .is_some_and(|h| h == host.as_str())
                     {
-                        headers.insert(
-                            header::HOST,
-                            header::HeaderValue::from_static("test3.localhost"),
-                        );
+                        headers.insert(header::HOST, HeaderValue::from_static("test3.localhost"));
                     }
                     next.run(req)
                 },
@@ -189,11 +195,11 @@ async fn main() {
     // Enables logging. Use `RUST_LOG=trace`
     app = create_trace_layer(app);
 
-    let listener = tokio::net::TcpListener::bind(api_url).await.unwrap();
+    let listener = TcpListener::bind(api_url).await.unwrap();
     tracing::debug!("listening on {}", listener.local_addr().unwrap());
     axum::serve(
         listener,
-        app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+        app.into_make_service_with_connect_info::<SocketAddr>(),
     )
     .await
     .unwrap();
