@@ -38,7 +38,7 @@ export interface IMailingListFormFeature {
 }
 
 const isMailingListTable = (table: ICustomTableViewModel): boolean => {
-  return Object.keys(table.columns).some((name) => name.toLowerCase() === 'email')
+  return !!table.public_access.add?.includes('email')
 }
 
 const resetMailingListForm = () => {
@@ -173,6 +173,7 @@ export const useMailingListForm = (): IMailingListFormFeature => {
       })
     }
     try {
+      tablePayload.public_access = { add: Object.keys(tablePayload.columns) }
       const table = await api.createTable(apiSite, tablePayload)
       setupMailingListForm(table.name, hasName)
     } catch (e) {
@@ -186,9 +187,7 @@ export const useMailingListForm = (): IMailingListFormFeature => {
   const linkMailingListTable = async (tableName: string) => {
     const table = mailingListTables.value.find((table) => table.name === tableName)
     if (table) {
-      const hasName = Object.keys(table.columns).some(
-        (name) => name.toLowerCase() === 'name',
-      )
+      const hasName = !!table.public_access.add?.includes('name')
       try {
         setupMailingListForm(tableName, hasName)
       } catch (e) {

@@ -9,6 +9,7 @@ use lib_shared_types::{
     dto::custom_data::{
         custom_data_info_dto::{CustomDataInfoDto, CustomDataUpdateColumns},
         list_tables_query::ListTablesQuery,
+        public_access::PublicAccess,
     },
     entity::site_api::site_custom_data_info_entity::{
         CustomDataInfoEntity, CustomDataInfoEntityList,
@@ -48,11 +49,12 @@ pub trait CustomDataInfoRepoTrait {
     ) -> Result<CustomDataInfoEntityList, DbError>;
     async fn get_table(&self, id: &str, table_name: &str) -> Result<CustomDataInfoEntity, DbError>;
     async fn get_custom_tables_size(&self, id: &str) -> Result<i64, DbError>;
-    async fn update_events(
+    async fn update_settings(
         &self,
         id: &str,
         table_name: &str,
-        events: Value,
+        events: Option<Value>,
+        public_access: Option<PublicAccess>,
     ) -> Result<CustomDataInfoEntity, DbError>;
     async fn remove_info(&self, id: &str, table_name: &str) -> Result<(), DbError>;
 }
@@ -74,6 +76,9 @@ fn map_to_custom_data_info_entity(row: SqliteRow) -> Result<CustomDataInfoEntity
         name: row.try_get("name")?,
         columns: row.try_get("columns")?,
         events: row.try_get("events")?,
+        public_access: row
+            .try_get::<sqlx::types::Json<PublicAccess>, _>("public_access")?
+            .0,
     })
 }
 
@@ -98,14 +103,15 @@ impl CustomDataInfoRepoTrait for CustomDataInfoRepo {
 
         let result: CustomDataInfoEntity = sqlx::query(
             r#"
-          INSERT INTO custom_data_info(name, columns, events)
-          VALUES (?1, ?2, ?3)
-          RETURNING id, name, columns, events
+          INSERT INTO custom_data_info(name, columns, events, public_access)
+          VALUES (?1, ?2, ?3, ?4)
+          RETURNING *
         "#,
         )
         .bind(dto.name)
         .bind(dto.columns)
         .bind(dto.events)
+        .bind(sqlx::types::Json(dto.public_access))
         .try_map(map_to_custom_data_info_entity)
         .fetch_one(&mut *conn)
         .await?;
@@ -125,7 +131,7 @@ impl CustomDataInfoRepoTrait for CustomDataInfoRepo {
           UPDATE custom_data_info
           SET columns = ?1
           WHERE name = ?2
-          RETURNING id, name, columns, events
+          RETURNING *
         "#,
         )
         .bind(dto.columns)
@@ -149,7 +155,7 @@ impl CustomDataInfoRepoTrait for CustomDataInfoRepo {
           UPDATE custom_data_info
           SET name = ?1
           WHERE name = ?2
-          RETURNING id, name, columns, events
+          RETURNING *
         "#,
         )
         .bind(new_name)
@@ -162,23 +168,25 @@ impl CustomDataInfoRepoTrait for CustomDataInfoRepo {
         Ok(result)
     }
 
-    async fn update_events(
+    async fn update_settings(
         &self,
         id: &str,
         table_name: &str,
-        events: Value,
+        events: Option<Value>,
+        public_access: Option<PublicAccess>,
     ) -> Result<CustomDataInfoEntity, DbError> {
         let mut conn = self.get_db_conn(id).await?;
 
         let result: CustomDataInfoEntity = sqlx::query(
             r#"
           UPDATE custom_data_info
-          SET events = ?1
-          WHERE name = ?2
-          RETURNING id, name, columns, events
+          SET events = COALESCE(?1, events), public_access = COALESCE(?2, public_access)
+          WHERE name = ?3
+          RETURNING *
         "#,
         )
         .bind(events)
+        .bind(public_access.map(sqlx::types::Json))
         .bind(table_name)
         .try_map(map_to_custom_data_info_entity)
         .fetch_one(&mut *conn)

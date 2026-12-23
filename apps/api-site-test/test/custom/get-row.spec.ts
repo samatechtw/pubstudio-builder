@@ -12,7 +12,7 @@ import { mockAddRowPayload1, mockAddRowPayload2 } from '../mocks/mock-add-row-pa
 import { resetSites } from '../helpers/reset-sites'
 import { testConfig } from '../test.config'
 
-describe('List Rows', () => {
+describe('Get Row', () => {
   const testEndpoint = (siteId: string) => `/api/sites/${siteId}/custom_data`
   let api: TestAgent
   let adminAuth: string
@@ -116,14 +116,34 @@ describe('List Rows', () => {
     })
   })
 
-  describe('when requestor is anonymous', () => {
-    it('get row filtered by name', async () => {
-      const payload = makePayload({ field_eq: { field: 'name', value: 'John' } })
-      const res = await api.post(testEndpoint(siteId)).send(payload).expect(200)
+  it('denies anonymous and unrelated owners access by id', async () => {
+    const payload = makePayload({ field_eq: { field: 'id', value: '1' } })
+    await api.post(testEndpoint(siteId)).send(payload).expect(403)
+    await api
+      .post(testEndpoint(siteId))
+      .set('Authorization', ownerAuthHeader('0c069253-e45d-487c-b7c0-cbe467c33a10'))
+      .send(payload)
+      .expect(403)
+  })
 
-      const body: ICustomTableRow = res.body
-      expect(body.name).toEqual('John')
-    })
+  it('only permits the configured lookup and response fields until revoked', async () => {
+    const url = testEndpoint(siteId)
+    const configure = (public_access: object) =>
+      api
+        .post(url)
+        .set('Authorization', ownerAuthHeader(ownerId))
+        .send({ action: 'UpdateTable', data: { old_name: tableName, public_access } })
+        .expect(200)
+    const lookup = makePayload({ field_eq: { field: 'name', value: 'John' } })
+    await configure({ get: { by: 'name', fields: ['message'] } })
+    await api.post(url).send(lookup).expect(200, { message: 'Hello there!' })
+    await api.post(url).send(makePayload()).expect(403)
+    await api
+      .post(url)
+      .send(makePayload({ field_eq: { field: 'id', value: '1' } }))
+      .expect(403)
+    await configure({})
+    await api.post(url).send(lookup).expect(403)
   })
 
   describe('when request is not valid', () => {

@@ -17,12 +17,7 @@ export const loadCustomTables = async (
   loadingTables.value = true
   try {
     const data = await api.listTables(siteApi, {})
-    tables.value = data.results.map((table) => ({
-      id: table.id,
-      name: table.name,
-      columns: table.columns,
-      events: table.events,
-    }))
+    tables.value = data.results
   } catch (e) {
     console.log('List tables error:', e)
   }

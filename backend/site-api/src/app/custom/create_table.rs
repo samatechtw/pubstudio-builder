@@ -57,14 +57,16 @@ pub async fn create_custom_table_helper(
     site_id: &String,
     data: Value,
 ) -> Result<CreateTableResponse, ApiError> {
-    let dto: CreateTable = parse_request_data(data.clone())?;
+    let mut dto: CreateTable = parse_request_data(data.clone())?;
     check_bad_form(dto.validate())?;
     validate_table_name(&dto.table_name)?;
     validate_column_names(dto.columns.keys())?;
     validate_table_available(context, site_id, &dto.table_name).await?;
 
+    super::access::validate_policy(&dto.public_access, &dto.columns)?;
     let metadata_dto = CustomDataInfoDto {
         name: dto.table_name.clone(),
+        public_access: std::mem::take(&mut dto.public_access),
         columns: data["columns"].clone(),
         events: data["events"].clone(),
     };

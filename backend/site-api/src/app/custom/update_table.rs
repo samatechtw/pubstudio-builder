@@ -49,6 +49,11 @@ pub async fn update_table(
     validate_table_name(&dto.old_name)?;
     let mut entity_opt: Option<CustomDataInfoEntity> = None;
 
+    if let Some(policy) = &dto.public_access {
+        let columns = super::helpers::get_column_info(context, site_id, &dto.old_name).await?;
+        super::access::validate_policy(policy, &columns)?;
+    }
+
     // Rename table
     let table_name = if let Some(new_name) = dto.new_name {
         // Validate new table name
@@ -83,11 +88,15 @@ pub async fn update_table(
         dto.old_name
     };
 
-    if dto.events.is_some() {
-        // Update table events
+    if dto.events.is_some() || dto.public_access.is_some() {
         let entity = context
             .custom_data_info_repo
-            .update_events(site_id, &table_name, data["events"].clone())
+            .update_settings(
+                site_id,
+                &table_name,
+                dto.events.map(|_| data["events"].clone()),
+                dto.public_access,
+            )
             .await
             .map_err(|e| ApiError::internal_error().message(e))?;
         entity_opt = Some(entity)

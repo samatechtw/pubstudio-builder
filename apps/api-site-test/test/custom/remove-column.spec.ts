@@ -76,6 +76,7 @@ describe('Remove Column', () => {
     expect(body.id).toEqual('1')
     expect(body.name).toEqual('contact_form')
     expect(body.columns[removeCol]).toBe(undefined)
+    expect(body.public_access).toEqual({})
 
     await verifyRemoveColumn()
   })

@@ -192,12 +192,14 @@ const updateRow = async (
   table: string,
   rowId: string | number,
   row: Record<string, string>,
+  editCode?: string,
 ) => {
   const id = typeof rowId === 'string' ? parseInt(rowId) : rowId
 
   const data: IUpdateRowApiRequest = {
     table_name: table,
     row_id: id,
+    edit_code: editCode,
     new_row: row,
   }
   const payload: ICustomDataApiRequest = { action: 'UpdateRow', data }

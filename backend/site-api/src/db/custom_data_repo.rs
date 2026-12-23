@@ -61,6 +61,7 @@ pub trait CustomDataRepoTrait {
         &self,
         site_id: &str,
         dto: UpdateRow,
+        edit: Option<(String, String)>,
     ) -> Result<BTreeMap<String, String>, DbError>;
     async fn add_column(&self, site_id: &str, dto: AddColumn) -> Result<(), DbError>;
     async fn remove_column(&self, site_id: &str, dto: &RemoveColumn) -> Result<(), DbError>;
@@ -353,6 +354,7 @@ impl CustomDataRepoTrait for CustomDataRepo {
         &self,
         site_id: &str,
         dto: UpdateRow,
+        edit: Option<(String, String)>,
     ) -> Result<BTreeMap<String, String>, DbError> {
         let mut conn = self.get_db_conn(site_id).await?;
 
@@ -371,6 +373,13 @@ impl CustomDataRepoTrait for CustomDataRepo {
         }
         query.push(" WHERE id = ");
         query.push_bind(dto.row_id);
+        if let Some((column, code)) = edit {
+            query
+                .push(" AND ")
+                .push(quote(&column))
+                .push(" = ")
+                .push_bind(code);
+        }
         query.push(" RETURNING *");
 
         Ok(query

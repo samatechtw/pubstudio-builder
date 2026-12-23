@@ -52,6 +52,10 @@ export const computeAttrsInputsMixins = (
   }
   const attrs = computeInputs(context, component, r, { resolveTheme, onlyAttrs: true })
 
+  if (component.tag === 'button' && component.state?.submitting) {
+    attrs.disabled = true
+  }
+
   // Add role
   if (!attrs.role) {
     if (r?.role) {

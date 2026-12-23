@@ -25,6 +25,7 @@ pub async fn get_row(
     context: &ApiContext,
     site_id: &String,
     data: Value,
+    public: bool,
 ) -> Result<Option<CustomDataRow>, ApiError> {
     let query: GetRowQuery = parse_request_data(data)?;
     check_bad_form(query.validate())?;
@@ -35,11 +36,28 @@ pub async fn get_row(
         }
     }
 
-    let rows = context
+    let lookup = if public {
+        let policy = super::access::row_table(context, site_id, &query.table_name, public)
+            .await?
+            .public_access;
+        let lookup = policy.get.ok_or_else(ApiError::forbidden)?;
+        let filter = query.filters.as_ref().and_then(|f| f.field_eq.as_ref());
+        if filter.is_none_or(|f| f.field != lookup.by) {
+            return Err(ApiError::forbidden());
+        }
+        Some(lookup)
+    } else {
+        None
+    };
+
+    let mut rows = context
         .custom_data_repo
         .get_row(site_id, query)
         .await
         .map_err(|e| ApiError::internal_error().message(e))?;
 
+    if let (Some(row), Some(lookup)) = (&mut rows, lookup) {
+        row.retain(|field, _| lookup.fields.contains(field));
+    }
     Ok(rows)
 }
