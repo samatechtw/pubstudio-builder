@@ -29,15 +29,21 @@ pub async fn verify_site_owner(
     site_id: &str,
 ) -> Result<(), ApiError> {
     if user.user_type == UserType::Owner {
-        let user_id = user.user_id.ok_or(ApiError::unauthorized())?;
-
         let site_metadata = context
             .metadata_repo
             .get_site_metadata(site_id)
             .await
             .map_err(|_| ApiError::not_found())?;
 
-        if site_metadata.owner_id != user_id.to_string() {
+        verify_owner_id(user, &site_metadata.owner_id)?;
+    }
+    Ok(())
+}
+
+pub fn verify_owner_id(user: &RequestUser, owner_id: &str) -> Result<(), ApiError> {
+    if user.user_type == UserType::Owner {
+        let user_id = user.user_id.ok_or(ApiError::unauthorized())?;
+        if owner_id != user_id.to_string() {
             return Err(ApiError::forbidden());
         }
     }

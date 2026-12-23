@@ -6,7 +6,7 @@ import { adminAuthHeader, ownerAuthHeader } from '../helpers/auth-helpers'
 import { resetSites } from '../helpers/reset-sites'
 import { testConfig } from '../test.config'
 
-describe('List Sites', () => {
+describe('Get site metadata', () => {
   const testEndpoint = (id: string) => `/api/sites_metadata/${id}`
   let api: TestAgent
   let adminAuth: string
@@ -45,18 +45,16 @@ describe('List Sites', () => {
     })
   })
 
+  it('returns the owner email to the site owner', async () => {
+    const ownerAuth = ownerAuthHeader('903b3c28-deaa-45dc-a43f-511fe965d34e')
+    const response = await api
+      .get(testEndpoint(siteId))
+      .set('Authorization', ownerAuth)
+      .expect(200)
+    expect(response.body.owner_email).toBe('user1@samatech.tw')
+  })
+
   describe('when request is not valid', () => {
-    it('when requester is owner', () => {
-      const ownerId = '903b3c28-deaa-45dc-a43f-511fe965d34e'
-      const ownerAuth = ownerAuthHeader(ownerId)
-
-      return api.get(testEndpoint(siteId)).set('Authorization', ownerAuth).expect({
-        code: 'None',
-        message: 'Forbidden',
-        status: 403,
-      })
-    })
-
     it('when bearer token is malformed', () => {
       return api
         .get(testEndpoint(siteId))

@@ -16,20 +16,24 @@ export interface ISiteResourcesFeature {
   getSiteUsage: (data: IGetSiteUsageParams) => Promise<void>
 }
 
+export const createSiteSettingsApi = (address: string) =>
+  useSiteApi(
+    new PSApi({
+      baseUrl: `${resolveSiteServerAddress(address)}/api/`,
+      userToken: store.auth.token,
+      responseInterceptors: [...plainResponseInterceptors],
+    }),
+  )
+
 export const useSiteResources = (): ISiteResourcesFeature => {
   const usageLoading = ref(false)
   const errorKey = ref()
   const usage = ref<IGetSiteUsageApiResponse>()
 
   const getSiteUsage = async (site: IGetSiteUsageParams): Promise<void> => {
-    const apiSite = new PSApi({
-      baseUrl: `${resolveSiteServerAddress(site.site_server.address)}/api/`,
-      userToken: store.auth.token,
-      responseInterceptors: [...plainResponseInterceptors],
-    })
     try {
       usageLoading.value = true
-      const siteApi = useSiteApi(apiSite)
+      const siteApi = createSiteSettingsApi(site.site_server.address)
       usage.value = await siteApi.getSiteUsage(site.id)
     } catch (e) {
       errorKey.value = parseApiErrorKey(toApiError(e))
