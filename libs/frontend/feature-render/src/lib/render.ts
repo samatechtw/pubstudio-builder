@@ -5,30 +5,19 @@ import {
   renderChildren,
   RenderModeType,
 } from '@pubstudio/frontend/util-render'
-import { resetRuntimeContext } from '@pubstudio/frontend/util-runtime'
-import { IComponent, IPage, ISite } from '@pubstudio/shared/type-site'
+import { IComponent, IEventCollection, ISite } from '@pubstudio/shared/type-site'
 import { h, VNode } from 'vue'
 import { computeAttrsInputsMixins } from './compute-attrs-inputs-mixins'
 import { LiveComponent } from './live-component'
-import { computeEvents, parseI18n } from './render-helpers'
-
-export const renderPage = (
-  site: ISite,
-  page: IPage,
-  renderMode: RenderModeType,
-): VNode | undefined => {
-  resetRuntimeContext()
-  const rootNode = renderComponent(site, page.root, renderMode)
-  return rootNode
-}
+import { parseI18n } from './render-helpers'
 
 export const computePropsContent = (
   site: ISite,
   component: IComponent,
   renderMode: RenderModeType,
+  nativeEvents: IEventCollection['native'],
 ): IPropsContent => {
   const data = computeAttrsInputsMixins(site.context, component, { renderMode })
-  const events = computeEvents(site, component)
 
   const active = site.context.activeI18n ?? 'en'
 
@@ -39,7 +28,7 @@ export const computePropsContent = (
 
   const props = {
     ...data.attrs,
-    ...events.native,
+    ...nativeEvents,
     class: data.mixins.concat(component.id),
     id: component.id,
   }
@@ -64,7 +53,8 @@ export const renderComponent = (
   if (component.state?.hide) {
     return undefined
   }
-  return h(LiveComponent(), {
+  return h(LiveComponent, {
+    key: component.id,
     site,
     component,
     renderMode,
