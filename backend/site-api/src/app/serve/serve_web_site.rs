@@ -37,7 +37,12 @@ fn serve_site_js(context: &ApiContext) -> Response {
             (header::CONTENT_TYPE, "application/javascript".to_string()),
             (
                 header::CACHE_CONTROL,
-                "public, max-age=31536000, immutable".to_string(),
+                if context.config.exec_env == lib_shared_types::shared::core::ExecEnv::Dev {
+                    "no-store"
+                } else {
+                    "public, max-age=31536000, immutable"
+                }
+                .to_string(),
             ),
         ],
         js,
