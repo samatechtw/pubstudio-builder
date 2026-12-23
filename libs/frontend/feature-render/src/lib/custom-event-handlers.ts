@@ -7,7 +7,6 @@ import {
   ISite,
 } from '@pubstudio/shared/type-site'
 type ClickawayCallback = (event?: Event) => void
-import { computeEvents } from './render-helpers'
 
 const toInt = (thing: string | undefined, fallback: number): number => {
   if (thing === undefined) {
@@ -198,16 +197,15 @@ const handleOnAppearEvent = (customEventHandlers: ICustomEvents) => {
 export const registerCustomEvents = (
   site: ISite,
   component: IComponent,
-  isMounted: boolean,
+  customEventHandlers: ICustomEvents,
+  firstAppearance: boolean,
 ) => {
-  const { custom: customEventHandlers } = computeEvents(site, component)
-
   registerClickOutsideEvent(site, component, customEventHandlers)
   registerPeriodicEvent(component, customEventHandlers)
   registerScrollIntoViewEvent(component, customEventHandlers, null)
   registerKeyEvents(component, customEventHandlers)
   registerScrollEvent(component, customEventHandlers)
-  if (isMounted) {
+  if (firstAppearance) {
     handleOnAppearEvent(customEventHandlers)
   }
 }

@@ -9,14 +9,15 @@ import {
   RenderModeType,
   themeToCssVars,
 } from '@pubstudio/frontend/util-render'
+import { resetRuntimeContext } from '@pubstudio/frontend/util-runtime'
 import { IPage, ISite } from '@pubstudio/shared/type-site'
-import { Component, computed, defineComponent, h, Ref, VNode } from 'vue'
+import { Component, computed, defineComponent, h, onBeforeMount, Ref, VNode } from 'vue'
 import {
   getGlobalStyle,
   getLivePageStyle,
   getRootBackgroundStyle,
 } from './get-page-style'
-import { renderPage } from './render'
+import { renderComponent } from './render'
 
 export interface IUseRender {
   CustomStyle: ReturnType<typeof defineComponent>
@@ -116,22 +117,23 @@ export const useRender = (options: IUseRenderOptions): IUseRender => {
     },
   })
 
-  const pageContent = computed(() => {
-    if (
-      !site.value ||
-      !activePage.value ||
-      // Private pages are only visible in build mode
-      !activePage.value.public
-    ) {
-      return h(notFoundComponent)
-    }
-    const page = renderPage(site.value, activePage.value, renderMode)
-    return h(page ?? 'div')
+  const Page = defineComponent({
+    setup() {
+      onBeforeMount(resetRuntimeContext)
+    },
+    render() {
+      return renderComponent(site.value, activePage.value!.root, renderMode) ?? h('div')
+    },
   })
 
   const PageContent = defineComponent({
     render() {
-      return pageContent.value
+      const page = activePage.value
+      const preview = renderMode === 'preview' || renderMode === 'previewEmbed'
+      if (!site.value || !page || (!preview && !page.public)) {
+        return h(notFoundComponent)
+      }
+      return h(Page, { key: page.route })
     },
   })
 
