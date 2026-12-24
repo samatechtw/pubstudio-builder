@@ -15,6 +15,19 @@ type StoreKey = keyof Pick<WebStore, 'site' | 'scratchSite'>
 
 let _storeName: StoreKey
 
+const localContentChanged = (before: IStoredSite, after: IStoredSite) =>
+  before.defaults !== after.defaults ||
+  before.context !== after.context ||
+  before.pages !== after.pages ||
+  before.pageOrder !== after.pageOrder
+
+export const refreshScratchSite = (): ISiteRestore | undefined => {
+  const previous = { ...store.scratchSite.getSite.value }
+  store.scratchSite.refreshData()
+  const current = store.scratchSite.getSite.value
+  return localContentChanged(previous, current) ? restoreSiteHelper(current) : undefined
+}
+
 export const useLocalStore = (storeName?: StoreKey): ISiteStore => {
   const siteId = ref(storeName === 'scratchSite' ? 'scratch' : '')
 
@@ -33,16 +46,10 @@ export const useLocalStore = (storeName?: StoreKey): ISiteStore => {
 
   const save = async (site: ISite) => {
     const stored = storeSite(site)
-    const contentFields = ['defaults', 'context', 'pages']
-    const currentSite = store[_storeName].getSite.value
-    // Update site's content_updated_at if any content fields change
-    for (const field of contentFields) {
-      const k = field as keyof IStoredSite
-      if (stored[k] !== currentSite[k]) {
-        stored.content_updated_at = Date.now()
-        break
-      }
-    }
+    const current = store[_storeName].getSite.value
+    stored.content_updated_at = localContentChanged(current, stored)
+      ? Date.now()
+      : current.content_updated_at
     store[_storeName].setSite(stored)
     lastSavedAt.value = Date.now()
   }
