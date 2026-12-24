@@ -12,6 +12,10 @@ export interface IInitializeSiteStoreOptions {
   userToken?: Ref<string | null>
 }
 
+export const isScratchSite = (
+  siteId: string | undefined,
+): siteId is '' | 'scratch' | undefined => !siteId || siteId === 'scratch'
+
 export const initializeSiteStore = async (
   options: IInitializeSiteStoreOptions,
 ): Promise<string | undefined> => {
@@ -21,7 +25,7 @@ export const initializeSiteStore = async (
   // The reason we initialize localstore like this is not obvious, the purpose
   // is to allow other code to later call `useLocalStore` without calculating the key,
   // since it's cached in the module.
-  const isScratch = !siteId || siteId === 'scratch'
+  const isScratch = isScratchSite(siteId)
   const localStoreKey = isScratch ? 'scratchSite' : 'site'
   const localStore = useLocalStore(localStoreKey)
   const store = isScratch

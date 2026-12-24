@@ -2,7 +2,11 @@ import { provideVuePreview } from './provide-vue-preview'
 import { restoreSiteHelper } from '@pubstudio/frontend/data-access-command'
 import { checkSiteNeedsUpdate, store } from '@pubstudio/frontend/data-access-web-store'
 import { useSiteSource } from '@pubstudio/frontend/feature-site-store'
-import { initializeSiteStore } from '@pubstudio/frontend/feature-site-store-init'
+import {
+  initializeSiteStore,
+  isScratchSite,
+  refreshScratchSite,
+} from '@pubstudio/frontend/feature-site-store-init'
 import { toApiError } from '@pubstudio/frontend/util-api'
 import { RenderMode } from '@pubstudio/frontend/util-render'
 import { overrideHelper } from '@pubstudio/frontend/util-resolve'
@@ -27,6 +31,7 @@ export enum InitializeResult {
 const API_RESTORE_TIMEOUT = 5
 
 export const usePreviewPage = (siteId: string | undefined): IUsePreviewPage => {
+  const scratch = isScratchSite(siteId)
   provideVuePreview(siteId)
   const { site, siteStore, setRestoredSite } = useSiteSource()
 
@@ -46,6 +51,10 @@ export const usePreviewPage = (siteId: string | undefined): IUsePreviewPage => {
 
   const checkOutdated = async () => {
     if (!site.value) {
+      return
+    }
+    if (scratch) {
+      setRestoredSite(refreshScratchSite())
       return
     }
     // Check local storage to check for updates in this browser session
@@ -80,6 +89,10 @@ export const usePreviewPage = (siteId: string | undefined): IUsePreviewPage => {
     apiRestoreCounter = API_RESTORE_TIMEOUT
   }
 
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === store.scratchSite.__metadata.name) void checkOutdated()
+  }
+
   const pollOutdated = () => {
     if (!document.hidden) {
       checkOutdated()
@@ -88,7 +101,11 @@ export const usePreviewPage = (siteId: string | undefined): IUsePreviewPage => {
 
   const previewMounted = async (): Promise<InitializeResult> => {
     apiRestoreCounter = API_RESTORE_TIMEOUT
-    checkInterval = setInterval(checkOutdated, 1000)
+    if (scratch) {
+      window.addEventListener('storage', onStorage)
+    } else {
+      checkInterval = setInterval(checkOutdated, 1000)
+    }
     document.addEventListener('visibilitychange', pollOutdated)
     try {
       await initializeSiteStore({ siteId })
@@ -117,6 +134,7 @@ export const usePreviewPage = (siteId: string | undefined): IUsePreviewPage => {
     if (checkInterval) {
       clearInterval(checkInterval)
     }
+    window.removeEventListener('storage', onStorage)
     document.removeEventListener('visibilitychange', pollOutdated)
   }
 
