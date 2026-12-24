@@ -88,7 +88,7 @@ import {
 } from '@pubstudio/frontend/feature-build'
 import { resolveComponent } from '@pubstudio/frontend/util-resolve'
 import { ComponentArgPrimitive } from '@pubstudio/shared/type-site'
-import { createLinkNode, schemaText } from '@pubstudio/frontend/util-edit-text'
+import { schemaText, updateLinkTransaction } from '@pubstudio/frontend/util-edit-text'
 import { LinkTooltipMode } from '../lib/enum-link-tooltip-mode'
 
 const { t } = useI18n()
@@ -231,16 +231,15 @@ const updateProseMirrorLink = () => {
   if (proseLink) {
     const [start, end] = proseLink.pos
     const target = openInNewTab.value ? '_blank' : undefined
-    // TODO: is it possible to keep other marks? (color, font-weight, font-family, etc)
-    // We could check each node and retain it instead of replacing, if the part of the text
-    // it contains is unchanged
-    const newLinkNode = createLinkNode(
-      schemaText,
+    const tr = updateLinkTransaction(
+      proseLink.state,
+      start,
+      end,
       editedText.value,
       editedLink.value,
       target,
     )
-    editView?.dispatch(proseLink.state.tr.replaceWith(start, end, newLinkNode))
+    editView?.dispatch(tr)
   }
 }
 
