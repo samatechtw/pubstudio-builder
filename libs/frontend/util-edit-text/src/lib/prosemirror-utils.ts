@@ -200,16 +200,34 @@ export const replaceMark = (markType: MarkType, attrs: Attrs | null = null): Com
   }
 }
 
+const createLinkMark = (schema: Schema, href: string, target?: string) =>
+  schema.mark('link', { title: href, href, target: target ?? null })
+
 export const createLinkNode = (
   schema: Schema,
   text: string,
   href: string,
   target: string | undefined,
+) => schema.text(text, [createLinkMark(schema, href, target), schema.mark('u')])
+
+export const updateLinkTransaction = (
+  state: EditorState,
+  from: number,
+  to: number,
+  text: string,
+  href: string,
+  target?: string,
 ) => {
-  const attrs = {
-    title: href,
-    href,
-    target: target ?? null,
+  const { doc, schema, tr } = state
+  const link = createLinkMark(schema, href, target)
+  if (text === doc.textBetween(from, to)) {
+    return tr.addMark(from, to, link)
   }
-  return schema.text(text, [schema.mark('link', attrs), schema.mark('u')])
+
+  const { content } = doc.slice(from, to)
+  let shared = content.firstChild?.marks ?? []
+  content.forEach((node) => {
+    shared = shared.filter((mark) => mark.isInSet(node.marks))
+  })
+  return tr.replaceWith(from, to, schema.text(text, link.addToSet(shared)))
 }
