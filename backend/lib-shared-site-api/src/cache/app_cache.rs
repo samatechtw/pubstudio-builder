@@ -239,7 +239,7 @@ impl AppCache {
             total_site_view_count: usage.total_site_view_count as u64,
             request_error_count: usage.request_error_count as u64,
             total_bandwidth: usage.total_bandwidth as u64,
-            current_monthly_bandwidth: usage.current_monthly_bandwidth as u64,
+            current_monthly_bandwidth: usage.current_monthly_bandwidth,
             page_views: usage.page_views.clone(),
             total_page_views: usage.total_page_views.clone(),
             last_updated: JsDate::now(),

@@ -41,7 +41,7 @@ fn map_rename_table_error(e: DbError) -> ApiError {
 */
 pub async fn update_table(
     context: &ApiContext,
-    site_id: &String,
+    site_id: &str,
     data: Value,
 ) -> Result<CustomDataInfoViewModel, ApiError> {
     let dto: UpdateTable = parse_request_data(data.clone())?;

@@ -25,7 +25,7 @@ pub fn replay_error(error: ReplayError) -> Response {
                 StatusCode::CONFLICT,
                 "CollaborationConflict",
                 &message,
-                Some(conflict),
+                Some(*conflict),
             )
         }
         ReplayError::UnsupportedProtocol(version) => collaboration_error(

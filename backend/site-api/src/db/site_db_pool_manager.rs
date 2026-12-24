@@ -97,7 +97,7 @@ impl DbPoolManager {
         let mut db_pools = self.site_db_pools.write().await;
 
         match db_pools.get(id) {
-            Some(&ref pool) => {
+            Some(pool) => {
                 pool.close().await;
                 db_pools.remove(id);
             }

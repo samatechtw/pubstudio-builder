@@ -46,15 +46,15 @@ use super::{
 */
 pub async fn create_table(
     context: &ApiContext,
-    site_id: &String,
+    site_id: &str,
     data: Value,
 ) -> Result<CreateTableResponse, ApiError> {
-    Ok(create_custom_table_helper(context, site_id, data).await?)
+    create_custom_table_helper(context, site_id, data).await
 }
 
 pub async fn create_custom_table_helper(
     context: &ApiContext,
-    site_id: &String,
+    site_id: &str,
     data: Value,
 ) -> Result<CreateTableResponse, ApiError> {
     let mut dto: CreateTable = parse_request_data(data.clone())?;

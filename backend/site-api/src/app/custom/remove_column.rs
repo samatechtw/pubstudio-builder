@@ -24,7 +24,7 @@ use super::{
 */
 pub async fn remove_column(
     context: &ApiContext,
-    site_id: &String,
+    site_id: &str,
     data: Value,
 ) -> Result<CustomDataInfoViewModel, ApiError> {
     let dto: RemoveColumn = parse_request_data(data)?;

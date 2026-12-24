@@ -77,7 +77,7 @@ async fn validate_changes(
 */
 pub async fn update_row(
     context: &ApiContext,
-    site_id: &String,
+    site_id: &str,
     data: Value,
     public: bool,
 ) -> Result<UpdateRowResponse, ApiError> {

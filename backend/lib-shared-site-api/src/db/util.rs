@@ -142,7 +142,7 @@ pub fn append_column_info_to_query<DB: Database>(
     for (column_name, column_info) in columns.iter() {
         let column_type = column_info.data_type.to_string();
         let default_val = column_info.default.clone().unwrap_or("".into());
-        let quoted_column = quote(&column_name);
+        let quoted_column = quote(column_name);
 
         match action_type {
             Action::CreateTable => {
@@ -167,5 +167,5 @@ pub fn option_string_to_uuid(str: Option<String>) -> Option<Uuid> {
 }
 
 pub fn option_enum_to_string<T: ToString>(value: Option<T>) -> Option<String> {
-    value.and_then(|v| Some(v.to_string()))
+    value.map(|v| v.to_string())
 }

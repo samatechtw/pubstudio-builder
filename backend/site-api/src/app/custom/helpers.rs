@@ -123,7 +123,7 @@ pub async fn get_column_info(
         .await
         .map_err(map_custom_table_err)?;
 
-    Ok(parse_column_info(&table_info.columns)?)
+    parse_column_info(&table_info.columns)
 }
 
 pub async fn save_column_info(

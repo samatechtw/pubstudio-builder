@@ -20,8 +20,8 @@ fn default_to() -> i32 {
     10
 }
 
-impl ListQuery {
-    pub fn default() -> ListQuery {
+impl Default for ListQuery {
+    fn default() -> Self {
         Self {
             from: default_from(),
             to: default_to(),

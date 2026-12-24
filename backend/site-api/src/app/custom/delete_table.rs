@@ -17,7 +17,7 @@ use super::{custom_data::parse_request_data, helpers::validate_table_name};
 */
 pub async fn delete_table(
     context: &ApiContext,
-    site_id: &String,
+    site_id: &str,
     data: Value,
 ) -> Result<(), ApiError> {
     let dto: DeleteTable = parse_request_data(data.clone())?;

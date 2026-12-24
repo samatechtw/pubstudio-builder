@@ -12,7 +12,7 @@ pub fn check_bad_form<T>(result: Result<T, ValidationErrors>) -> Result<T, ApiEr
 
 /// Validates that a string contains only digits
 pub fn validate_integer(str: &str) -> Result<(), ApiError> {
-    if !str.chars().all(|c| c.is_digit(10)) {
+    if !str.chars().all(|c| c.is_ascii_digit()) {
         return Err(ApiError::bad_request().code(ApiErrorCode::InvalidFormData));
     }
     Ok(())
@@ -23,7 +23,7 @@ pub fn validate_subdomain(subdomain: &str, is_admin: bool) -> Result<(), ApiErro
     validate_domain_helper(subdomain).map_err(|e| {
         ApiError::bad_request()
             .code(ApiErrorCode::InvalidFormData)
-            .message(format!("{} {}", "Subdomain", e.to_string()))
+            .message(format!("{} {}", "Subdomain", e))
     })?;
 
     // Validate if it conflicts with reserved subdomains
@@ -62,7 +62,7 @@ pub fn validate_subdomain(subdomain: &str, is_admin: bool) -> Result<(), ApiErro
     Ok(())
 }
 
-pub fn domain_strings(domains: &Vec<CustomDomainViewModel>) -> Vec<String> {
+pub fn domain_strings(domains: &[CustomDomainViewModel]) -> Vec<String> {
     domains.iter().map(|d| d.domain.clone()).collect()
 }
 
@@ -78,7 +78,7 @@ pub fn validate_domain(domain: &str) -> Result<(), ApiError> {
     validate_domain_helper(&domain_without_dot).map_err(|e| {
         ApiError::bad_request()
             .code(ApiErrorCode::InvalidFormData)
-            .message(format!("{} {}", "Custom domains", e.to_string()))
+            .message(format!("{} {}", "Custom domains", e))
     })
 }
 

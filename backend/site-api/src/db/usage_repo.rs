@@ -2,7 +2,7 @@ use std::{collections::HashMap, sync::Arc};
 
 use async_trait::async_trait;
 use chrono::Utc;
-use lib_shared_site_api::{cache::cache::SiteUsageCache, db::separated::Separated};
+use lib_shared_site_api::{cache::app_cache::SiteUsageCache, db::separated::Separated};
 use lib_shared_types::entity::site_api::site_usage_entity::{SiteUsageEntity, SiteUsageTotals};
 use sqlx::{sqlite::SqliteRow, Error, QueryBuilder, Row, Sqlite, SqlitePool};
 
@@ -44,7 +44,7 @@ fn map_to_usage_entity(row: SqliteRow) -> Result<SiteUsageEntity, Error> {
 #[async_trait]
 impl UsageRepoTrait for UsageRepo {
     async fn get_db_conn(&self) -> Result<SqlitePoolConnection, Error> {
-        return Ok(self.metadata_db_pool.acquire().await?);
+        return self.metadata_db_pool.acquire().await;
     }
 
     async fn insert_usage(&self, cache: &SiteUsageCache) -> Result<(), Error> {
@@ -165,7 +165,7 @@ impl UsageRepoTrait for UsageRepo {
                 total_request_count: req_tot,
                 total_site_view_count: view_tot,
                 current_monthly_bandwidth: bw,
-                total_page_views: page_acc.remove(&site_id).unwrap_or(HashMap::new()),
+                total_page_views: page_acc.remove(&site_id).unwrap_or_default(),
             })
             .collect();
 

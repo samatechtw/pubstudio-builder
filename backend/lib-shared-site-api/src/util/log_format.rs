@@ -49,7 +49,7 @@ pub struct FmtVisitor<'a> {
     result: fmt::Result,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct LoggerFields {}
 
 impl Default for Logger {
@@ -81,11 +81,11 @@ impl Logger {
     }
 }
 
-const TRACE_STR: &'static str = "TRACE";
-const DEBUG_STR: &'static str = " DEBUG";
-const INFO_STR: &'static str = " INFO";
-const WARN_STR: &'static str = " WARN";
-const ERROR_STR: &'static str = " ERROR";
+const TRACE_STR: &str = "TRACE";
+const DEBUG_STR: &str = " DEBUG";
+const INFO_STR: &str = " INFO";
+const WARN_STR: &str = " WARN";
+const ERROR_STR: &str = " ERROR";
 
 fn format_level(w: &mut Writer, level: Level, ansi: bool) {
     let _ = if ansi {
@@ -170,7 +170,7 @@ where
             let exts = span.extensions();
             if let Some(fields) = exts.get::<FormattedFields<N>>() {
                 if !fields.is_empty() {
-                    write!(writer, "{}", &fields.fields)?;
+                    write!(writer, "{}", fields.fields)?;
                 }
             }
         }

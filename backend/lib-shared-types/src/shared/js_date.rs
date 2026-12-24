@@ -38,7 +38,7 @@ impl<'de> de::Visitor<'de> for JsDateVisitor {
         // DateTime<Utc>::FromStr(value).map_err(E::custom)
         value
             .parse::<DateTime<Utc>>()
-            .and_then(|d| Ok(JsDate { timestamp: d }))
+            .map(|d| JsDate { timestamp: d })
             .map_err(E::custom)
     }
 }

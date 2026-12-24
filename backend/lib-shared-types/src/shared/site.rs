@@ -58,7 +58,7 @@ impl SiteType {
             SiteType::Free => 100 * KB,
             SiteType::Paid1 => 200 * KB,
             SiteType::Paid2 => 500 * KB,
-            SiteType::Paid3 => 1 * MB,
+            SiteType::Paid3 => MB,
         }
     }
     pub fn get_max_history_length(&self) -> u64 {
@@ -66,13 +66,13 @@ impl SiteType {
             SiteType::Free => 100 * KB,
             SiteType::Paid1 => 200 * KB,
             SiteType::Paid2 => 500 * KB,
-            SiteType::Paid3 => 1 * MB,
+            SiteType::Paid3 => MB,
         }
     }
     pub fn get_max_pages_length(&self) -> u64 {
         match self {
             SiteType::Free => 500 * KB,
-            SiteType::Paid1 => 1 * MB,
+            SiteType::Paid1 => MB,
             SiteType::Paid2 => 10 * MB,
             SiteType::Paid3 => 50 * MB,
         }
@@ -83,14 +83,14 @@ impl SiteType {
                 // Reduced bandwidth for testing
                 SiteType::Free => 7500,
                 SiteType::Paid1 => 100 * GB,
-                SiteType::Paid2 => 1 * TB,
+                SiteType::Paid2 => TB,
                 SiteType::Paid3 => 3 * TB,
             }
         } else {
             match self {
                 SiteType::Free => 10 * GB,
                 SiteType::Paid1 => 100 * GB,
-                SiteType::Paid2 => 1 * TB,
+                SiteType::Paid2 => TB,
                 SiteType::Paid3 => 3 * TB,
             }
         }
@@ -167,7 +167,7 @@ impl SiteType {
         match self {
             SiteType::Free => 10 * MB,
             SiteType::Paid1 => 100 * MB,
-            SiteType::Paid2 => 1 * GB,
+            SiteType::Paid2 => GB,
             SiteType::Paid3 => 5 * GB,
         }
     }
@@ -182,7 +182,7 @@ mod tests {
     fn date_at(year: i32, month: u32, day: u32) -> DateTime<Utc> {
         let date = NaiveDate::from_ymd_opt(year, month, day).unwrap();
         let date_time = NaiveDateTime::new(date, NaiveTime::from_hms_opt(0, 0, 0).unwrap());
-        return Utc.from_local_datetime(&date_time).unwrap();
+        Utc.from_local_datetime(&date_time).unwrap()
     }
 
     #[test]

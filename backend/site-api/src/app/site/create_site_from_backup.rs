@@ -14,14 +14,14 @@ use crate::api_context::ApiContext;
 use crate::app::backup::helpers::get_backup_from_r2;
 
 fn to_api_response(site_id: String) -> Json<CreateSiteResponse> {
-    return Json(CreateSiteResponse { id: site_id });
+    Json(CreateSiteResponse { id: site_id })
 }
 
 async fn create_site_from_backup_helper(
     context: &ApiContext,
     dto: CreateSiteFromBackupDto,
 ) -> Result<String, ApiError> {
-    let site_type = dto.site_type.clone();
+    let site_type = dto.site_type;
 
     let domains = &dto.domains.clone();
     validate_custom_domains(&domain_strings(domains))?;

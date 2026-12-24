@@ -19,7 +19,7 @@ use super::{custom_data::parse_request_data, helpers::validate_table_name};
 */
 pub async fn list_rows(
     context: &ApiContext,
-    site_id: &String,
+    site_id: &str,
     data: Value,
 ) -> Result<ListRowsResponse, ApiError> {
     let query: ListRowsQuery = parse_request_data(data)?;

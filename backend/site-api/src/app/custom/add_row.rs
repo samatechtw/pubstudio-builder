@@ -30,7 +30,7 @@ use super::{
 */
 pub async fn add_row(
     context: &ApiContext,
-    site_id: &String,
+    site_id: &str,
     data: Value,
     public: bool,
 ) -> Result<AddRowResponse, ApiError> {

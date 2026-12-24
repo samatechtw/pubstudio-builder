@@ -14,11 +14,11 @@ pub struct CustomDataInfoViewModel {
 }
 
 pub fn to_api_response(entity: CustomDataInfoEntity) -> CustomDataInfoViewModel {
-    return CustomDataInfoViewModel {
+    CustomDataInfoViewModel {
         public_access: entity.public_access,
         id: entity.id.to_string(),
         name: entity.name,
         columns: entity.columns,
         events: entity.events,
-    };
+    }
 }

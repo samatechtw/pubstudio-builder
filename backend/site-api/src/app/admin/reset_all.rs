@@ -35,7 +35,7 @@ async fn reset_all_helper(context: ApiContext, dto: ResetAllDto) -> Result<(), A
     // Clean up (delete) database files
     for site in sites.iter() {
         match context.site_repo.delete_site(&site.id).await {
-            Err(DbError::NoDb(_)) => println!("DB not found: {}", &site.id),
+            Err(DbError::NoDb(_)) => println!("DB not found: {}", site.id),
             Err(e) => return Err(ApiError::internal_error().message(e)),
             _ => {}
         };
@@ -55,7 +55,7 @@ async fn reset_all_helper(context: ApiContext, dto: ResetAllDto) -> Result<(), A
     // Seed new sites
     let seed_data = sites_seed_data(context.config.exec_env);
     for site_id in dto.seeds.into_iter() {
-        match seed_data.iter().find(|s| s.id.to_string() == site_id) {
+        match seed_data.iter().find(|s| s.id == site_id) {
             Some(data) => {
                 create_site_helper(&context, data.clone()).await?;
 

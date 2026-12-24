@@ -25,10 +25,10 @@ pub struct BackupSitesResult {
 
 impl BackupSitesResult {
     pub fn new(sites: usize, backups: usize) -> BackupSitesResult {
-        return BackupSitesResult {
+        BackupSitesResult {
             total_sites: sites,
             successful_backups: backups,
-        };
+        }
     }
 }
 
@@ -76,7 +76,7 @@ async fn upload_backup(
         },
         Err(e) => error!("Failed to upload backup: {}, {}", key, e.to_string()),
     };
-    return None;
+    None
 }
 
 pub async fn backup_all_sites(context: ApiContext) -> BackupSitesResult {
@@ -111,7 +111,7 @@ pub async fn backup_site(
     let vacuumed_site = match context.site_repo.export_backup(&site.id).await {
         Ok(file_content) => (site.clone(), file_content),
         Err(e) => {
-            let err = format!("Failed to vacuum site: {}, {}", site.id, e.to_string());
+            let err = format!("Failed to vacuum site: {}, {}", site.id, e);
             error!(err);
             return Err(err);
         }
@@ -172,11 +172,7 @@ pub async fn backup_site(
             Ok(created_backup)
         }
         Err(e) => {
-            let err = format!(
-                "Failed to record backup to DB: {}, {}",
-                site.id,
-                e.to_string()
-            );
+            let err = format!("Failed to record backup to DB: {}, {}", site.id, e);
             error!(err);
             Err(err)
         }
@@ -193,5 +189,4 @@ pub async fn backup_sites_helper(context: ApiContext) -> () {
         "Backed up {} of {} sites",
         result.successful_backups, result.total_sites
     );
-    ()
 }

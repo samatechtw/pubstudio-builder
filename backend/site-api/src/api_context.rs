@@ -1,5 +1,5 @@
 use lib_shared_site_api::{
-    cache::cache::AppCache, clients::s3_client::S3Client, collaboration::CollaborationHub,
+    cache::app_cache::AppCache, clients::s3_client::S3Client, collaboration::CollaborationHub,
     reqwest::Client,
 };
 

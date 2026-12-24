@@ -61,7 +61,7 @@ pub async fn serve_web_site_helper(
     let domain = domain_without_port(hostname);
 
     // domain -> site_id from cache
-    let site_id = get_site_id_by_domain_from_cache_or_repo(&context, domain).await?;
+    let site_id = get_site_id_by_domain_from_cache_or_repo(context, domain).await?;
 
     // Statically generated pages take priority (previews are always dynamic)
     if query.p.is_none() {
@@ -72,7 +72,7 @@ pub async fn serve_web_site_helper(
 
     // TODO -- either cache  `subdomain -> server.address` or the whole HTML response
 
-    let site = get_site_or_preview(&context, &site_id, query.p).await?;
+    let site = get_site_or_preview(context, &site_id, query.p).await?;
 
     let html = if context.config.exec_env == ExecEnv::Dev {
         &get_site_html_dev()

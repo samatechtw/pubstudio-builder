@@ -3,7 +3,7 @@ use axum::{
     Extension,
 };
 use lib_shared_site_api::{
-    cache::cache::SiteMetadata,
+    cache::app_cache::SiteMetadata,
     error::{
         api_error::ApiError,
         helpers::{domain_strings, validate_custom_domains},

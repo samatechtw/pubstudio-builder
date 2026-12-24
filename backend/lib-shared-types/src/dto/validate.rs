@@ -8,11 +8,11 @@ pub fn validate_from_to(from: i32, to: i32) -> Result<(), ValidationError> {
 }
 
 pub fn validate_vec_item_lengths(
-    items: &Vec<String>,
+    items: &[String],
     min: usize,
     max: usize,
 ) -> Result<(), ValidationError> {
-    for item in items.into_iter() {
+    for item in items.iter() {
         if item.len() < min || item.len() > max {
             return Err(ValidationError::new("array item length"));
         }

@@ -89,7 +89,7 @@ pub fn setup_slack_logging(
     let slack_params = SlackLayerParams {
         info_url: slack_info_url.into(),
         error_url: slack_error_url.into(),
-        exec_env: exec_env.clone(),
+        exec_env: *exec_env,
     };
     let (slack_layer, slack_worker) = SlackLayer::new(slack_params);
 
@@ -125,11 +125,11 @@ pub fn create_trace_layer(app: Router) -> Router {
                 )
             })
             .on_request(|req: &Request<_>, span: &Span| {
-                span.record("METHOD", &display(req.method().to_string()));
-                span.record("PATH", &display(req.uri().path()));
+                span.record("METHOD", display(req.method().to_string()));
+                span.record("PATH", display(req.uri().path()));
             })
             .on_response(|res: &Response, latency: Duration, span: &Span| {
-                span.record("t", &display(format!("{}ms", latency.as_millis())));
+                span.record("t", display(format!("{}ms", latency.as_millis())));
                 span.record("s", res.status().as_u16());
                 info!("")
             })

@@ -46,7 +46,7 @@ pub enum EventTrigger {
 }
 
 fn validate_email_row_options(data: &EmailRowOptions) -> Result<(), ValidationError> {
-    Ok(validate_vec_item_lengths(&data.recipients, 0, 100)?)
+    validate_vec_item_lengths(&data.recipients, 0, 100)
 }
 
 #[derive(Deserialize, Serialize, Validate, Debug, Clone)]

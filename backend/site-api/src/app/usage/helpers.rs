@@ -129,5 +129,4 @@ pub async fn persist_usage_helper(context: ApiContext) -> () {
     };
 
     info!("Persisted site data cache and custom data usage, len={cache_length}, usage={custom_data_usage}");
-    ()
 }

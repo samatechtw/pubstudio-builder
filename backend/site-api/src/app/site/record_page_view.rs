@@ -39,7 +39,7 @@ pub async fn record_page_view(
         .increase_page_view_count(&site_id, dto.route)
         .await?;
 
-    return Ok(Json(RecordPageViewResponse {
+    Ok(Json(RecordPageViewResponse {
         view_count: page_views,
-    }));
+    }))
 }

@@ -59,7 +59,7 @@ fn row_to_create_result(row: SqliteRow) -> Result<CreateBackupEntityResult, Erro
 #[async_trait]
 impl BackupRepoTrait for BackupRepo {
     async fn get_db_conn(&self) -> Result<SqlitePoolConnection, Error> {
-        return Ok(self.metadata_db_pool.acquire().await?);
+        return self.metadata_db_pool.acquire().await;
     }
 
     async fn list_backups_by_site_id(&self, site_id: &str) -> Result<Vec<BackupEntity>, Error> {

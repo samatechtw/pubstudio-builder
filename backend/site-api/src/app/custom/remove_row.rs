@@ -16,11 +16,7 @@ use super::{custom_data::parse_request_data, helpers::validate_table_name};
   }
 }
 */
-pub async fn remove_row(
-    context: &ApiContext,
-    site_id: &String,
-    data: Value,
-) -> Result<(), ApiError> {
+pub async fn remove_row(context: &ApiContext, site_id: &str, data: Value) -> Result<(), ApiError> {
     let dto: RemoveRow = parse_request_data(data)?;
     check_bad_form(dto.validate())?;
     validate_table_name(&dto.table_name)?;
