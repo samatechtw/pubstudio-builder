@@ -41,6 +41,9 @@ const computeBuilderStyleProps = (
   const builderStyle: IRawStyle = {}
   const builderProps: Record<string, unknown> = {}
 
+  if (component.tag === Tag.Dialog) {
+    builderProps.open = !editor?.componentsHidden[component.id]
+  }
   if (component.tag === Tag.Img && !data.attrs.src) {
     data.mixins.push('__image')
   }

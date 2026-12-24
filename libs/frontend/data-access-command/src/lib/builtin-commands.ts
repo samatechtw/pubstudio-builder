@@ -1,9 +1,12 @@
 import { builtinBehaviors, getBuiltinComponent } from '@pubstudio/frontend/util-builtin'
 import { clone } from '@pubstudio/frontend/util-component'
+import { setHiddenId, toggleHiddenId } from '@pubstudio/frontend/util-ids'
 import { resolveBehavior, resolveStyle } from '@pubstudio/frontend/util-resolve'
 import { CommandType, ICommand } from '@pubstudio/shared/type-command'
 import { ISetBehaviorData } from '@pubstudio/shared/type-command-data'
 import { IComponent, ISite } from '@pubstudio/shared/type-site'
+import { makeEventCommand } from './command-helpers'
+import { toggleComponentHidden } from './editor-helpers'
 import { makeAddBuiltinStyleMixin } from './make-command-data'
 
 // Get builtin mixins and behaviors from a component & children that have not
@@ -91,4 +94,24 @@ export const commandsWithBuiltins = <Data>(
   })
 
   return commands
+}
+
+/** Wire the controls after AddComponent has allocated the dialog id. */
+export function* popupCommands(site: ISite, popup: IComponent): Generator<ICommand> {
+  const [open, dialog] = popup.children ?? []
+  const close = dialog?.children?.[0]?.children?.[0]
+  if (!open || !dialog || !close) return
+
+  const id = dialog.id
+  toggleComponentHidden(site.editor, id, true)
+  for (const target of [dialog, close]) {
+    yield makeEventCommand(site, target, {
+      name: 'click',
+      behaviors: [{ behaviorId: setHiddenId, args: { id, hide: true } }],
+    })
+  }
+  yield makeEventCommand(site, open, {
+    name: 'click',
+    behaviors: [{ behaviorId: toggleHiddenId, args: { id } }],
+  })
 }

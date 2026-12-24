@@ -1,6 +1,7 @@
 export enum Tag {
   A = 'a',
   Button = 'button',
+  Dialog = 'dialog',
   Div = 'div',
   Paragraph = 'p',
   H1 = 'h1',

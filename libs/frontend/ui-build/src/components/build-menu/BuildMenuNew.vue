@@ -52,6 +52,12 @@
         :text="t('build.nav_menu')"
         :builtinComponentId="navMenu.id"
       />
+      <NewComponent
+        class="new-popup"
+        :text="t('build.popup')"
+        :title="t('build.popup_hint')"
+        :builtinComponentId="popup.id"
+      />
       <NewComponent class="new-ul" :text="t('build.ul')" :builtinComponentId="ul.id" />
       <NewComponent
         class="new-header"
@@ -174,6 +180,7 @@ import {
   ul,
   link,
   navMenu,
+  popup,
   button,
   header,
   footer,

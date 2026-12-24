@@ -3,8 +3,13 @@ import {
   commandValidationError,
   getMissingBuiltinFields,
   lightboxCommands,
+  popupCommands,
 } from '@pubstudio/frontend/data-access-command'
-import { builtinComponents, lightboxGallery } from '@pubstudio/frontend/util-builtin'
+import {
+  builtinComponents,
+  lightboxGallery,
+  popup,
+} from '@pubstudio/frontend/util-builtin'
 import { makeAddBuiltinComponentData } from '@pubstudio/frontend/util-command-data'
 import { CommandType } from '@pubstudio/shared/type-command'
 import { IAddComponentData } from '@pubstudio/shared/type-command-data'
@@ -72,6 +77,8 @@ export const insertBuiltinOp = defineOp<IAddComponentData>()({
     )
     if (sourceId === lightboxGallery.id && data.id) {
       yield* lightboxCommands(site, mustResolveComponent(site, data.id))
+    } else if (sourceId === popup.id && data.id) {
+      yield* popupCommands(site, mustResolveComponent(site, data.id))
     }
   },
   example: (site) => ({
