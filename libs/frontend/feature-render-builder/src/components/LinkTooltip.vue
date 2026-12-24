@@ -239,6 +239,8 @@ const updateProseMirrorLink = () => {
       editedLink.value,
       target,
     )
+    // Keep the editor focused so the content watcher preserves ProseMirror history.
+    editView?.focus()
     editView?.dispatch(tr)
   }
 }
