@@ -1,4 +1,4 @@
-import { Fragment, Node, Schema, Slice } from 'prosemirror-model'
+import { DOMParser, Fragment, Node, Schema, Slice } from 'prosemirror-model'
 import { Plugin } from 'prosemirror-state'
 import { createLinkNode } from './prosemirror-utils'
 import { urlRegex } from './text-to-link-keymap'
@@ -9,9 +9,21 @@ import { urlRegex } from './text-to-link-keymap'
  * to the doc during paste.
  */
 export const parseLinksDuringPaste = (schema: Schema) => {
+  // Keep list structure without importing clipboard styles, images or link attributes.
+  const rules = DOMParser.fromSchema(schema).rules.filter(
+    (rule) => 'node' in rule && rule.node !== 'image',
+  )
   return new Plugin({
     props: {
-      handlePaste: (view, e) => {
+      clipboardParser: new DOMParser(schema, rules),
+      handlePaste: (view, e, slice) => {
+        let hasList = false
+        slice.content.descendants((node) => {
+          if (node.type === schema.nodes.list_item) hasList = true
+          return !hasList
+        })
+        if (hasList) return false
+
         const pastedContent = e.clipboardData?.getData('text') ?? ''
         if (pastedContent) {
           const lines = pastedContent.split('\n').filter((line) => !!line)

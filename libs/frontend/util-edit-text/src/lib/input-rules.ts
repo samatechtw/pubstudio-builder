@@ -26,7 +26,7 @@ export function orderedListRule(nodeType: NodeType) {
 }
 
 /// Given a list node type, returns an input rule that turns a bullet
-/// (dash, plush, or asterisk) at the start of a textblock into a
+/// (dash, plus, or asterisk) at the start of a textblock into a
 /// bullet list.
 export function bulletListRule(nodeType: NodeType) {
   return wrappingInputRule(/^\s*([-+*])\s$/, nodeType)

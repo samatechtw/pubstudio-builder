@@ -21,6 +21,11 @@
   white-space: pre-wrap;
 }
 
+:is(ul, ol):has(> li > .pm-p) {
+  margin: 0;
+  padding-inline-start: 1.5em;
+}
+
 .ProseMirror-focused {
   padding: 0 6px;
 }

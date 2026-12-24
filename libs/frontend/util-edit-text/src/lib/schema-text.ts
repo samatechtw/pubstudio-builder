@@ -19,6 +19,7 @@
 // THE SOFTWARE.
 
 import { DOMOutputSpec, MarkSpec, NodeSpec, Schema } from 'prosemirror-model'
+import { bulletList, listItem, orderedList } from 'prosemirror-schema-list'
 
 const pDOM: DOMOutputSpec = ['div', { class: 'pm-p' }, 0],
   blockquoteDOM: DOMOutputSpec = ['blockquote', 0],
@@ -42,6 +43,10 @@ const nodes = {
       return pDOM
     },
   } as NodeSpec,
+
+  ordered_list: { ...orderedList, content: 'list_item+', group: 'block' },
+  bullet_list: { ...bulletList, content: 'list_item+', group: 'block' },
+  list_item: { ...listItem, content: 'paragraph block*' },
 
   /// A blockquote (`<blockquote>`) wrapping one or more blocks.
   blockquote: {

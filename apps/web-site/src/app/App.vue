@@ -162,6 +162,11 @@ body {
   }
 }
 
+:is(ul, ol):has(> li > .pm-p) {
+  margin: 0;
+  padding-inline-start: 1.5em;
+}
+
 .pm-p {
   word-wrap: break-word;
   white-space: pre-wrap;

@@ -22,6 +22,30 @@
       >
         <Italic />
       </ToolbarItem>
+      <ToolbarItem
+        v-for="type in listTypes"
+        :key="type"
+        :active="activeList === type"
+        :disabled="!editor?.editView"
+        :tooltip="t(`toolbar.${type}`)"
+        :aria-label="t(`toolbar.${type}`)"
+        :aria-pressed="activeList === type"
+        @mousedown.prevent
+        @click="toggleEditorList(type)"
+      >
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M7 4h12M7 10h12M7 16h12" stroke="currentColor" stroke-width="1.6" />
+          <g v-if="type === 'bullet_list'" fill="currentColor">
+            <circle v-for="y in [4, 10, 16]" :key="y" cx="2.5" :cy="y" r="1.6" />
+          </g>
+          <path
+            v-else
+            d="M1 3l2-1v4M1 9c0-2 4-2 3 0l-3 3h3M1 14h3l-2 2q4 0 1 2H1"
+            fill="none"
+            stroke="currentColor"
+          />
+        </svg>
+      </ToolbarItem>
       <ToolbarColorPicker
         :tooltip="t('toolbar.font_color')"
         :color="getRawOrSelectedStyle(Css.Color)"
@@ -57,7 +81,7 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref, toRaw, watch } from 'vue'
 import { useI18n } from 'petite-vue-i18n'
 import { STInput, STMultiselect, useControlledClickaway } from '@samatech/vue-components'
 import { FontColor, Italic, ToolbarItem, Underline } from '@pubstudio/frontend/ui-widgets'
@@ -66,12 +90,14 @@ import { Css, EditorDropdown } from '@pubstudio/shared/type-site'
 import { isTextGradient, parseGradientColors } from '@samatech/vue-color-picker'
 import { ICommand } from '@pubstudio/shared/type-command'
 import {
+  editViewTxCount,
   useToolbar,
   useThemeColors,
   useToolbarFontSize,
   pushGroupCommands,
 } from '@pubstudio/frontend/feature-build'
 import { setEditorDropdown } from '@pubstudio/frontend/data-access-command'
+import { ListType, selectedList, toggleList } from '@pubstudio/frontend/util-edit-text'
 import ToolbarColorPicker from './ToolbarColorPicker.vue'
 import { IToolbarPickerColor, IToolbarThemedGradient } from './i-toolbar-color-picker'
 import FontFamily from '../FontFamily.vue'
@@ -104,6 +130,24 @@ const { activate, deactivate } = useControlledClickaway(
   () => togglePicker(false),
   true,
 )
+
+const listTypes: ListType[] = ['bullet_list', 'ordered_list']
+const activeList = ref<ListType>()
+watch(
+  [editViewTxCount, () => editor.value?.editView],
+  ([, view]) => {
+    activeList.value = view && selectedList(toRaw(view).state)?.type
+  },
+  { immediate: true },
+)
+
+const toggleEditorList = (type: ListType) => {
+  const view = toRaw(editor.value?.editView)
+  if (view) {
+    view.focus()
+    toggleList(type)(view.state, view.dispatch)
+  }
+}
 
 const fontUnits = ['px', 'em', 'rem', '%']
 
@@ -282,6 +326,10 @@ onMounted(() => {
   &:first-child {
     padding: 4px 0 3px;
   }
+  :deep(.toolbar-item) {
+    width: 31px;
+    padding: 5px;
+  }
   &:last-child {
     padding: 3px 4px 8px;
     flex-wrap: wrap;
@@ -303,6 +351,7 @@ onMounted(() => {
 .font-unit {
   width: 32px;
   right: 33px;
+  margin-right: -32px;
   top: 1px;
   height: 32px;
   border: none;

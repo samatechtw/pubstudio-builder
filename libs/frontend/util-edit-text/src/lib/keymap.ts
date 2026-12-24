@@ -33,8 +33,8 @@ const mac =
 /// * **Ctrl-Shift-1** to **Ctrl-Shift-Digit6** for making the current
 ///   textblock a heading of the corresponding level
 /// * **Ctrl-Shift-Backslash** to make the current textblock a code block
-/// * **Ctrl-Shift-8** to wrap the selection in an ordered list
-/// * **Ctrl-Shift-9** to wrap the selection in a bullet list
+/// * **Ctrl-Shift-8** to wrap the selection in a bullet list
+/// * **Ctrl-Shift-9** to wrap the selection in an ordered list
 /// * **Ctrl->** to wrap the selection in a block quote
 /// * **Enter** to split a non-empty textblock in a list item while at
 ///   the same time splitting the list item
