@@ -4,7 +4,7 @@ import {
   undoLastCommand,
 } from '@pubstudio/frontend/data-access-command'
 import { initializeSiteStore } from '@pubstudio/frontend/feature-site-store-init'
-import { h1 } from '@pubstudio/frontend/util-builtin'
+import { h1, popup } from '@pubstudio/frontend/util-builtin'
 import { stringifySite } from '@pubstudio/frontend/util-site-store'
 import { addBuiltinComponent } from './add-builtin/add-builtin-component'
 import { IUseBuild, useBuild } from './use-build'
@@ -35,6 +35,23 @@ describe('Use Build', () => {
 
     expect(build.site.value.context.nextId).toEqual(2)
     expect(siteStr).toEqual(stringifySite(build.site.value))
+  })
+
+  it('undoes and restores a popup with only its backdrop hidden in the tree', () => {
+    const site = build.site.value
+    const id = addBuiltinComponent(site, { id: popup.id })!
+    const [open, dialog] = site.context.components[id].children!
+    const contentId = dialog.children![0].id
+    expect(site.editor?.componentsHidden[dialog.id]).toBe(true)
+
+    undoLastCommand(site)
+    expect(site.context.components[id]).toBeUndefined()
+    redoCommand(site)
+    expect(site.context.components[open.id].events?.click.behaviors[0].args?.id).toBe(
+      dialog.id,
+    )
+    expect(site.editor?.componentsHidden[dialog.id]).toBe(true)
+    expect(site.editor?.componentsHidden[contentId]).toBeUndefined()
   })
 
   it('does not paste a custom instance inside its definition', () => {

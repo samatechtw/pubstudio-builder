@@ -17,6 +17,7 @@ import { link } from './builtin-link'
 import { ol, ul } from './builtin-list'
 import { mailingList } from './builtin-mailing-list'
 import { navMenu, navMenuItem } from './builtin-nav-menu'
+import { popup } from './builtin-popup'
 import { svg } from './builtin-svg'
 import { text } from './builtin-text'
 import { textarea } from './builtin-textarea'
@@ -38,6 +39,7 @@ export const builtinComponents: Record<string, ISerializedComponent> = {
   [image.id]: image,
   [imageGallery.id]: imageGallery,
   [lightboxGallery.id]: lightboxGallery,
+  [popup.id]: popup,
   [video.id]: video,
   [captionedImage.id]: captionedImage,
   [backgroundImage.id]: backgroundImage,

@@ -5,6 +5,7 @@ export enum AriaRole {
   Code = 'code',
   Contentinfo = 'contentinfo',
   Definition = 'definition',
+  Dialog = 'dialog',
   Main = 'main',
   Menu = 'menu',
   Navigation = 'navigation',

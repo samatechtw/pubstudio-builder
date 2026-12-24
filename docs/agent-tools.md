@@ -219,7 +219,9 @@ the object is obvious, keep it where there is ambiguity (`setComponentStyle` vs
 ### Inserting builtins and HTML
 
 - `insertBuiltin({parentId, sourceId})` takes an id from `read({builtins:true})`.
-  It adds missing styles and behaviors. Lightbox commands use the newly allocated ids.
+  It adds missing styles and behaviors. Lightbox and popup controls target the new ids.
+  Popup includes an opener and a hidden dialog. Use the eye beside PopupBackdrop in the
+  component tree to edit the dialog without changing its initial visibility for visitors.
   Use `addComponent({sourceId})` for copies of components already in the site.
 - `insertHtml({parentId, html})` accepts one root and optional `parentIndex`. It converts
   inline styles at the base breakpoint, keeps theme tokens and wraps mixed text in spans.

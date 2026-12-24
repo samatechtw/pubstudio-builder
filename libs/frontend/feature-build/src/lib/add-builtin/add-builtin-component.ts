@@ -1,8 +1,11 @@
 import {
+  appendLastCommand,
   commandsWithBuiltins,
   getMissingBuiltinFields,
   IPushCommandWithBuiltins,
+  popupCommands,
   pushCommand,
+  saveSite,
 } from '@pubstudio/frontend/data-access-command'
 import { getActivePage } from '@pubstudio/frontend/feature-site-store'
 import { BuilderDragDataType } from '@pubstudio/frontend/type-builder'
@@ -12,6 +15,7 @@ import {
   makeAddImageData,
   makeAddLinkData,
 } from '@pubstudio/frontend/util-command-data'
+import { popupId } from '@pubstudio/frontend/util-ids'
 import { resolveComponent } from '@pubstudio/frontend/util-resolve'
 import { CommandType } from '@pubstudio/shared/type-command'
 import { IAddComponentData, ICommandGroupData } from '@pubstudio/shared/type-command-data'
@@ -27,6 +31,12 @@ export interface IAddComponentOptions {
 export const addBuiltinComponentData = (site: ISite, data: IAddComponentData) => {
   const missing = getMissingBuiltinFields(site, data.sourceId)
   pushCommandWithBuiltins(site, CommandType.AddComponent, data, missing)
+  if (data.sourceId === popupId && data.id) {
+    for (const command of popupCommands(site, site.context.components[data.id])) {
+      appendLastCommand(site, command, false)
+    }
+    saveSite(site)
+  }
 }
 
 export const addComponentToParent = (

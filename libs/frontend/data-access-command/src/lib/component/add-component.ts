@@ -15,7 +15,7 @@ import {
   registerComponentEditorEvents,
   removeEditorEvents,
 } from '../editor-event-handlers'
-import { toggleComponentTreeHidden } from '../editor-helpers'
+import { toggleComponentHidden } from '../editor-helpers'
 import { isArenaScaffolding, nextArenaId } from '../custom-component/component-arena'
 import { setSelectedComponent } from '../set-selected-component'
 
@@ -172,7 +172,7 @@ export const applyAddComponent = (
 
   if (data.hidden) {
     for (const [id, hide] of Object.entries(data.hidden)) {
-      toggleComponentTreeHidden(site, id, hide)
+      toggleComponentHidden(site.editor, id, hide)
     }
   }
 

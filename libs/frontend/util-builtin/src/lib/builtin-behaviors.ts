@@ -10,6 +10,7 @@ import {
   selectLanguageBehaviorId,
   setHiddenId,
   setupLanguageBehaviorId,
+  showDialogBehaviorId,
   showLightboxBehaviorId,
   stopClickBehaviorId,
   toggleHiddenId,
@@ -23,7 +24,15 @@ export const noBehavior: IBehavior = { id: noBehaviorId, name: 'None', code: '' 
 const stopClick: IBehavior = {
   id: stopClickBehaviorId,
   name: 'Stop Click',
-  code: `event?.preventDefault()
+  args: {
+    allowDefault: {
+      name: 'allowDefault',
+      type: ComponentArgPrimitive.Boolean,
+      default: false,
+      help: 'Allow default actions such as following links and submitting forms',
+    },
+  },
+  code: `if (!args.allowDefault) event?.preventDefault()
 event?.stopPropagation()`,
 }
 
@@ -53,6 +62,25 @@ export const setupLanguage: IBehavior = {
     },
   },
   code: 'helpers.setContent(component, site.context.activeI18n ?? args.default)',
+}
+
+const showDialog: IBehavior = {
+  id: showDialogBehaviorId,
+  name: 'Show Dialog',
+  code: `const dialog = document.getElementById(component.id)
+if (dialog instanceof HTMLDialogElement && !dialog.open) {
+  const title = dialog.querySelector('h2')
+  if (title) dialog.setAttribute('aria-labelledby', title.id)
+  dialog.oncancel = (e) => {
+    e.preventDefault()
+    dialog.click()
+  }
+  dialog.addEventListener('click', (e) => {
+    if (e.target === dialog || e.target.closest('[data-popup-close]')) dialog.close()
+  }, true)
+  dialog.showModal()
+}
+`,
 }
 
 export const toggleHidden: IBehavior = {
@@ -450,6 +478,7 @@ export const builtinBehaviors: Record<string, IBehavior> = {
   [stopClick.id]: stopClick,
   [selectLanguage.id]: selectLanguage,
   [setupLanguage.id]: setupLanguage,
+  [showDialog.id]: showDialog,
   [toggleHidden.id]: toggleHidden,
   [setHidden.id]: setHidden,
   [viewCounterBehavior.id]: viewCounterBehavior,

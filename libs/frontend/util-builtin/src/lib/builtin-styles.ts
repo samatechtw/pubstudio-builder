@@ -44,6 +44,11 @@ import { linkStyle } from './components/builtin-link'
 import { listItemStyle, listStyle } from './components/builtin-list'
 import { loadingDotStyle, loadingStyle } from './components/builtin-loading'
 import { navMenuItemStyle, navMenuStyle } from './components/builtin-nav-menu'
+import {
+  popupBackdropStyle,
+  popupCloseStyle,
+  popupContentStyle,
+} from './components/builtin-popup'
 import { svgStyle } from './components/builtin-svg'
 import { textStyle } from './components/builtin-text'
 import { textareaStyle } from './components/builtin-textarea'
@@ -55,6 +60,9 @@ export const builtinStyles: Record<string, IStyle> = {
   [gridStyle.id]: gridStyle,
   [gridImageStyle.id]: gridImageStyle,
   [imageGalleryStyle.id]: imageGalleryStyle,
+  [popupBackdropStyle.id]: popupBackdropStyle,
+  [popupCloseStyle.id]: popupCloseStyle,
+  [popupContentStyle.id]: popupContentStyle,
   [lightboxGalleryStyle.id]: lightboxGalleryStyle,
   [lightboxWrapStyle.id]: lightboxWrapStyle,
   [lightboxContentStyle.id]: lightboxContentStyle,

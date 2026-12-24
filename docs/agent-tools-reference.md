@@ -1659,6 +1659,7 @@ Insert a complete builtin from read({builtins:true}) with its children, styles a
         "code",
         "contentinfo",
         "definition",
+        "dialog",
         "main",
         "menu",
         "navigation",
@@ -1957,6 +1958,7 @@ Insert a complete builtin from read({builtins:true}) with its children, styles a
       "enum": [
         "a",
         "button",
+        "dialog",
         "div",
         "p",
         "h1",
