@@ -4,6 +4,7 @@
 export const BASE_PAGE_CSS = [
   'html,body{padding:0;margin:0;width:100%;height:100%;}',
   'html *,body *{box-sizing:border-box;}',
+  ':is(ul,ol):has(>li>.pm-p){margin:0;padding-inline-start:1.5em;}',
   '.pm-p{word-wrap:break-word;white-space:pre-wrap;}',
   ".pm-p::after{content:'\\200b';}",
   'p{margin:0;}',
