@@ -122,8 +122,7 @@ fn map_custom_data_sqlx_err(e: sqlx::Error) -> DbError {
             if err.code() == Some(Borrowed("2067")) {
                 let failed_constraint = constraint_info
                     .get(1)
-                    .map(|s| s.split('.').last())
-                    .flatten()
+                    .and_then(|s| s.split('.').next_back())
                     .map(|s| s.trim())
                     .unwrap_or("Unknown");
 
@@ -131,10 +130,8 @@ fn map_custom_data_sqlx_err(e: sqlx::Error) -> DbError {
             } else if err.code() == Some(Borrowed("275")) {
                 let failed_constraint = constraint_info
                     .get(1)
-                    .map(|s| s.split('(').nth(1))
-                    .flatten()
-                    .map(|s| s.split(')').next())
-                    .flatten()
+                    .and_then(|s| s.split('(').nth(1))
+                    .and_then(|s| s.split(')').next())
                     .map(|s| s.trim())
                     .unwrap_or("Unknown");
                 return DbError::CheckLengthFailed(failed_constraint.into());
@@ -143,16 +140,16 @@ fn map_custom_data_sqlx_err(e: sqlx::Error) -> DbError {
             }
             DbError::Query(err_str)
         }
-        sqlx::Error::RowNotFound => return DbError::EntityNotFound(),
-        sqlx::Error::ColumnNotFound(name) => return DbError::ColumnNotFound(name),
-        _ => return DbError::Query(err_str),
+        sqlx::Error::RowNotFound => DbError::EntityNotFound(),
+        sqlx::Error::ColumnNotFound(name) => DbError::ColumnNotFound(name),
+        _ => DbError::Query(err_str),
     }
 }
 
 #[async_trait]
 impl CustomDataRepoTrait for CustomDataRepo {
     fn site_db_url(&self, site_id: &str) -> String {
-        format!("sqlite:{}/db/sites/site_{}.db", &self.manifest_dir, site_id)
+        format!("sqlite:{}/db/sites/site_{}.db", self.manifest_dir, site_id)
     }
 
     async fn get_db_conn(&self, site_id: &str) -> Result<SqlitePoolConnection, DbError> {
@@ -247,7 +244,7 @@ impl CustomDataRepoTrait for CustomDataRepo {
     ) -> Result<bool, DbError> {
         let mut conn = self.get_db_conn(site_id).await?;
         let mut query = QueryBuilder::new("SELECT id FROM ");
-        query.push(quote(&table_name));
+        query.push(quote(table_name));
         query.push(" WHERE ");
 
         let mut filters = query.separated(" OR ");
@@ -340,7 +337,7 @@ impl CustomDataRepoTrait for CustomDataRepo {
             FROM {}
             WHERE id = ?1
         "#,
-            quote(&table_name)
+            quote(table_name)
         )))
         .bind(id)
         .try_map(map_to_key_value)
@@ -441,7 +438,7 @@ impl CustomDataRepoTrait for CustomDataRepo {
 
         sqlx::query(AssertSqlSafe(format!(
             "ALTER TABLE {} RENAME COLUMN {} TO {}",
-            quote(&table),
+            quote(table),
             quote(old_column),
             quote(new_column)
         )))

@@ -256,7 +256,7 @@ pub enum ReplayError {
     #[error("invalid stored site: {0}")]
     InvalidDocument(String),
     #[error("command conflict: {0:?}")]
-    Conflict(ReplayConflict),
+    Conflict(Box<ReplayConflict>),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -733,13 +733,13 @@ fn conflict(
     reason: impl Into<String>,
     current: Option<Value>,
 ) -> ReplayError {
-    ReplayError::Conflict(ReplayConflict {
+    ReplayError::Conflict(Box::new(ReplayConflict {
         command_index,
         section: section.clone(),
         path: path.to_vec(),
         reason: reason.into(),
         current,
-    })
+    }))
 }
 
 #[cfg(test)]

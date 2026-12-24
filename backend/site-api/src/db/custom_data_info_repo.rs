@@ -83,7 +83,7 @@ fn map_to_custom_data_info_entity(row: SqliteRow) -> Result<CustomDataInfoEntity
 #[async_trait]
 impl CustomDataInfoRepoTrait for CustomDataInfoRepo {
     fn site_db_url(&self, id: &str) -> String {
-        format!("sqlite:{}/db/sites/site_{}.db", &self.manifest_dir, id)
+        format!("sqlite:{}/db/sites/site_{}.db", self.manifest_dir, id)
     }
 
     async fn get_db_conn(&self, id: &str) -> Result<SqlitePoolConnection, DbError> {

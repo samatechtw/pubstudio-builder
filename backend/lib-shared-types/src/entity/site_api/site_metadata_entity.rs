@@ -45,7 +45,7 @@ impl From<UpdateSiteMetadataDto> for UpdateSiteMetadataEntity {
             owner_email: value.owner_email,
             owner_id: value.owner_id,
             disabled: value.disabled,
-            domains: value.domains.and_then(|d| Some(vec_from_viewmodel(d))),
+            domains: value.domains.map(vec_from_viewmodel),
             custom_data_usage: None,
         }
     }

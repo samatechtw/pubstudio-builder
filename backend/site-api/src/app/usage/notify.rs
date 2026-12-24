@@ -15,7 +15,7 @@ pub async fn notify_allowance_exceeded(params: ApiMailParams, meta: &SiteMetadat
     let result = send_mail(
         params.params,
         "PubStudio custom data limit exceeded",
-        Some(text.into()),
+        Some(text),
         None,
     )
     .await;

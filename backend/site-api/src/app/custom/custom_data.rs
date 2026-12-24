@@ -74,7 +74,7 @@ pub async fn custom_data(
         }
     }
 
-    return match dto.action {
+    match dto.action {
         Action::CreateTable => {
             let response = create_table(&context, &id, dto.data).await?;
 
@@ -141,5 +141,5 @@ pub async fn custom_data(
 
             Ok((StatusCode::OK, Json(response).into_response()))
         }
-    };
+    }
 }

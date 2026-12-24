@@ -21,14 +21,14 @@ pub async fn list_versions(
     context: &ApiContext,
     id: &str,
 ) -> Result<Vec<SiteInfoEntity>, ApiError> {
-    Ok(context
+    context
         .site_repo
-        .list_site_versions(&id, ListQuery::default())
+        .list_site_versions(id, ListQuery::default())
         .await
         .map_err(|e| match e {
             DbError::NoDb(_) => ApiError::not_found(),
             _ => ApiError::internal_error().message(e),
-        })?)
+        })
 }
 
 pub async fn create_draft(
@@ -40,10 +40,10 @@ pub async fn create_draft(
 
     let mut versions = list_versions(&context, &id).await?;
 
-    let no_draft = versions.len() == 1 || versions.get(0).is_some_and(|v| v.published);
+    let no_draft = versions.len() == 1 || versions.first().is_some_and(|v| v.published);
 
     if no_draft {
-        if let Some(prev_version) = versions.get(0) {
+        if let Some(prev_version) = versions.first() {
             context
                 .site_repo
                 .create_draft(&id, prev_version.id)
@@ -56,10 +56,7 @@ pub async fn create_draft(
         }
     }
 
-    let view_models: Vec<SiteInfoViewModel> = versions
-        .into_iter()
-        .map(|version| to_api_response(version))
-        .collect();
+    let view_models: Vec<SiteInfoViewModel> = versions.into_iter().map(to_api_response).collect();
 
     publish_snapshot_reset(&context, &id).await;
 

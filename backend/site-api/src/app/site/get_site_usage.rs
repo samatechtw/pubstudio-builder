@@ -28,14 +28,14 @@ pub async fn get_site_usage(
         .await
         .map_err(|_| ApiError::not_found())?;
 
-    return Ok(Json(from_usage_data(
+    Ok(Json(from_usage_data(
         usage,
         site_metadata.site_type,
         site_metadata.custom_data_usage,
         site_metadata
             .site_type
             .get_custom_data_allowance(context.config.exec_env),
-    )));
+    )))
 }
 
 #[debug_handler]
@@ -45,5 +45,5 @@ pub async fn get_public_site_usage(
 ) -> Result<Json<PublicSiteUsageViewModel>, ApiError> {
     let usage = context.cache.get_usage(&site_id).await?;
 
-    return Ok(Json(usage.into()));
+    Ok(Json(usage.into()))
 }

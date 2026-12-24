@@ -166,7 +166,7 @@ impl SlackLayer {
             )),
             SlackMessage::section_text(&format!("> *{}*", message)),
         ];
-        if metadata.len() > 0 && metadata != "{}" {
+        if !metadata.is_empty() && metadata != "{}" {
             blocks.push(SlackMessage::section_text("*Metadata:*"));
             blocks.push(SlackMessage::section_text(&format!(
                 "```\n{}\n```",
@@ -217,7 +217,7 @@ where
                 if let Err(e) = self.slack_sender.send(WorkerMessage::Data(payload)) {
                     println!(
                         "ERROR: failed to send slack payload to given channel, {}",
-                        e.to_string()
+                        e
                     )
                 };
             }

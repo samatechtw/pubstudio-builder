@@ -5,7 +5,7 @@ use lib_shared_site_api::cache::cache_helpers::{
     get_site_defaults, get_site_description, get_site_title,
 };
 use lib_shared_site_api::util::domains::{domain_without_port, origin_domain};
-use lib_shared_site_api::{cache::cache::SiteMetadata, error::api_error::ApiError};
+use lib_shared_site_api::{cache::app_cache::SiteMetadata, error::api_error::ApiError};
 use lib_shared_types::cache::site_data::{CachedSiteData, CachedSiteHead};
 use lib_shared_types::dto::site_api::get_current_site_dto::GetCurrentSiteResponse;
 use lib_shared_types::entity::site_api::site_entity::SiteEntity;
@@ -50,7 +50,7 @@ pub fn site_to_value(site: &SiteEntity, site_id: &str) -> Result<Value, serde_js
         content_updated_at: site.content_updated_at,
     };
     let cached_site = site_response_to_cached(response);
-    Ok(serde_json::to_value(cached_site)?)
+    serde_json::to_value(cached_site)
 }
 
 pub async fn get_raw_site_from_cache_or_repo(
@@ -65,7 +65,7 @@ pub async fn get_raw_site_from_cache_or_repo(
                 .get_site_latest_version(site_id, true)
                 .await
                 .map_err(|e| ApiError::not_found().message(e))?;
-            Ok(site_to_value(&site, site_id).map_err(|e| ApiError::internal_error().message(e))?)
+            site_to_value(&site, site_id).map_err(|e| ApiError::internal_error().message(e))
         })
         .await?;
 
@@ -78,7 +78,7 @@ pub async fn get_site_from_cache_or_repo(
 ) -> Result<CachedSiteData, ApiError> {
     let site_value = get_raw_site_from_cache_or_repo(context, site_id).await?;
 
-    Ok(serde_json::from_value(site_value).map_err(|e| ApiError::internal_error().message(e))?)
+    serde_json::from_value(site_value).map_err(|e| ApiError::internal_error().message(e))
 }
 
 pub async fn get_pages_from_cache_or_repo(
@@ -120,7 +120,7 @@ pub async fn get_site_or_preview(
         site_response_to_cached(to_api_response(&site, site_id))
     } else {
         // Get site from cache
-        let site_data: CachedSiteData = get_site_from_cache_or_repo(&context, site_id).await?;
+        let site_data: CachedSiteData = get_site_from_cache_or_repo(context, site_id).await?;
 
         if !site_data.site.published {
             return Err(ApiError::bad_request().code(ApiErrorCode::SiteUnpublished));
@@ -138,7 +138,7 @@ pub async fn get_metadata_from_cache_or_repo(
         .get_metadata_with(site_id, async move {
             let meta = context
                 .metadata_repo
-                .get_site_metadata(&site_id)
+                .get_site_metadata(site_id)
                 .await
                 .map_err(|e| ApiError::not_found().message(e))?;
 

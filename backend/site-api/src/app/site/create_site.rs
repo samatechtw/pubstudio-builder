@@ -13,14 +13,14 @@ use validator::Validate;
 use crate::api_context::ApiContext;
 
 fn to_api_response(site_id: String) -> Json<CreateSiteResponse> {
-    return Json(CreateSiteResponse { id: site_id });
+    Json(CreateSiteResponse { id: site_id })
 }
 
 pub async fn create_site_helper(
     context: &ApiContext,
     dto: CreateSiteDto,
 ) -> Result<String, ApiError> {
-    let site_type = dto.site_type.clone();
+    let site_type = dto.site_type;
 
     let validator = SiteDataValidator::new(site_type);
     validator.validate_context(&dto.context)?;

@@ -31,7 +31,7 @@ pub(crate) async fn send_message(mut rx: ChannelReceiver) {
                             break;
                         }
                         Err(e) => {
-                            println!("{}", format!("Failed to send slack message: {}", e));
+                            println!("Failed to send slack message: {e}");
                         }
                     };
 

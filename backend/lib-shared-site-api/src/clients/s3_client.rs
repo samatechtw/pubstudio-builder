@@ -63,7 +63,7 @@ impl S3Client {
     }
 
     async fn delete_asset(&self, bucket: &Bucket, object_key: &str) -> Result<(), ApiError> {
-        let delete_object = bucket.delete_object(Some(&self.credentials), &object_key);
+        let delete_object = bucket.delete_object(Some(&self.credentials), object_key);
 
         let expires_in = Duration::from_secs(600);
         let url = delete_object.sign(expires_in);
@@ -125,7 +125,7 @@ impl S3Client {
     pub async fn verify_site_asset(&self, object_key: &str) -> Result<bool, ApiError> {
         let head_object = self
             .site_asset_bucket
-            .head_object(Some(&self.credentials), &object_key);
+            .head_object(Some(&self.credentials), object_key);
 
         let expires_in = Duration::from_secs(600);
         let url = head_object.sign(expires_in);
@@ -149,7 +149,7 @@ impl S3Client {
     pub async fn upload_backup(&self, object_key: &str, body: Vec<u8>) -> Result<(), ApiError> {
         let upload_object = self
             .backup_bucket
-            .put_object(Some(&self.credentials), &object_key);
+            .put_object(Some(&self.credentials), object_key);
         let expires_in = Duration::from_secs(600);
         let url = upload_object.sign(expires_in);
 
@@ -176,7 +176,7 @@ impl S3Client {
     pub async fn delete_backup(&self, object_key: &str) -> Result<(), ApiError> {
         let delete_object = self
             .backup_bucket
-            .delete_object(Some(&self.credentials), &object_key);
+            .delete_object(Some(&self.credentials), object_key);
 
         let expires_in = Duration::from_secs(600);
         let url = delete_object.sign(expires_in);
@@ -204,7 +204,7 @@ impl S3Client {
     pub async fn get_backup(&self, object_key: &str) -> Result<Vec<u8>, ApiError> {
         let get_object = self
             .backup_bucket
-            .get_object(Some(&self.credentials), &object_key);
+            .get_object(Some(&self.credentials), object_key);
 
         let expires_in = Duration::from_secs(600);
         let url = get_object.sign(expires_in);

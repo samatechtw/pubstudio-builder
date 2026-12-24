@@ -50,7 +50,7 @@ pub trait SitesMetadataRepoTrait {
         &self,
         tx: &mut Transaction<'_, Sqlite>,
         id: &str,
-        domains: &Vec<CustomDomainRelationEntity>,
+        domains: &[CustomDomainRelationEntity],
     ) -> Result<(), Error>;
     async fn get_site_id_by_hostname(&self, hostname: &str) -> Result<String, Error>;
     async fn reset(&self) -> Result<(), Error>;
@@ -103,18 +103,18 @@ async fn update_metadata_helper<'a, E>(
 where
     E: Executor<'a, Database = Sqlite>,
 {
-    Ok(query
+    query
         .build()
         .try_map(to_metadata_cache)
         .fetch_one(executor)
         .await
-        .map_err(|e| DbError::Query(e.to_string()))?)
+        .map_err(|e| DbError::Query(e.to_string()))
 }
 
 #[async_trait]
 impl SitesMetadataRepoTrait for SitesMetadataRepo {
     async fn get_db_conn(&self) -> Result<SqlitePoolConnection, Error> {
-        return Ok(self.metadata_db_pool.acquire().await?);
+        return self.metadata_db_pool.acquire().await;
     }
 
     async fn start_transaction(&self) -> Result<Transaction<'_, Sqlite>, Error> {
@@ -242,7 +242,7 @@ impl SitesMetadataRepoTrait for SitesMetadataRepo {
         &self,
         tx: &mut Transaction<'_, Sqlite>,
         id: &str,
-        domains: &Vec<CustomDomainRelationEntity>,
+        domains: &[CustomDomainRelationEntity],
     ) -> Result<(), Error> {
         sqlx::query(
             r#"
@@ -289,7 +289,7 @@ impl SitesMetadataRepoTrait for SitesMetadataRepo {
     }
 
     async fn reset(&self) -> Result<(), Error> {
-        let tables = vec![
+        let tables = [
             "_sqlx_migrations",
             "backups",
             "domains",

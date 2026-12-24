@@ -37,10 +37,7 @@ pub async fn list_site_versions(
             _ => ApiError::internal_error().message(e),
         })?;
 
-    let view_models: Vec<SiteInfoViewModel> = versions
-        .into_iter()
-        .map(|version| to_api_response(version))
-        .collect();
+    let view_models: Vec<SiteInfoViewModel> = versions.into_iter().map(to_api_response).collect();
 
     Ok(Json(view_models))
 }

@@ -30,7 +30,7 @@ async fn send_add_row_mail(
     send_mails(
         params,
         &format!("PubStudio row added: {}", table_name),
-        Some(text.into()),
+        Some(text),
         None,
     )
     .await
@@ -93,7 +93,7 @@ async fn send_update_row_mail(
     send_mails(
         params,
         &format!("PubStudio row updated: {}", table_name),
-        Some(text.into()),
+        Some(text),
         None,
     )
     .await

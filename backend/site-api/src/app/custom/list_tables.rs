@@ -21,7 +21,7 @@ use super::custom_data::parse_request_data;
 */
 pub async fn list_tables(
     context: &ApiContext,
-    site_id: &String,
+    site_id: &str,
     data: Value,
 ) -> Result<ListTablesResponse, ApiError> {
     let query: ListTablesQuery = parse_request_data(data)?;
@@ -35,10 +35,6 @@ pub async fn list_tables(
 
     Ok(ListTablesResponse {
         total: tables.total,
-        results: tables
-            .results
-            .into_iter()
-            .map(|r| to_api_response(r))
-            .collect(),
+        results: tables.results.into_iter().map(to_api_response).collect(),
     })
 }

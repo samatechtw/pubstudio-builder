@@ -23,7 +23,7 @@ use super::{
 */
 pub async fn get_row(
     context: &ApiContext,
-    site_id: &String,
+    site_id: &str,
     data: Value,
     public: bool,
 ) -> Result<Option<CustomDataRow>, ApiError> {

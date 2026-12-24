@@ -34,7 +34,7 @@ use super::{
 */
 pub async fn add_column(
     context: &ApiContext,
-    site_id: &String,
+    site_id: &str,
     data: Value,
 ) -> Result<CustomDataInfoViewModel, ApiError> {
     let dto: AddColumn = parse_request_data(data.clone())?;

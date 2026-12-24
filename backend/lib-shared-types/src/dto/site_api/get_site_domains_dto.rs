@@ -10,7 +10,7 @@ pub struct GetSiteDomainsViewModel {
 }
 
 pub fn to_api_response(site_metadata: SiteMetadataEntity) -> GetSiteDomainsViewModel {
-    return GetSiteDomainsViewModel {
+    GetSiteDomainsViewModel {
         domains: site_metadata.domains,
-    };
+    }
 }

@@ -10,7 +10,7 @@ use crate::error::api_error::ApiError;
 use super::types::{ConfirmClaims, JwtClaims, UserToken};
 
 fn unauthorized() -> ApiError {
-    return ApiError::unauthorized().code(ApiErrorCode::InvalidAuth);
+    ApiError::unauthorized().code(ApiErrorCode::InvalidAuth)
 }
 
 pub fn verify_jwt(public_key: String, token: &str) -> Result<UserToken, ApiError> {
@@ -24,9 +24,8 @@ pub fn verify_jwt(public_key: String, token: &str) -> Result<UserToken, ApiError
 
     let decoded = jsonwebtoken::decode::<JwtClaims>(
         token,
-        &DecodingKey::from_rsa_pem(decoded_public_key.as_bytes()).map_err(|e| {
-            ApiError::internal_error().message(format!("JWT decode error: {}", e.to_string()))
-        })?,
+        &DecodingKey::from_rsa_pem(decoded_public_key.as_bytes())
+            .map_err(|e| ApiError::internal_error().message(format!("JWT decode error: {}", e)))?,
         &validation,
     )
     .map_err(|_| unauthorized())?;
@@ -54,7 +53,7 @@ pub fn verify_confirm_token(secret: String, token: &str) -> Result<Uuid, ApiErro
             if e_str == "ExpiredSignature" {
                 err = err.code(ApiErrorCode::ConfirmExpired)
             }
-            err.message(format!("Confirm token decode error: {}", e.to_string()))
+            err.message(format!("Confirm token decode error: {}", e))
         })?;
 
     let user_id = Uuid::parse_str(&decoded.claims.sub).map_err(|_| unauthorized())?;

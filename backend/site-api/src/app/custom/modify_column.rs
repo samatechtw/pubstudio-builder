@@ -32,7 +32,7 @@ use super::{
 */
 pub async fn modify_column(
     context: &ApiContext,
-    site_id: &String,
+    site_id: &str,
     data: Value,
 ) -> Result<CustomDataInfoViewModel, ApiError> {
     let dto: ModifyColumn = parse_request_data(data)?;
@@ -74,13 +74,11 @@ pub async fn modify_column(
     let column_name = new_column.unwrap_or(old_column);
     let new_info = dto
         .new_column_info
-        .and_then(|info| {
-            Some(ColumnInfo {
-                name: column_name.clone(),
-                default: old_info.default.clone(),
-                data_type: info.data_type,
-                validation_rules: info.validation_rules,
-            })
+        .map(|info| ColumnInfo {
+            name: column_name.clone(),
+            default: old_info.default.clone(),
+            data_type: info.data_type,
+            validation_rules: info.validation_rules,
         })
         .unwrap_or(ColumnInfo {
             name: column_name.clone(),

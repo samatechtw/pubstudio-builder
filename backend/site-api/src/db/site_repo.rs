@@ -96,7 +96,7 @@ pub struct SiteRepo {
 #[async_trait]
 impl SiteRepoTrait for SiteRepo {
     fn site_db_url(&self, id: &str) -> String {
-        format!("sqlite:{}/db/sites/site_{}.db", &self.manifest_dir, id)
+        format!("sqlite:{}/db/sites/site_{}.db", self.manifest_dir, id)
     }
 
     async fn get_db_conn(&self, id: &str) -> Result<SqlitePoolConnection, DbError> {
@@ -313,7 +313,7 @@ impl SiteRepoTrait for SiteRepo {
                 .get_db_pool(&site.id, &self.manifest_dir)
                 .await?;
             if let Err(e) = self.migrate_db(&pool).await {
-                println!("Failed to migrate site: {}", e.to_string());
+                println!("Failed to migrate site: {}", e);
             }
         }
         Ok(())

@@ -50,8 +50,8 @@ impl From<JsonRejection> for ApiError {
                 println!(
                     "JsonSyntaxError: {}, {}, {}",
                     rejection.status(),
-                    rejection.to_string(),
-                    e.to_string(),
+                    rejection,
+                    e,
                 );
                 rejection.body_text()
             }

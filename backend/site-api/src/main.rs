@@ -8,7 +8,7 @@ use axum::{
 };
 use clap::Parser;
 use lib_shared_site_api::{
-    cache::cache::AppCache,
+    cache::app_cache::AppCache,
     clients::s3_client::S3Client,
     collaboration::CollaborationHub,
     log::{create_trace_layer, setup_logging},
@@ -51,7 +51,7 @@ async fn main() {
     // Parse config
     let mut config = Config::parse();
     let host = config.api_host.clone();
-    let port = config.api_port.clone();
+    let port = config.api_port;
     let s3_url = config.s3_url.clone();
     let s3_secret_access_key = config.s3_secret_access_key.clone();
     let s3_access_key_id = config.s3_access_key_id.clone();

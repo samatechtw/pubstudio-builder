@@ -22,7 +22,7 @@ pub async fn validate_row_data(
 
     // Make sure each value is associated with a column
     for k in values.keys() {
-        if column_info.get(k).is_none() {
+        if !column_info.contains_key(k) {
             return Err(ApiError::bad_request()
                 .code(ApiErrorCode::CustomDataInvalidColumn)
                 .message(format!("Invalid column: {}", k)));
@@ -50,7 +50,7 @@ pub async fn validate_row_data(
                 RuleType::Required => {
                     if let Some(v) = val {
                         // Don't allow empty string when creating or updating row
-                        if v == "" {
+                        if v.is_empty() {
                             return Err(
                                 ApiError::bad_request().code(ApiErrorCode::CustomDataRequired)
                             );
@@ -84,7 +84,7 @@ pub async fn validate_row_data(
             }
         }
     }
-    if unique_entries.len() == 0 {
+    if unique_entries.is_empty() {
         return Ok(());
     }
     if !context
@@ -95,7 +95,7 @@ pub async fn validate_row_data(
     {
         return Err(ApiError::bad_request()
             .code(ApiErrorCode::CustomDataUniqueFail)
-            .message(format!("Unique constraint violation")));
+            .message("Unique constraint violation".to_string()));
     }
 
     Ok(())

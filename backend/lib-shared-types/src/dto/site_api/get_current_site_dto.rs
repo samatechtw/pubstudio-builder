@@ -37,6 +37,6 @@ pub fn to_api_response(site: &SiteEntity, site_id: &str) -> GetCurrentSiteRespon
 
 impl GetCurrentSiteResponse {
     pub fn calculate_site_size(&self) -> u64 {
-        (self.context.bytes().len() + self.defaults.bytes().len() + self.pages.bytes().len()) as u64
+        (self.context.len() + self.defaults.len() + self.pages.len()) as u64
     }
 }
