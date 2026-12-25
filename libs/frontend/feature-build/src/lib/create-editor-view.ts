@@ -41,8 +41,10 @@ export function createComponentEditorView(
     state,
     dispatchTransaction(transaction) {
       const newState = view.state.apply(transaction)
-      const content = editorStateToHtml(schemaText, newState)
-      editSelectedComponent({ content })
+      if (transaction.docChanged) {
+        const content = editorStateToHtml(schemaText, newState)
+        editSelectedComponent({ content })
+      }
       view.updateState(newState)
       editViewTxCount.value += 1
     },
@@ -83,7 +85,8 @@ export function createTranslationEditorView(
     state,
     dispatchTransaction(transaction) {
       const newState = view.state.apply(transaction)
-      const content = editorStateToHtml(schema, newState)
+      // Translation saving reads one line per top-level element.
+      const content = editorStateToHtml(schema, newState, true)
       if (translation.value) {
         translation.value.text = content || ''
         setTranslations(site.value, {

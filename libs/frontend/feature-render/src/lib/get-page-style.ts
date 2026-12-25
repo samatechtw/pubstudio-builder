@@ -152,10 +152,17 @@ export const getLivePageStyle = (
   }
 }
 
+const textSelector = ':is(.pm-content,.component-content-container,.pm-style)'
+const textStyles =
+  ':where(.pm-content){word-wrap:break-word;white-space:pre-wrap;}' +
+  `${textSelector} a{color:var(--color-link);}` +
+  `${textSelector} a:visited{color:var(--color-link-visited);}` +
+  `${textSelector} :is(a,u){text-decoration:underline;}`
+
 export const getGlobalStyle = (context: ISiteContext): string => {
   return Object.values(context.globalStyles ?? {}).reduce(
     (prev, cur) => prev + cur.style,
-    '',
+    textStyles,
   )
 }
 

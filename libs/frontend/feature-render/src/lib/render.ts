@@ -33,6 +33,10 @@ export const computePropsContent = (
     id: component.id,
   }
 
+  if (typeof content === 'string' && content && component.tag !== 'svg') {
+    props.class.push('pm-content')
+  }
+
   if (data.maxLines && typeof content === 'string' && content) {
     return {
       props,
