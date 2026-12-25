@@ -22,6 +22,7 @@ import {
   captionedImageStyle,
   imageStyle,
 } from './components/builtin-image'
+import { carouselControlStyle } from './components/builtin-image-carousel'
 import { gridImageStyle, imageGalleryStyle } from './components/builtin-image-gallery'
 import { inputStyle } from './components/builtin-input'
 import { labelStyle } from './components/builtin-label'
@@ -59,6 +60,7 @@ export const builtinStyles: Record<string, IStyle> = {
   [verticalStyle.id]: verticalStyle,
   [gridStyle.id]: gridStyle,
   [gridImageStyle.id]: gridImageStyle,
+  [carouselControlStyle.id]: carouselControlStyle,
   [imageGalleryStyle.id]: imageGalleryStyle,
   [popupBackdropStyle.id]: popupBackdropStyle,
   [popupCloseStyle.id]: popupCloseStyle,

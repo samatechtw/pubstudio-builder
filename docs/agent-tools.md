@@ -222,6 +222,8 @@ the object is obvious, keep it where there is ambiguity (`setComponentStyle` vs
   It adds missing styles and behaviors. Lightbox and popup controls target the new ids.
   Popup includes an opener and a hidden dialog. Use the eye beside PopupBackdrop in the
   component tree to edit the dialog without changing its initial visibility for visitors.
+  ImageCarousel cycles through direct children of CarouselTrack. Set `transition` to
+  `slide` or `fade` and `autoplayMs` to the delay in milliseconds (0 disables autoplay).
   Use `addComponent({sourceId})` for copies of components already in the site.
 - `insertHtml({parentId, html})` accepts one root and optional `parentIndex`. It converts
   inline styles at the base breakpoint, keeps theme tokens and wraps mixed text in spans.

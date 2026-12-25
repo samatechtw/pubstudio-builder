@@ -18,6 +18,7 @@ import {
   viewCounterBehaviorId,
 } from '@pubstudio/frontend/util-ids'
 import { ComponentArgPrimitive, IBehavior } from '@pubstudio/shared/type-site'
+import { carouselBehavior } from './components/builtin-image-carousel'
 
 export const noBehavior: IBehavior = { id: noBehaviorId, name: 'None', code: '' }
 
@@ -478,6 +479,7 @@ export const builtinBehaviors: Record<string, IBehavior> = {
   [stopClick.id]: stopClick,
   [selectLanguage.id]: selectLanguage,
   [setupLanguage.id]: setupLanguage,
+  [carouselBehavior.id]: carouselBehavior,
   [showDialog.id]: showDialog,
   [toggleHidden.id]: toggleHidden,
   [setHidden.id]: setHidden,
