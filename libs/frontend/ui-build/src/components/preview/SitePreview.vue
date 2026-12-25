@@ -60,7 +60,7 @@ router.afterEach((newRoute, oldRoute) => {
       clearTimeout(linkRewriteTimeout)
     }
     linkRewriteTimeout = setTimeout(() => {
-      const linkNodes = document.querySelectorAll('.pm-p a')
+      const linkNodes = document.querySelectorAll('.preview-content .pm-content a')
       linkNodes.forEach((node) => {
         const original = node.getAttribute('href')
         if (original) {

@@ -84,6 +84,8 @@ describe('generateSite', () => {
     })
     const result = await generateSite(input, { noJs: true })
     const html = result.pages.find((page) => page.route === '/')?.body
+    expect(html).toContain('class="summary pm-content"')
+    expect(html).toContain('color:var(--color-link)')
     expect(html).toMatch(/id="summary"><span style="[^"]*-webkit-line-clamp:2;/)
     expect(html).toContain('>Plain text <a href="/home">with a link</a></span></div>')
   })

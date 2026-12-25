@@ -78,7 +78,7 @@ const findClickedComponentTreeItemId = (
   }
 }
 const isProseMirrorLink = (target: HTMLElement | undefined): boolean => {
-  return !!target?.closest('a') && !!target?.closest('.pm-p')
+  return !!target?.closest('.component-content-container a, .ProseMirror a')
 }
 const isBuildMenu = (target: HTMLElement | undefined): boolean => {
   return !!target?.closest('.build-menu')

@@ -14,9 +14,12 @@ describe('text lists', () => {
   const paragraph = '<div class="pm-p">Some <em>text</em></div>'
   const nested = `<ol start="3"><li>${paragraph}<ul><li>${paragraph}</li></ul></li></ol>`
 
-  it.each([paragraph, nested])('round trips %s', (html) => {
-    expect(editorStateToHtml(schema, setup(html))).toBe(html)
-  })
+  it.each([paragraph + paragraph, nested, '<div class="pm-p">A<br>B</div>'])(
+    'round trips %s',
+    (html) => {
+      expect(editorStateToHtml(schema, setup(html))).toBe(html)
+    },
+  )
 
   it.each([
     ['8', 'bullet_list', 'ul'],
@@ -31,7 +34,7 @@ describe('text lists', () => {
       `<${tag}><li>${paragraph}</li></${tag}>`,
     )
     toggleList(type)(state, dispatch)
-    expect(editorStateToHtml(schema, state)).toBe(paragraph)
+    expect(editorStateToHtml(schema, state)).toBe('Some <em>text</em>')
   })
 
   it.each([

@@ -1,7 +1,12 @@
 import { gapCursor } from 'prosemirror-gapcursor'
 import { history } from 'prosemirror-history'
 import { keymap } from 'prosemirror-keymap'
-import { DOMParser as ProseDOMParser, DOMSerializer, Schema } from 'prosemirror-model'
+import {
+  DOMParser as ProseDOMParser,
+  DOMSerializer,
+  Fragment,
+  Schema,
+} from 'prosemirror-model'
 import { Command, EditorState, EditorStateConfig, Plugin } from 'prosemirror-state'
 import { baseKeymap } from './base-keymap'
 import { buildInputRules } from './input-rules'
@@ -54,24 +59,34 @@ export function prosemirrorSetup(options: IProsemirrorSetupOptions): EditorState
   })
 }
 
+export function fragmentToHtml(
+  schema: Schema,
+  content: Fragment,
+  keepParagraphs = false,
+): string {
+  const paragraph = content.firstChild
+  const unwrap =
+    !keepParagraphs &&
+    content.childCount === 1 &&
+    paragraph &&
+    paragraph.type === schema.nodes.paragraph &&
+    paragraph.children.every((node) => node.type !== schema.nodes.hard_break)
+  const fragment = unwrap ? paragraph.content : content
+  const div = document.createElement('div')
+  div.appendChild(DOMSerializer.fromSchema(schema).serializeFragment(fragment))
+  return div.innerHTML
+}
+
 export function editorStateToHtml(
   schema: Schema,
   state: EditorState,
+  keepParagraphs = false,
 ): string | undefined {
-  const fragment = DOMSerializer.fromSchema(schema).serializeFragment(state.doc.content)
-  const div = document.createElement('div')
-  div.id = '__pm-serialize__'
-  div.appendChild(fragment)
-  const html = div.innerHTML
-  const textContent = div.textContent
-  div.parentNode?.removeChild(div)
-  if (textContent) {
-    return html
-  } else {
-    // Returns undefined so that components like horizontal&vertical container can include other components
-    // as children again when the text content is cleared.
+  // Cleared containers can accept children again.
+  if (!state.doc.textContent) {
     return undefined
   }
+  return fragmentToHtml(schema, state.doc.content, keepParagraphs)
 }
 
 export function editorStateTextContent(schema: Schema, state: EditorState): string {
