@@ -6,7 +6,12 @@
     "lib": ["es2022", "dom", "dom.iterable"],
     "types": ["node", "vitest/globals", "vite/client"]
   },
-  "include": ["apps/**/*.ts", "libs/**/*.ts", "vitest.config.ts"],
+  "include": [
+    "apps/**/*.ts",
+    "libs/**/*.ts",
+    "vitest.config.ts",
+    "examples/showcases/*.ts"
+  ],
   "exclude": [
     "**/shims-vue.ts",
     "**/vite.config*.ts",

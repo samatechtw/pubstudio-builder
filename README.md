@@ -69,6 +69,16 @@ the public entry points in `tsconfig.base.json`.
 
 The Site API and backend libraries are a Cargo workspace in the `backend/` folder.
 
+### Carousel showcase
+
+- `pnpm showcase:carousel` builds ten [examples](examples/showcases/carousel.ts) from the
+  current builtin. Serve `dist/showcases` at `/showcases/` and open `/showcases/carousel.html`.
+- With the platform dev server running, use `pnpm showcase:carousel ../dist/dev-server/web`
+  to write the files directly into its web root. Rerun after changes or a clean build.
+- To edit the examples, use **File → Import** in a blank project and select the generated
+  `showcases/carousel.json`. Import replaces the open project.
+- The dots use a custom behavior and styles in the example site.
+
 ### Frontend checks
 
 - `pnpm lint` runs Oxlint. Use `pnpm exec oxlint <path>` for one directory.

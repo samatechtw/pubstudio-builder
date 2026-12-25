@@ -28,6 +28,9 @@
       "@pubstudio/frontend/data-access-command": [
         "./libs/frontend/data-access-command/src/index.ts"
       ],
+      "@pubstudio/frontend/data-access-command/create-site": [
+        "./libs/frontend/data-access-command/src/lib/create-site.ts"
+      ],
       "@pubstudio/frontend/data-access-injection": [
         "./libs/frontend/data-access-injection/src/index.ts"
       ],
