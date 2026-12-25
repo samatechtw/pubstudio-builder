@@ -8,6 +8,7 @@ import {
   IAttrsInputsMixins,
   parseI18n,
 } from '@pubstudio/frontend/feature-render'
+import { builtinPart } from '@pubstudio/frontend/util-builtin'
 import { resetBuilderContext } from '@pubstudio/frontend/util-builder'
 import {
   IBuildContent,
@@ -38,13 +39,10 @@ const computeBuilderStyleProps = (
 ): IBuilderStyleProps => {
   const { editor } = site
 
-  const builderStyle: IRawStyle = {}
+  const part = builtinPart(data.attrs['data-ps-part'])
+  const builderStyle: IRawStyle = { ...part?.editorStyle }
   const builderProps: Record<string, unknown> = {}
 
-  // Show all slides side by side while editing.
-  if (data.attrs['data-carousel-track']) {
-    builderStyle['grid-template-columns'] = 'none'
-  }
   if (component.tag === Tag.Dialog) {
     builderProps.open = !editor?.componentsHidden[component.id]
   }

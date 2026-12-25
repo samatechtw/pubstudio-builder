@@ -11,6 +11,14 @@
     <ComponentEventEdit v-else-if="isEditingEvent" :component="component" />
     <template v-else>
       <ComponentTabInfo :component="component" />
+      <PSButton
+        v-for="action in actions"
+        :key="action.parentId + action.label"
+        class="builtin-action"
+        size="small"
+        :text="t(action.label)"
+        @click="action.run()"
+      />
       <ComponentInstanceChild :component="component" />
       <ToolbarText :show="showTextStyle">
         <ComponentMaxLines :key="component.id" :component="component" :source="source" />
@@ -80,6 +88,7 @@ import ComponentInstanceChild from './ComponentInstanceChild.vue'
 import ComponentDimensions from './ComponentDimensions.vue'
 import ComponentTabStyle from './ComponentTabStyle.vue'
 import {
+  builtinActions,
   useBuild,
   useEditComponentInput,
   useMixinMenu,
@@ -113,6 +122,8 @@ const { component } = toRefs(props)
 
 const { isEditingInput, editedInput, setEditedInput, upsertInput, removeInput } =
   useEditComponentInput()
+
+const actions = computed(() => builtinActions(site.value, component.value))
 
 const isEditingEvent = computed(() => {
   return editor.value?.componentTab?.state === ComponentTabState.EditEvent
@@ -167,6 +178,9 @@ const detach = () => {
   background-color: $menu-bg1;
 }
 
+.builtin-action {
+  margin: 8px 16px;
+}
 .actions {
   display: flex;
   align-items: flex-end;

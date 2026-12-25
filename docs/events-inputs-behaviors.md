@@ -33,3 +33,13 @@ See the table below for event descriptions:
 Behaviors are component-specific actions defined using Javascript. Behaviors can have `args`, which are similar to component Inputs or Event options. Behaviors can use `component` state to track information, which only persists for the current browser tab. If the page is refreshed or closed/re-opened, all state is reset. Local storage can be accessed in behaviors, as well as any external API, and convenience methods for using these may be added.
 
 Some simple builtin behaviors are provided for hiding/showing components.
+
+## Authoring builtins
+
+- Use a `data-ps-part` input for a child role that survives renaming and copying. Register
+  the role in `builtin-parts.ts` for canvas styles or actions. Each action creates a child
+  under that part and appears on both the part and its parent.
+- Put complex behaviors in `util-builtin/src/lib/behaviors/*.behavior.ts`. Default-export
+  `behaviorCode(run)` for an `IResolvedBehavior` function. The builder captures the function
+  before minification. It runs later as editable JavaScript, so use only parameters, browser
+  globals and functions declared inside it. Test the stored code through the renderer.
