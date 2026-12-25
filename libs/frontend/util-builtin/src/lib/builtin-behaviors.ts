@@ -19,6 +19,7 @@ import {
 } from '@pubstudio/frontend/util-ids'
 import { ComponentArgPrimitive, IBehavior } from '@pubstudio/shared/type-site'
 import { carouselBehavior } from './components/builtin-image-carousel'
+import { navDisclosure } from './components/builtin-nav-menu'
 
 export const noBehavior: IBehavior = { id: noBehaviorId, name: 'None', code: '' }
 
@@ -480,6 +481,7 @@ export const builtinBehaviors: Record<string, IBehavior> = {
   [selectLanguage.id]: selectLanguage,
   [setupLanguage.id]: setupLanguage,
   [carouselBehavior.id]: carouselBehavior,
+  [navDisclosure.id]: navDisclosure,
   [showDialog.id]: showDialog,
   [toggleHidden.id]: toggleHidden,
   [setHidden.id]: setHidden,

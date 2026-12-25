@@ -11,7 +11,7 @@ import {
   setComponentEventWithMissingBehaviors,
   setSelectedComponent,
 } from '@pubstudio/frontend/data-access-command'
-import { navMenuToggleCommands } from '@pubstudio/frontend/feature-builtin-editor'
+import '@pubstudio/frontend/feature-builtin-editor' // Ensure editor events loaded
 import {
   activeBreakpoint,
   descSortedBreakpoints,
@@ -784,9 +784,7 @@ export const useBuild = (): IUseBuild => {
       oldEvent,
       newEvent,
     }
-    const commands = navMenuToggleCommands(site.value, selected, oldEvent, newEvent)
-    commands.push({ type: CommandType.SetComponentEditorEvent, data })
-    pushCommand(site.value, CommandType.Group, { commands })
+    pushCommand(site.value, CommandType.SetComponentEditorEvent, data)
   }
 
   const setBehavior = (behavior: INewBehavior) => {

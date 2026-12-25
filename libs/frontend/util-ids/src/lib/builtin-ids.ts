@@ -7,17 +7,12 @@ export const noBehaviorId = behaviorId(globalContext.namespace, 'none')
 export const stopClickBehaviorId = behaviorId(globalContext.namespace, 'stopClick')
 export const toggleHiddenId = behaviorId(globalContext.namespace, 'toggleHidden')
 export const setHiddenId = behaviorId(globalContext.namespace, 'setHidden')
-export const navMenuAddBehaviorId = behaviorId(globalContext.namespace, 'navAddChildren')
+export const navDisclosureId = behaviorId(globalContext.namespace, 'navDisclosure')
 export const navMenuChangeBehaviorId = behaviorId(
   globalContext.namespace,
   'navChangeChildren',
 )
-export const navMenuRemoveBehaviorId = behaviorId(
-  globalContext.namespace,
-  'navRemoveChildren',
-)
 export const setupLoaderBehaviorId = behaviorId(globalContext.namespace, 'setupLoader')
-export const navItemBehaviorId = behaviorId(globalContext.namespace, 'navItem')
 export const homeLinkBehaviorId = behaviorId(globalContext.namespace, 'homeLink')
 
 export const selectLanguageBehaviorId = behaviorId(

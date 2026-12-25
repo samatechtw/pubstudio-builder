@@ -39,8 +39,9 @@ const computeBuilderStyleProps = (
 ): IBuilderStyleProps => {
   const { editor } = site
 
-  const part = builtinPart(data.attrs['data-ps-part'])
-  const builderStyle: IRawStyle = { ...part?.editorStyle }
+  const style = builtinPart(data.attrs['data-ps-part'])?.editorStyle
+  const builderStyle: IRawStyle =
+    typeof style === 'function' ? style(component, editor) : { ...style }
   const builderProps: Record<string, unknown> = {}
 
   if (component.tag === Tag.Dialog) {

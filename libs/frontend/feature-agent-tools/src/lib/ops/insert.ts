@@ -63,6 +63,7 @@ export const insertBuiltinOp = defineOp<IAddComponentData>()({
       sourceId,
       parent,
       site.editor?.selectedComponent?.id,
+      site.pages[site.defaults.homePage],
     )
     if (!data || data.parentId !== parentId)
       constraint('Choose a container as the parent.')

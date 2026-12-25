@@ -11,12 +11,7 @@
     <ComponentEventEdit v-else-if="isEditingEvent" :component="component" />
     <template v-else>
       <ComponentTabInfo :component="component" />
-      <Checkbox
-        v-if="homeOption"
-        class="builtin-action"
-        :item="{ label: t('build.include_home'), checked: homeOption.checked }"
-        @checked="setIncludeHome"
-      />
+      <NavMenuSettings v-if="nav" :key="nav.id" :menu="nav" />
       <PSButton
         v-for="action in actions"
         :key="action.parentId + action.label"
@@ -83,19 +78,20 @@
 <script lang="ts" setup>
 import { computed, toRefs } from 'vue'
 import { useI18n } from 'petite-vue-i18n'
-import { navMenuHomeOption } from '@pubstudio/frontend/feature-builtin-editor'
-import { Checkbox, PSButton } from '@pubstudio/frontend/ui-widgets'
+import { PSButton } from '@pubstudio/frontend/ui-widgets'
 import { prosemirrorEditing } from '@pubstudio/frontend/util-edit-text'
 import { BuildSubmenu, ComponentTabState, IComponent } from '@pubstudio/shared/type-site'
 import { serializeComponent } from '@pubstudio/frontend/util-site-store'
 import { resolveComponent } from '@pubstudio/frontend/util-resolve'
 import { isDev } from '@pubstudio/frontend/util-config'
 import ComponentTabInfo from './ComponentTabInfo.vue'
+import NavMenuSettings from './NavMenuSettings.vue'
 import ComponentInstanceChild from './ComponentInstanceChild.vue'
 import ComponentDimensions from './ComponentDimensions.vue'
 import ComponentTabStyle from './ComponentTabStyle.vue'
 import {
   builtinActions,
+  navOwner,
   useBuild,
   useEditComponentInput,
   useMixinMenu,
@@ -118,13 +114,7 @@ import ToolbarText from '../toolbar/ToolbarText.vue'
 import ComponentState from './ComponentState.vue'
 
 const { t } = useI18n()
-const {
-  site,
-  editor,
-  convertToCustomComponent,
-  detachInstance,
-  updateSelectedComponentEditorEvent,
-} = useBuild()
+const { site, editor, convertToCustomComponent, detachInstance } = useBuild()
 const { isEditingMixin } = useMixinMenu()
 
 const props = defineProps<{
@@ -136,17 +126,7 @@ const { component } = toRefs(props)
 const { isEditingInput, editedInput, setEditedInput, upsertInput, removeInput } =
   useEditComponentInput()
 
-const homeOption = computed(() =>
-  navMenuHomeOption(component.value.editorEvents?.OnPageAdd),
-)
-
-const setIncludeHome = (checked: boolean) => {
-  const event = homeOption.value?.update(checked)
-  if (event) {
-    updateSelectedComponentEditorEvent(event.name, event)
-  }
-}
-
+const nav = computed(() => navOwner(component.value))
 const actions = computed(() => builtinActions(site.value, component.value))
 
 const isEditingEvent = computed(() => {

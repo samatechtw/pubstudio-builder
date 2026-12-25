@@ -99,31 +99,3 @@ export const defaultTextareaInputs = (placeholder?: string): IComponentInputs =>
     },
   }
 }
-
-export const defaultNavMenuItemInputs = (
-  href?: string,
-  name?: string,
-  sync?: boolean,
-): IComponentInputs => {
-  return {
-    href: {
-      type: ComponentArgPrimitive.String,
-      name: 'href',
-      attr: true,
-      default: '',
-      is: href ?? '',
-    },
-    name: {
-      type: ComponentArgPrimitive.String,
-      name: 'name',
-      default: '',
-      is: name ?? '',
-    },
-    sync: {
-      type: ComponentArgPrimitive.Boolean,
-      name: 'sync',
-      default: false,
-      is: sync ?? false,
-    },
-  }
-}
