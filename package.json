@@ -24,6 +24,7 @@
     "typecheck": "tsc -p tsconfig.typecheck.json",
     "build:site": "cd apps/web-site && vite build --outDir ../../dist/apps/web-site --emptyOutDir --minify terser",
     "build:hydrate": "cd apps/web-site && vite build --config vite.config.hydrate.ts",
+    "showcase:carousel": "pnpm build:hydrate && esno --tsconfig tsconfig.base.json examples/showcases/export.ts",
     "build:ssg": "cd apps/ssg && vite build",
     "build:web-site": "pnpm build:site && pnpm build:hydrate && cp ./dist/apps/web-site/index.html ./backend/",
     "preview:web-site": "cd apps/web-site && vite preview --outDir ../../dist/apps/web-site --host 127.0.0.1 --port 8101",

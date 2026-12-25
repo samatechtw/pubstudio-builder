@@ -21,7 +21,11 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'unit',
-          include: ['libs/*/*/src/**/*.spec.ts', 'apps/ssg/src/**/*.spec.ts'],
+          include: [
+            'libs/*/*/src/**/*.spec.ts',
+            'apps/ssg/src/**/*.spec.ts',
+            'examples/showcases/*.spec.ts',
+          ],
           exclude: suites.flatMap(({ libs }) => libs.map(specs)),
         },
       },
