@@ -174,13 +174,17 @@ it('cycles through track children including copied images and text', () => {
   const { slides, active, previous, next } = mount()
   expect(slides).toHaveLength(5)
   expect(active()).toEqual([slides[0]])
-  previous.click()
+  previous
+    .querySelector('svg path')!
+    .dispatchEvent(new MouseEvent('click', { bubbles: true }))
   expect(active()[0].textContent).toBe('Last')
   expect(animate.mock.calls[1][0].translate).toEqual(['-100%', '0%'])
   previous.click()
   expect(active()).toEqual([slides[3]])
   carousel.inputs!.transition.is = 'fade'
-  next.click()
+  next
+    .querySelector('svg path')!
+    .dispatchEvent(new MouseEvent('click', { bubbles: true }))
   next.click()
   expect(active()).toEqual([slides[0]])
   expect(animate.mock.lastCall![0].opacity).toEqual([0, 1])
