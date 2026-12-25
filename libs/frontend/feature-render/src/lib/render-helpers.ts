@@ -1,4 +1,8 @@
-import { NativeEvents, resolveComponent } from '@pubstudio/frontend/util-resolve'
+import {
+  getInput,
+  NativeEvents,
+  resolveComponent,
+} from '@pubstudio/frontend/util-resolve'
 import { triggerEventBehaviors } from '@pubstudio/frontend/util-runtime'
 import {
   ComponentEventTypeType,
@@ -30,7 +34,19 @@ export const computeEvents = (site: ISite, component: IComponent): IEventCollect
       events.native[nativeEventName] = eventHandler
     } else {
       const name = event.name as ComponentEventTypeType
-      events.custom[name] = [eventHandler, event.eventParams]
+      let params = event.eventParams
+      const interval = params?.interval
+      if (
+        name === 'periodic' &&
+        typeof interval?.value === 'string' &&
+        interval.value.startsWith('$')
+      ) {
+        const key = interval.value.slice(1)
+        const ms = Number(getInput(component, key) ?? getInput(customCmp, key))
+        if (!Number.isInteger(ms) || ms <= 0 || ms > 2147483647) continue
+        params = { ...params, interval: { ...interval, value: String(ms) } }
+      }
+      events.custom[name] = [eventHandler, params]
     }
   }
   return events

@@ -41,6 +41,10 @@ const computeBuilderStyleProps = (
   const builderStyle: IRawStyle = {}
   const builderProps: Record<string, unknown> = {}
 
+  // Show all slides side by side while editing.
+  if (data.attrs['data-carousel-track']) {
+    builderStyle['grid-template-columns'] = 'none'
+  }
   if (component.tag === Tag.Dialog) {
     builderProps.open = !editor?.componentsHidden[component.id]
   }

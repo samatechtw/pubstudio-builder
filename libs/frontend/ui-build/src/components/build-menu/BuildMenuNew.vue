@@ -123,6 +123,12 @@
         :builtinComponentId="dividerVertical.id"
       />
       <NewComponent
+        class="new-image-carousel"
+        :text="t('build.image_carousel')"
+        :title="t('build.image_carousel_hint')"
+        :builtinComponentId="imageCarousel.id"
+      />
+      <NewComponent
         class="new-image-gallery"
         :text="t('build.image_gallery')"
         :builtinComponentId="imageGallery.id"
@@ -196,6 +202,7 @@ import {
   vueComponent,
   label,
   grid,
+  imageCarousel,
   imageGallery,
   video,
 } from '@pubstudio/frontend/util-builtin'

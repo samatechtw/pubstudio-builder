@@ -22,7 +22,7 @@ See the table below for event descriptions:
 | ClickOutside   | N/A               | Anything except the component is clicked                                                                                                                    |
 | MouseOver      | N/A               | Mouse hovers over the component, triggers many times.                                                                                                       |
 | MouseLeave     | N/A               | Mouse leaves the component                                                                                                                                  |
-| Periodic       | interval          | Triggers once every `interval` milliseconds                                                                                                                 |
+| Periodic       | interval          | Triggers every `interval` milliseconds. Use `$inputName` to read a positive integer delay from a component input. Zero disables it.                         |
 | OnAppear       | appear            | Triggers each time the component appears on the page                                                                                                        |
 | Scroll         | scroll            | Document scroll event                                                                                                                                       |
 | ScrollIntoView | margin, direction | Triggers when the component is `margin` distance from the top oof the window. `direction` determines if it triggers when scrolling `up`, `down`, or `both`. |

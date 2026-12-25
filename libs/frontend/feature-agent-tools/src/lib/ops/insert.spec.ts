@@ -1,11 +1,18 @@
 // @vitest-environment happy-dom
 import { applyCommand } from '@pubstudio/frontend/data-access-command'
-import { computeEvents, useRender } from '@pubstudio/frontend/feature-render'
-import { lightboxGallery, popup } from '@pubstudio/frontend/util-builtin'
-import { createApp, nextTick, shallowRef } from 'vue'
+import {
+  computeEvents,
+  createStaticSiteApp,
+  useRender,
+} from '@pubstudio/frontend/feature-render'
+import { imageCarousel, lightboxGallery, popup } from '@pubstudio/frontend/util-builtin'
+import { Tag } from '@pubstudio/shared/type-site'
+import { createApp, createSSRApp, nextTick, shallowRef } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 import { commandSequence } from '../op/define-op'
 import { examplePageRoute } from '../op/op-helpers'
 import { makeReactiveTestSite, makeTestSite, testOpCtx } from '../op/test-site'
+import { addComponentOp } from './component'
 import { insertBuiltinOp, insertHtmlOp } from './insert'
 
 it('preserves inline styles, attributes and mixed text as editable children', () => {
@@ -60,17 +67,8 @@ it('wires gallery controls to the newly allocated lightbox', () => {
   )
 })
 
-it('opens each popup independently and dismisses it without remounting the opener', async () => {
-  const site = makeReactiveTestSite()
+const mountPage = (site: ReturnType<typeof makeReactiveTestSite>) => {
   const page = site.pages[examplePageRoute(site)]
-  for (let i = 0; i < 2; i++) {
-    const input = { parentId: page.root.id, sourceId: popup.id }
-    for (const command of commandSequence(
-      insertBuiltinOp.resolve(testOpCtx(site), input),
-    )) {
-      applyCommand(site, command)
-    }
-  }
   const { PageContent } = useRender({
     site: shallowRef(site),
     activePage: shallowRef(page),
@@ -84,7 +82,21 @@ it('opens each popup independently and dismisses it without remounting the opene
     app.unmount()
     container.remove()
   })
+  return container
+}
 
+it('opens each popup independently and dismisses it without remounting the opener', async () => {
+  const site = makeReactiveTestSite()
+  const page = site.pages[examplePageRoute(site)]
+  for (let i = 0; i < 2; i++) {
+    const input = { parentId: page.root.id, sourceId: popup.id }
+    for (const command of commandSequence(
+      insertBuiltinOp.resolve(testOpCtx(site), input),
+    )) {
+      applyCommand(site, command)
+    }
+  }
+  const container = mountPage(site)
   const buttons = container.querySelectorAll<HTMLButtonElement>(
     '[aria-haspopup="dialog"]',
   )
@@ -113,4 +125,120 @@ it('opens each popup independently and dismisses it without remounting the opene
     expect(modal.open).toBe(false)
     expect(opener.isConnected).toBe(true)
   }
+})
+
+const setupCarousel = () => {
+  vi.useFakeTimers()
+  const site = makeReactiveTestSite()
+  const root = site.pages[examplePageRoute(site)].root
+  const ctx = testOpCtx(site)
+  for (const command of commandSequence(
+    insertBuiltinOp.resolve(ctx, { parentId: root.id, sourceId: imageCarousel.id }),
+  ))
+    applyCommand(site, command)
+  const carousel = root.children!.at(-1)!
+  const track = carousel.children![0]
+  const animate = vi.fn()
+  const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+  vi.spyOn(window, 'matchMedia').mockReturnValue(media)
+  onTestFinished(() => {
+    vi.restoreAllMocks()
+    vi.useRealTimers()
+  })
+  const mount = () => {
+    const container = mountPage(site)
+    const element = container.querySelector<HTMLElement>('#' + carousel.id)!
+    const slides = Array.from(
+      element.querySelector<HTMLElement>('[data-carousel-track]')!.children,
+    ) as HTMLElement[]
+    for (const slide of slides) slide.animate = animate
+    const [previous, next] = element.querySelectorAll('button')
+    const active = () => slides.filter((slide) => !slide.inert)
+    return { element, slides, previous, next, active }
+  }
+  return { site, ctx, carousel, track, mount, animate, media }
+}
+
+it('cycles through track children including copied images and text', () => {
+  const { site, ctx, track, mount, animate, carousel } = setupCarousel()
+  expect(track.children).toHaveLength(3)
+  for (const input of [
+    { sourceId: track.children![0].id },
+    { tag: Tag.Div, content: 'Last' },
+  ]) {
+    for (const command of commandSequence(
+      addComponentOp.resolve(ctx, { parentId: track.id, ...input }),
+    ))
+      applyCommand(site, command)
+  }
+  const { slides, active, previous, next } = mount()
+  expect(slides).toHaveLength(5)
+  expect(active()).toEqual([slides[0]])
+  previous.click()
+  expect(active()[0].textContent).toBe('Last')
+  expect(animate.mock.calls[1][0].translate).toEqual(['-100%', '0%'])
+  previous.click()
+  expect(active()).toEqual([slides[3]])
+  carousel.inputs!.transition.is = 'fade'
+  next.click()
+  next.click()
+  expect(active()).toEqual([slides[0]])
+  expect(animate.mock.lastCall![0].opacity).toEqual([0, 1])
+})
+
+it('updates the periodic delay and pauses on hover or reduced motion', async () => {
+  const { carousel, mount, media, animate } = setupCarousel()
+  const { slides, active, element, next } = mount()
+  vi.advanceTimersByTime(4999)
+  expect(active()).toEqual([slides[0]])
+  vi.advanceTimersByTime(1)
+  expect(active()).toEqual([slides[1]])
+  const hover = vi.spyOn(element, 'matches').mockReturnValue(true)
+  vi.advanceTimersByTime(5000)
+  expect(active()).toEqual([slides[1]])
+  hover.mockRestore()
+  carousel.inputs!.autoplayMs.is = 1000
+  await nextTick()
+  vi.advanceTimersByTime(1000)
+  expect(active()).toEqual([slides[2]])
+  vi.spyOn(media, 'matches', 'get').mockReturnValue(true)
+  animate.mockClear()
+  vi.advanceTimersByTime(1000)
+  expect(active()).toEqual([slides[2]])
+  next.click()
+  expect(active()).toEqual([slides[0]])
+  expect(animate).not.toHaveBeenCalled()
+  vi.restoreAllMocks()
+  carousel.inputs!.autoplayMs.is = 0
+  await nextTick()
+  vi.advanceTimersByTime(5000)
+  expect(active()).toEqual([slides[0]])
+})
+
+it('hydrates independent copies of a published carousel', async () => {
+  const { site, ctx, carousel, media } = setupCarousel()
+  const page = site.pages[examplePageRoute(site)]
+  page.public = true
+  site.context.theme.fonts = {}
+  for (const command of commandSequence(
+    addComponentOp.resolve(ctx, { parentId: page.root.id, sourceId: carousel.id }),
+  ))
+    applyCommand(site, command)
+  vi.spyOn(media, 'matches', 'get').mockReturnValue(true)
+  const { App } = createStaticSiteApp(shallowRef(site), shallowRef(page))
+  const container = document.body.appendChild(document.createElement('div'))
+  const app = createSSRApp(App)
+  container.innerHTML = await renderToString(createSSRApp(App))
+  const tracks = container.querySelectorAll<HTMLElement>('[data-carousel-track]')
+  expect(tracks).toHaveLength(2)
+  expect(container.innerHTML).toMatch(/grid-template-columns:\s*100%/)
+  app.mount(container)
+  onTestFinished(() => {
+    app.unmount()
+    container.remove()
+  })
+  tracks[1].parentElement!.querySelector('button')!.click()
+  expect(tracks[0].firstElementChild).toHaveProperty('inert', false)
+  expect(tracks[1].firstElementChild).toHaveProperty('inert', true)
+  expect(tracks[1].lastElementChild).toHaveProperty('inert', false)
 })
