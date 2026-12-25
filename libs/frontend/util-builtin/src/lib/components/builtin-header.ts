@@ -57,7 +57,7 @@ export const headerLogoLink: IComponent = {
 
 export const headerNavMenu = makeNavMenu()
 
-export const header: IComponent = {
+export const makeHeader = (menu = headerNavMenu): IComponent => ({
   id: headerId,
   name: 'Header',
   tag: Tag.Header,
@@ -66,6 +66,7 @@ export const header: IComponent = {
     mixins: [horizontalStyleId, headerStyle.id],
   },
   // TODO -- think of a way to automatically include the site logo
-  // TODO -- responsive layout with nav hamburger menu
-  children: [headerLogoLink, headerNavMenu],
-}
+  children: [headerLogoLink, menu],
+})
+
+export const header = makeHeader()

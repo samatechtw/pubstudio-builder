@@ -13,6 +13,7 @@ export enum Tag {
   Footer = 'footer',
   Form = 'Form',
   Header = 'header',
+  Nav = 'nav',
   Img = 'img',
   Span = 'span',
   Source = 'source',

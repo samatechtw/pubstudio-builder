@@ -47,7 +47,7 @@ export const editPageOrderHelper = (site: ISite, pos: number, newPos: number) =>
   }
 }
 
-export const applyEditPage = (site: ISite, data: IEditPageData) => {
+export const applyEditPage = (site: ISite, data: IEditPageData, isRedo?: boolean) => {
   const { oldMetadata, newMetadata, order } = data
 
   if (oldMetadata && newMetadata) {
@@ -58,7 +58,7 @@ export const applyEditPage = (site: ISite, data: IEditPageData) => {
   }
 
   // Trigger page change event
-  triggerEditorEvent(site, EditorEventName.OnPageChange)
+  if (!isRedo) triggerEditorEvent(site, EditorEventName.OnPageChange)
 }
 
 export const undoEditPage = (site: ISite, data: IEditPageData) => {

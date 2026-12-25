@@ -1970,6 +1970,7 @@ Insert a complete builtin from read({builtins:true}) with its children, styles a
         "footer",
         "Form",
         "header",
+        "nav",
         "img",
         "span",
         "source",

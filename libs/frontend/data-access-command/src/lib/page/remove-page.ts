@@ -8,7 +8,7 @@ import { setEditPage } from '../editor-helpers'
 import { setActivePage } from '../set-active-page'
 import { setSelectedComponent } from '../set-selected-component'
 
-export const applyRemovePage = (site: ISite, data: IRemovePageData) => {
+export const applyRemovePage = (site: ISite, data: IRemovePageData, isRedo?: boolean) => {
   const { pageRoute } = data
   const pageRoutes = Object.keys(site.pages)
   // Make sure we don't delete the only page in the site
@@ -28,7 +28,7 @@ export const applyRemovePage = (site: ISite, data: IRemovePageData) => {
   site.pageOrder = site.pageOrder.filter((route) => route !== pageRoute)
 
   // Trigger page change event
-  triggerEditorEvent(site, EditorEventName.OnPageRemove)
+  if (!isRedo) triggerEditorEvent(site, EditorEventName.OnPageRemove)
 
   if (site.editor?.active === pageRoute) {
     const nextPage = site.pageOrder[0]

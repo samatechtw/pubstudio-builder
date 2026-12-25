@@ -1,4 +1,9 @@
-import { builtinBehaviors, getBuiltinComponent } from '@pubstudio/frontend/util-builtin'
+import {
+  builtinBehaviors,
+  getBuiltinComponent,
+  navDisclosure,
+  navMenuCss,
+} from '@pubstudio/frontend/util-builtin'
 import { clone } from '@pubstudio/frontend/util-component'
 import { setHiddenId, toggleHiddenId } from '@pubstudio/frontend/util-ids'
 import { resolveBehavior, resolveStyle } from '@pubstudio/frontend/util-resolve'
@@ -83,6 +88,15 @@ export const commandsWithBuiltins = <Data>(
     const behavior = builtinBehaviors[behaviorId]
     const alreadyExists = !!resolveBehavior(site.context, behaviorId)
     if (!alreadyExists) {
+      if (
+        behaviorId === navDisclosure.id &&
+        !site.context.globalStyles.BuiltinNavigation
+      ) {
+        commands.push({
+          type: CommandType.SetGlobalStyle,
+          data: { name: 'BuiltinNavigation', newStyle: { style: navMenuCss } },
+        })
+      }
       const addBehaviorData: ISetBehaviorData = {
         newBehavior: clone(behavior),
       }

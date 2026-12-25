@@ -80,7 +80,12 @@ export const addBuiltinComponent = (
   options: IAddComponentOptions,
 ): string | undefined => {
   const data = addComponentToParent(site, options, (parent) =>
-    makeAddBuiltinComponentData(options.id, parent, site.editor?.selectedComponent?.id),
+    makeAddBuiltinComponentData(
+      options.id,
+      parent,
+      site.editor?.selectedComponent?.id,
+      site.pages[site.defaults.homePage],
+    ),
   )
   if (data) {
     addBuiltinComponentData(site, data)

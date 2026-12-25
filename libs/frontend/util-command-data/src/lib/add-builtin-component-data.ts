@@ -1,10 +1,16 @@
-import { getBuiltinComponent } from '@pubstudio/frontend/util-builtin'
+import {
+  getBuiltinComponent,
+  header,
+  makeHeader,
+  makeNavMenu,
+  navMenu,
+} from '@pubstudio/frontend/util-builtin'
 import { clone } from '@pubstudio/frontend/util-component'
 import {
   IAddComponentChildData,
   IAddComponentData,
 } from '@pubstudio/shared/type-command-data'
-import { IComponent } from '@pubstudio/shared/type-site'
+import { IComponent, IPage } from '@pubstudio/shared/type-site'
 import { selectAddParent } from './select-add-parent'
 
 // Convert a component subtree to self-contained child create data
@@ -51,8 +57,19 @@ export const makeAddBuiltinComponentData = (
   builtinComponentId: string,
   parent: IComponent | undefined,
   selectedComponentId: string | undefined,
+  home?: IPage,
 ): IAddComponentData | undefined => {
   const builtinComponent = getBuiltinComponent(builtinComponentId)
+  if (home && builtinComponentId === navMenu.id) {
+    return makeAddComponentData(makeNavMenu(home), parent, selectedComponentId)
+  }
+  if (home && builtinComponentId === header.id) {
+    return makeAddComponentData(
+      makeHeader(makeNavMenu(home)),
+      parent,
+      selectedComponentId,
+    )
+  }
   if (!builtinComponent) {
     return undefined
   }

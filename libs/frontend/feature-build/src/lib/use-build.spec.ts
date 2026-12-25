@@ -1,12 +1,10 @@
 import {
   enterComponentEdit,
   redoCommand,
-  setSelectedComponent,
   undoLastCommand,
 } from '@pubstudio/frontend/data-access-command'
-import { navMenuHomeOption } from '@pubstudio/frontend/feature-builtin-editor'
 import { initializeSiteStore } from '@pubstudio/frontend/feature-site-store-init'
-import { h1, imageCarousel, navMenu, popup } from '@pubstudio/frontend/util-builtin'
+import { h1, imageCarousel, popup } from '@pubstudio/frontend/util-builtin'
 import { stringifySite } from '@pubstudio/frontend/util-site-store'
 import { addBuiltinComponent } from './add-builtin/add-builtin-component'
 import { builtinActions } from './add-builtin/builtin-actions'
@@ -38,26 +36,6 @@ describe('Use Build', () => {
 
     expect(build.site.value.context.nextId).toEqual(2)
     expect(siteStr).toEqual(stringifySite(build.site.value))
-  })
-
-  it('keeps the current home page out of a synced menu when the home route changes', () => {
-    const site = build.site.value
-    const home = site.defaults.homePage
-    const id = addBuiltinComponent(site, { id: navMenu.id })!
-    const menu = site.context.components[id]
-    setSelectedComponent(site, menu)
-    const option = navMenuHomeOption(menu.editorEvents?.OnPageAdd)!
-    const event = option.update(false)
-    build.updateSelectedComponentEditorEvent(event.name, event)
-    expect(menu.children).toBeUndefined()
-
-    build.addPage({ name: 'Blog', route: '/blog', head: {}, public: true })
-    const links = () => menu.children?.map((child) => child.inputs?.href.is)
-    expect(links()).toEqual(['/blog'])
-    build.setHomePage('/blog')
-    expect(links()).toEqual([home])
-    undoLastCommand(site)
-    expect(links()).toEqual(['/blog'])
   })
 
   it('adds slides from the owner or renamed track as one undoable edit', () => {

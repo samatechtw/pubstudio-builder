@@ -60,6 +60,7 @@
 </template>
 
 <script lang="ts" setup>
+import { navPart } from '@pubstudio/frontend/util-builtin'
 import { resolveComponent } from '@pubstudio/frontend/util-resolve'
 import { vueComponentKey } from '@pubstudio/frontend/util-component'
 import { maxLinesInput, resolveInput } from '@pubstudio/frontend/util-render'
@@ -141,6 +142,12 @@ const inputArray = computed(() => {
 
   for (const [key, input] of Object.entries(mergedInputs.value)) {
     if (key === maxLinesInput) continue
+    if (
+      String(navPart(component.value)).startsWith('nav') &&
+      (key.startsWith('data-ps-') ||
+        ['pageName', 'pageId', 'aria-expanded'].includes(key))
+    )
+      continue
     inputs[key] = resolveInput(site.value.context, input.is ?? input.default, false)
   }
   return Object.entries(inputs).sort((entryA, entryB) =>
