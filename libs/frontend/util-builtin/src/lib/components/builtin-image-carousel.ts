@@ -30,9 +30,9 @@ export const carouselControlStyle: IStyle = {
     'border-radius': '50%',
     'background-color': 'rgba(15, 23, 42, 0.75)',
     color: '#fff',
-    'font-size': '28px',
-    'line-height': '36px',
-    'text-align': 'center',
+    display: 'flex',
+    'align-items': 'center',
+    'justify-content': 'center',
     cursor: 'pointer',
     'z-index': '1',
   }),
@@ -42,7 +42,10 @@ const control = (previous: boolean): IComponent => ({
   id: tempChildId,
   name: previous ? 'PreviousSlide' : 'NextSlide',
   tag: Tag.Button,
-  content: previous ? '‹' : '›',
+  content: `<svg style="display:block" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24">
+    <path d="${previous ? 'M15 6L9 12L15 18' : 'M9 6L15 12L9 18'}" fill="none"
+      stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
   inputs: {
     type: makeInput('type', 'button'),
     'aria-label': makeInput('aria-label', previous ? 'Previous slide' : 'Next slide'),
