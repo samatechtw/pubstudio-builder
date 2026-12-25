@@ -11,6 +11,12 @@
     <ComponentEventEdit v-else-if="isEditingEvent" :component="component" />
     <template v-else>
       <ComponentTabInfo :component="component" />
+      <Checkbox
+        v-if="homeOption"
+        class="builtin-action"
+        :item="{ label: t('build.include_home'), checked: homeOption.checked }"
+        @checked="setIncludeHome"
+      />
       <PSButton
         v-for="action in actions"
         :key="action.parentId + action.label"
@@ -77,7 +83,8 @@
 <script lang="ts" setup>
 import { computed, toRefs } from 'vue'
 import { useI18n } from 'petite-vue-i18n'
-import { PSButton } from '@pubstudio/frontend/ui-widgets'
+import { navMenuHomeOption } from '@pubstudio/frontend/feature-builtin-editor'
+import { Checkbox, PSButton } from '@pubstudio/frontend/ui-widgets'
 import { prosemirrorEditing } from '@pubstudio/frontend/util-edit-text'
 import { BuildSubmenu, ComponentTabState, IComponent } from '@pubstudio/shared/type-site'
 import { serializeComponent } from '@pubstudio/frontend/util-site-store'
@@ -111,7 +118,13 @@ import ToolbarText from '../toolbar/ToolbarText.vue'
 import ComponentState from './ComponentState.vue'
 
 const { t } = useI18n()
-const { site, editor, convertToCustomComponent, detachInstance } = useBuild()
+const {
+  site,
+  editor,
+  convertToCustomComponent,
+  detachInstance,
+  updateSelectedComponentEditorEvent,
+} = useBuild()
 const { isEditingMixin } = useMixinMenu()
 
 const props = defineProps<{
@@ -122,6 +135,17 @@ const { component } = toRefs(props)
 
 const { isEditingInput, editedInput, setEditedInput, upsertInput, removeInput } =
   useEditComponentInput()
+
+const homeOption = computed(() =>
+  navMenuHomeOption(component.value.editorEvents?.OnPageAdd),
+)
+
+const setIncludeHome = (checked: boolean) => {
+  const event = homeOption.value?.update(checked)
+  if (event) {
+    updateSelectedComponentEditorEvent(event.name, event)
+  }
+}
 
 const actions = computed(() => builtinActions(site.value, component.value))
 

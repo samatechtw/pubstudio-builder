@@ -25,36 +25,113 @@ import { CommandType, ICommand } from '@pubstudio/shared/type-command'
 import { ISetGlobalStyleData } from '@pubstudio/shared/type-command-data'
 import {
   ComponentArgPrimitive,
+  EditorEventName,
   IBehavior,
   IBehaviorContext,
   IBehaviorCustomArgs,
   IBehaviorHelpers,
   IComponent,
+  IEditorEvent,
   ISite,
 } from '@pubstudio/shared/type-site'
 
-const navMenuAddPage = (site: ISite, cmp: IComponent) => {
-  const { pages } = site
-  const commands: ICommand[] = []
-  const syncedChildren = (cmp.children ?? []).filter((c) => !!c.inputs?.sync?.is)
-  const routes = Object.keys(pages)
+export const navMenuHomeOption = (event?: IEditorEvent) => {
+  if (
+    event?.name !== EditorEventName.OnPageAdd &&
+    event?.name !== EditorEventName.OnSelfAdded
+  ) {
+    return
+  }
+  const index = event.behaviors.findIndex((b) => b.behaviorId === navMenuAddBehaviorId)
+  if (index < 0) {
+    return
+  }
+  const behavior = event.behaviors[index]
+  return {
+    checked: behavior.args?.IncludeHome !== false,
+    update(checked: boolean) {
+      const behaviors = [...event.behaviors]
+      behaviors[index] = { ...behavior, args: { ...behavior.args, IncludeHome: checked } }
+      return { ...event, behaviors }
+    },
+  }
+}
 
-  const childHrefs = syncedChildren.map((c) => c.inputs?.href?.is)
+const navMenuRoutes = (site: ISite, includeHome = true) =>
+  Object.keys(site.pages).filter(
+    (route) => includeHome || route !== site.defaults.homePage,
+  )
+
+const addNavItems = (site: ISite, cmp: IComponent, routes: string[]) => {
+  const commands: ICommand[] = []
+  const childHrefs = cmp.children
+    ?.filter((c) => c.inputs?.sync?.is)
+    .map((c) => c.inputs?.href?.is)
   for (const route of routes) {
-    if (!childHrefs.includes(route)) {
-      const addData = makeAddBuiltinComponentData(navMenuItemId, cmp, undefined)
-      if (addData) {
-        addData.inputs = defaultNavMenuItemInputs(route, pages[route].name, true)
-        addData.content = pages[route].name
-        commands.push({ type: CommandType.AddComponent, data: addData })
-        const styleCmd = makeAddBuiltinStyleMixin(site.context, navMenuItemStyleId)
-        if (styleCmd) {
-          commands.push(styleCmd)
-        }
+    if (!site.pages[route] || childHrefs?.includes(route)) {
+      continue
+    }
+    const addData = makeAddBuiltinComponentData(navMenuItemId, cmp, undefined)
+    if (addData) {
+      const { name } = site.pages[route]
+      addData.inputs = defaultNavMenuItemInputs(route, name, true)
+      addData.content = name
+      if (route === site.defaults.homePage) {
+        addData.parentIndex = 0
+      }
+      commands.push({ type: CommandType.AddComponent, data: addData })
+      const styleCmd = makeAddBuiltinStyleMixin(site.context, navMenuItemStyleId)
+      if (styleCmd) {
+        commands.push(styleCmd)
       }
     }
   }
-  mergeLastCommand(site, commands)
+  return commands
+}
+
+export const navMenuToggleCommands = (
+  site: ISite,
+  cmp: IComponent,
+  oldEvent: IEditorEvent | undefined,
+  newEvent: IEditorEvent,
+): ICommand[] => {
+  const includeHome = navMenuHomeOption(newEvent)?.checked
+  if (includeHome === undefined || includeHome === navMenuHomeOption(oldEvent)?.checked) {
+    return []
+  }
+
+  const home = site.defaults.homePage
+  const commands: ICommand[] = []
+  if (includeHome) {
+    commands.push(...addNavItems(site, cmp, [home]))
+  } else {
+    for (const child of cmp.children ?? []) {
+      if (child.inputs?.sync?.is && child.inputs.href?.is === home) {
+        commands.push({
+          type: CommandType.RemoveComponent,
+          data: makeRemoveComponentData(site, child),
+        })
+      }
+    }
+  }
+
+  // Both events expose the same menu setting.
+  const other =
+    newEvent.name === EditorEventName.OnPageAdd
+      ? cmp.editorEvents?.OnSelfAdded
+      : cmp.editorEvents?.OnPageAdd
+  const paired = navMenuHomeOption(other)
+  if (paired && paired.checked !== includeHome) {
+    commands.push({
+      type: CommandType.SetComponentEditorEvent,
+      data: {
+        componentId: cmp.id,
+        oldEvent: other,
+        newEvent: paired.update(includeHome),
+      },
+    })
+  }
+  return commands
 }
 
 const navMenuRemovePage = (site: ISite, cmp: IComponent) => {
@@ -77,14 +154,17 @@ const navMenuChangePage = (site: ISite, cmp: IComponent) => {
   const { pages } = site
   const commands: ICommand[] = []
   const syncedChildren = (cmp.children ?? []).filter((c) => !!c.inputs?.sync?.is)
-  const routes = Object.keys(pages)
+  const routes = navMenuRoutes(
+    site,
+    navMenuHomeOption(cmp.editorEvents?.OnPageAdd)?.checked,
+  )
 
   for (const child of syncedChildren) {
     const route = child.inputs?.href?.is as string
     const content = child.inputs?.name?.is as string
     let page = pages[route]
     // Page route changed
-    if (!page) {
+    if (!routes.includes(route)) {
       const childRoutes = syncedChildren.map((c) => c.inputs?.href?.is)
       const newRoute = routes.find((r) => !childRoutes.includes(r))
       if (newRoute) {
@@ -166,11 +246,13 @@ const navMenuAddPageBehavior: IBehavior = {
   builtin: (
     _helpers: IBehaviorHelpers,
     behaviorContext: IBehaviorContext,
-    _args?: IBehaviorCustomArgs,
+    args?: IBehaviorCustomArgs,
   ) => {
-    const { site } = behaviorContext
-    const cmp = behaviorContext.component
-    navMenuAddPage(site, cmp)
+    const { site, component } = behaviorContext
+    mergeLastCommand(
+      site,
+      addNavItems(site, component, navMenuRoutes(site, args?.IncludeHome !== false)),
+    )
   },
 }
 registerEditorBehavior(navMenuAddPageBehavior)

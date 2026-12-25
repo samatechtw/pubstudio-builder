@@ -221,11 +221,7 @@ const updateCustomArg = (
 ) => {
   // TODO -- parse/validate value as correct behavior arg type
   const { name, value } = payload
-  if (eventBehavior.args) {
-    eventBehavior.args[name] = value
-  } else {
-    eventBehavior.args = { [name]: value }
-  }
+  eventBehavior.args = { ...eventBehavior.args, [name]: value }
 }
 
 const removeEventBehavior = (index: number) => {

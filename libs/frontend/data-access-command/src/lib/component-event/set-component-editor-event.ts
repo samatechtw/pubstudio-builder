@@ -6,45 +6,31 @@ import {
   IEditorEvent,
   ISite,
 } from '@pubstudio/shared/type-site'
+import {
+  registerComponentEditorEvents,
+  removeEditorEvents,
+} from '../editor-event-handlers'
 import { setSelectedComponent } from '../set-selected-component'
 
-const removeEvent = (
-  component: IComponent | undefined,
-  event: IEditorEvent | undefined,
-) => {
-  if (event && component && component.editorEvents) {
-    delete component.editorEvents[event.name as EditorEventName]
-  }
-}
-
-const addEvent = (component: IComponent | undefined, event: IEditorEvent) => {
-  if (component) {
-    if (!component.editorEvents) {
-      component.editorEvents = {}
-    }
-    component.editorEvents[event.name as EditorEventName] = event
-  }
-}
-
 const setEvents = (
+  site: ISite,
   component: IComponent | undefined,
   oldEvent: IEditorEvent | undefined,
   newEvent: IEditorEvent | undefined,
 ) => {
-  // Add or change
-  if (newEvent !== undefined) {
-    removeEvent(component, oldEvent)
-    addEvent(component, newEvent)
-  } else {
-    // Remove event
-    removeEvent(component, oldEvent)
+  if (!component) {
+    return
   }
-  if (
-    component?.editorEvents &&
-    Object.values(component?.editorEvents ?? []).length === 0
-  ) {
-    component.editorEvents = undefined
+  const events = { ...component.editorEvents }
+  if (oldEvent) {
+    delete events[oldEvent.name as EditorEventName]
   }
+  if (newEvent) {
+    events[newEvent.name as EditorEventName] = newEvent
+  }
+  component.editorEvents = Object.keys(events).length ? events : undefined
+  removeEditorEvents(site, component)
+  registerComponentEditorEvents(site, component)
 }
 
 export const applySetComponentEditorEvent = (
@@ -53,7 +39,7 @@ export const applySetComponentEditorEvent = (
 ) => {
   const { componentId, oldEvent, newEvent } = data
   const component = resolveComponent(site.context, componentId)
-  setEvents(component, oldEvent, newEvent)
+  setEvents(site, component, oldEvent, newEvent)
   // Select edited component for redo
   setSelectedComponent(site, component)
 }
@@ -64,7 +50,7 @@ export const undoSetComponentEditorEvent = (
 ) => {
   const { componentId, oldEvent, newEvent } = data
   const component = resolveComponent(site.context, componentId)
-  setEvents(component, newEvent, oldEvent)
+  setEvents(site, component, newEvent, oldEvent)
   // Select edited component for undo
   setSelectedComponent(site, component)
 }
