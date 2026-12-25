@@ -11,6 +11,8 @@ import {
   IStyle,
   Tag,
 } from '@pubstudio/shared/type-site'
+import carouselCode from '../behaviors/carousel.behavior'
+import type { IBuiltinPart } from '../builtin-parts'
 import { makeImage } from './builtin-image'
 import { defaultStyle, makeInput } from './helpers'
 
@@ -30,6 +32,7 @@ export const carouselControlStyle: IStyle = {
     color: '#fff',
     'font-size': '28px',
     'line-height': '36px',
+    'text-align': 'center',
     cursor: 'pointer',
     'z-index': '1',
   }),
@@ -43,7 +46,10 @@ const control = (previous: boolean): IComponent => ({
   inputs: {
     type: makeInput('type', 'button'),
     'aria-label': makeInput('aria-label', previous ? 'Previous slide' : 'Next slide'),
-    'data-carousel-step': makeInput('data-carousel-step', previous ? '-1' : '1'),
+    'data-ps-part': makeInput(
+      'data-ps-part',
+      previous ? 'carousel-prev' : 'carousel-next',
+    ),
   },
   style: {
     custom: defaultStyle(previous ? { left: '12px' } : { right: '12px' }),
@@ -57,6 +63,12 @@ const slide = (file: string): IComponent => {
     'object-fit': 'contain',
   })
   return { ...image, inputs: { ...image.inputs, alt: makeInput('alt', '') } }
+}
+
+export const carouselTrack: IBuiltinPart = {
+  role: 'carousel-track',
+  editorStyle: { 'grid-template-columns': 'none' },
+  actions: [{ label: 'build.add_slide', create: () => slide('placeholder.png') }],
 }
 
 export const imageCarousel: IComponent = {
@@ -84,7 +96,7 @@ export const imageCarousel: IComponent = {
       id: tempChildId,
       name: 'CarouselTrack',
       tag: Tag.Div,
-      inputs: { 'data-carousel-track': makeInput('data-carousel-track', 'true') },
+      inputs: { 'data-ps-part': makeInput('data-ps-part', carouselTrack.role) },
       style: {
         custom: defaultStyle({
           display: 'grid',
@@ -115,35 +127,5 @@ export const carouselBehavior: IBehavior = {
       help: 'Advance automatically unless paused',
     },
   },
-  code: `const root = document.getElementById(component.id)
-const track = root?.querySelector(':scope > [data-carousel-track]')
-if (!track?.childElementCount) return
-const button = event?.target.closest('[data-carousel-step]')
-if (event && button?.parentElement !== root) return
-const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-if (args.autoplay && (reduced || root.matches(':hover') || track.matches(':focus-within'))) return
-
-const slides = Array.from(track.children)
-const current = slides.findIndex(slide => slide.dataset.carouselActive === 'true')
-const step = button?.dataset.carouselStep === '-1' ? -1 : 1
-const next = current < 0 ? 0 : (current + step + slides.length) % slides.length
-if (current === next) return
-const transition = helpers.getInput(component, 'transition') ??
-  helpers.getInput(getComponent(site, component.customSourceId), 'transition')
-
-slides.forEach((slide, i) => {
-  const active = i === next
-  slide.style.gridArea = '1 / 1'
-  slide.dataset.carouselActive = String(active)
-  slide.inert = !active
-  slide.style.visibility = active ? 'visible' : 'hidden'
-  slide.getAnimations?.().find(a => a.id === 'carousel')?.cancel()
-  if (current < 0 || reduced || (!active && i !== current)) return
-  const frames = transition === 'fade'
-    ? { opacity: [0, 1] }
-    : { translate: [(active ? step : -step) * 100 + '%', '0%'] }
-  slide.animate({ ...frames, visibility: ['visible', 'visible'] }, {
-    id: 'carousel', duration: 350, easing: 'ease-in-out', direction: active ? 'normal' : 'reverse',
-  })
-})`,
+  code: carouselCode,
 }

@@ -149,7 +149,7 @@ const setupCarousel = () => {
     const container = mountPage(site)
     const element = container.querySelector<HTMLElement>('#' + carousel.id)!
     const slides = Array.from(
-      element.querySelector<HTMLElement>('[data-carousel-track]')!.children,
+      element.querySelector<HTMLElement>('[data-ps-part="carousel-track"]')!.children,
     ) as HTMLElement[]
     for (const slide of slides) slide.animate = animate
     const [previous, next] = element.querySelectorAll('button')
@@ -229,7 +229,9 @@ it('hydrates independent copies of a published carousel', async () => {
   const container = document.body.appendChild(document.createElement('div'))
   const app = createSSRApp(App)
   container.innerHTML = await renderToString(createSSRApp(App))
-  const tracks = container.querySelectorAll<HTMLElement>('[data-carousel-track]')
+  const tracks = container.querySelectorAll<HTMLElement>(
+    '[data-ps-part="carousel-track"]',
+  )
   expect(tracks).toHaveLength(2)
   expect(container.innerHTML).toMatch(/grid-template-columns:\s*100%/)
   app.mount(container)

@@ -4,9 +4,10 @@ import {
   undoLastCommand,
 } from '@pubstudio/frontend/data-access-command'
 import { initializeSiteStore } from '@pubstudio/frontend/feature-site-store-init'
-import { h1, popup } from '@pubstudio/frontend/util-builtin'
+import { h1, imageCarousel, popup } from '@pubstudio/frontend/util-builtin'
 import { stringifySite } from '@pubstudio/frontend/util-site-store'
 import { addBuiltinComponent } from './add-builtin/add-builtin-component'
+import { builtinActions } from './add-builtin/builtin-actions'
 import { IUseBuild, useBuild } from './use-build'
 
 describe('Use Build', () => {
@@ -35,6 +36,29 @@ describe('Use Build', () => {
 
     expect(build.site.value.context.nextId).toEqual(2)
     expect(siteStr).toEqual(stringifySite(build.site.value))
+  })
+
+  it('adds slides from the owner or renamed track as one undoable edit', () => {
+    const site = build.site.value
+    const id = addBuiltinComponent(site, { id: imageCarousel.id })!
+    const owner = site.context.components[id]
+    const track = owner.children![0]
+    track.name = 'Photos'
+    for (const selected of [owner, track]) {
+      const [action] = builtinActions(site, selected)
+      expect(action.label).toBe('build.add_slide')
+      const count = track.children!.length
+      action.run()
+      const added = track.children!.at(-1)!
+      expect(track.children).toHaveLength(count + 1)
+      expect(added.inputs?.src.is).toContain('placeholder.png')
+      expect(builtinActions(site, added)).toEqual([])
+      undoLastCommand(site)
+      expect(track.children).toHaveLength(count)
+      redoCommand(site)
+      expect(track.children!.at(-1)!.id).toBe(added.id)
+    }
+    expect(track.children![3].inputs).not.toBe(track.children![4].inputs)
   })
 
   it('undoes and restores a popup with only its backdrop hidden in the tree', () => {
