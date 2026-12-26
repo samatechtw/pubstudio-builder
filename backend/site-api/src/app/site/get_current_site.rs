@@ -42,10 +42,12 @@ pub async fn get_current_site(
         .check_bandwidth_exceeded(&site_id, site_size, metadata.site_type)
         .await?;
 
-    context
-        .cache
-        .increase_view_count(&site_id, site_size, metadata.site_type)
-        .await;
+    if let Some(_guard) = context.allow_writes().await {
+        context
+            .cache
+            .increase_view_count(&site_id, site_size, metadata.site_type)
+            .await;
+    }
 
     Ok(Json(site))
 }

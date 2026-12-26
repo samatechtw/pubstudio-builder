@@ -5,14 +5,20 @@ use crate::{
     app::{backup::backup_sites::backup_sites_helper, usage::helpers::persist_usage_helper},
 };
 
+async fn run_if_writable(context: ApiContext, job: impl AsyncFnOnce(ApiContext)) {
+    if let Some(_guard) = context.allow_writes().await {
+        job(context.clone()).await;
+    }
+}
+
 pub fn setup_cron_jobs(context: &ApiContext) {
     let job_context = context.clone();
     spawn_daily("BackupSites", 0, move || {
-        backup_sites_helper(job_context.clone())
+        run_if_writable(job_context.clone(), backup_sites_helper)
     });
 
     let job_context = context.clone();
     spawn_daily("PersistUsage", 0, move || {
-        persist_usage_helper(job_context.clone())
+        run_if_writable(job_context.clone(), persist_usage_helper)
     });
 }
