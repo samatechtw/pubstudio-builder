@@ -14,6 +14,8 @@ use sqlx::{
 };
 use std::sync::Arc;
 
+use crate::middleware::maintenance::MaintenanceStatus;
+
 use super::site_db_pool_manager::SqlitePoolConnection;
 
 pub type DynSitesMetadataRepo = Arc<dyn SitesMetadataRepoTrait + Send + Sync>;
@@ -53,6 +55,8 @@ pub trait SitesMetadataRepoTrait {
         domains: &[CustomDomainRelationEntity],
     ) -> Result<(), Error>;
     async fn get_site_id_by_hostname(&self, hostname: &str) -> Result<String, Error>;
+    async fn maintenance_status(&self) -> Result<MaintenanceStatus, Error>;
+    async fn set_maintenance_status(&self, status: MaintenanceStatus) -> Result<(), Error>;
     async fn reset(&self) -> Result<(), Error>;
 }
 
@@ -288,6 +292,20 @@ impl SitesMetadataRepoTrait for SitesMetadataRepo {
         Ok(id)
     }
 
+    async fn maintenance_status(&self) -> Result<MaintenanceStatus, Error> {
+        sqlx::query_scalar("SELECT status FROM maintenance WHERE id = 1")
+            .fetch_one(&self.metadata_db_pool)
+            .await
+    }
+
+    async fn set_maintenance_status(&self, status: MaintenanceStatus) -> Result<(), Error> {
+        sqlx::query("UPDATE maintenance SET status = ? WHERE id = 1")
+            .bind(status)
+            .execute(&self.metadata_db_pool)
+            .await?;
+        Ok(())
+    }
+
     async fn reset(&self) -> Result<(), Error> {
         let tables = [
             "_sqlx_migrations",
@@ -308,5 +326,34 @@ impl SitesMetadataRepoTrait for SitesMetadataRepo {
             .await?;
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn maintenance_survives_reopening_the_database() {
+        let path = std::env::temp_dir().join(format!("{}.db", uuid::Uuid::new_v4()));
+        let options = sqlx::sqlite::SqliteConnectOptions::new()
+            .filename(&path)
+            .create_if_missing(true);
+        for expected in [MaintenanceStatus::None, MaintenanceStatus::Shutdown] {
+            let pool = SqlitePool::connect_with(options.clone()).await.unwrap();
+            sqlx::migrate!("./db/metadata/migrations")
+                .run(&pool)
+                .await
+                .unwrap();
+            let repo = SitesMetadataRepo {
+                metadata_db_pool: pool,
+            };
+            assert_eq!(repo.maintenance_status().await.unwrap(), expected);
+            repo.set_maintenance_status(MaintenanceStatus::Shutdown)
+                .await
+                .unwrap();
+            repo.metadata_db_pool.close().await;
+        }
+        std::fs::remove_file(path).unwrap();
     }
 }

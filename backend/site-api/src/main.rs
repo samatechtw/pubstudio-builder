@@ -88,10 +88,17 @@ async fn main() {
     }
     let metadata_db_pool = db_pool_manager.connect(metadata_db_url).await.unwrap();
 
+    // Run metadata migrations
+    sqlx::migrate!("./db/metadata/migrations")
+        .run(&metadata_db_pool)
+        .await
+        .unwrap();
+
     // Set up ApiContext
     let metadata_repo = Arc::new(SitesMetadataRepo {
         metadata_db_pool: metadata_db_pool.clone(),
     }) as DynSitesMetadataRepo;
+    let maintenance = metadata_repo.maintenance_status().await.unwrap();
     let backup_repo = Arc::new(BackupRepo {
         metadata_db_pool: metadata_db_pool.clone(),
     }) as DynBackupRepo;
@@ -117,6 +124,7 @@ async fn main() {
     let cache = AppCache::new(config.exec_env);
 
     let context = ApiContext {
+        maintenance: Arc::new(RwLock::new(maintenance)),
         config: Arc::new(config),
         session_client: Client::builder()
             .timeout(Duration::from_secs(3))
@@ -157,11 +165,6 @@ async fn main() {
 
     setup_cron_jobs(&context);
 
-    // Run metadata migrations
-    sqlx::migrate!("./db/metadata/migrations")
-        .run(&metadata_db_pool)
-        .await
-        .unwrap();
     // Run site migrations
     let sites = context.metadata_repo.list_sites().await.unwrap();
     context.site_repo.migrate_all(&sites).await.unwrap();

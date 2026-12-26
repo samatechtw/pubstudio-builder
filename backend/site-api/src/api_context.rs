@@ -10,11 +10,13 @@ use crate::{
         custom_data_repo::DynCustomDataRepo, site_repo::DynSiteRepo,
         sites_metadata_repo::DynSitesMetadataRepo, usage_repo::DynUsageRepo,
     },
+    middleware::maintenance::MaintenanceStatus,
 };
 use std::sync::Arc;
 
 #[derive(Clone)]
 pub struct ApiContext {
+    pub maintenance: Arc<tokio::sync::RwLock<MaintenanceStatus>>,
     pub config: Arc<Config>,
     pub session_client: Client,
     pub s3_client: S3Client,
@@ -26,4 +28,13 @@ pub struct ApiContext {
     pub custom_data_repo: DynCustomDataRepo,
     pub cache: AppCache,
     pub collaboration: CollaborationHub,
+}
+
+impl ApiContext {
+    pub async fn allow_writes(
+        &self,
+    ) -> Option<tokio::sync::RwLockReadGuard<'_, MaintenanceStatus>> {
+        let status = self.maintenance.read().await;
+        (*status == MaintenanceStatus::None).then_some(status)
+    }
 }

@@ -4,6 +4,7 @@ use crate::app::{custom, health, publish, site, usage};
 use crate::middleware::auth::{
     auth_admin, auth_admin_owner, auth_admin_owner_anonymous, error_cache,
 };
+use crate::middleware::maintenance::enforce_maintenance;
 use axum::handler::Handler;
 
 use axum::http::StatusCode;
@@ -22,11 +23,17 @@ pub fn app_router(context: &ApiContext) -> Router<ApiContext> {
     Router::new()
         .nest("/api", api_router)
         .fallback(get(serve_web_site::serve_web_site)) // Handle all non-api/* routes and render the frontend
+        .layer(from_fn_with_state(context.clone(), enforce_maintenance))
 }
 
 fn api_router(context: &ApiContext) -> Router<ApiContext> {
     Router::new()
         .route("/healthz", get(health::get_app_health::get_app_health))
+        .route(
+            "/admin/actions/maintenance",
+            post(admin::maintenance::set_maintenance)
+                .layer(from_fn_with_state(context.clone(), auth_admin)),
+        )
         .route(
             "/admin/actions/reset",
             post(admin::reset_all::reset_all)

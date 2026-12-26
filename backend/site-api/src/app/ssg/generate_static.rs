@@ -28,6 +28,9 @@ fn base_url_from_domain(domain: &str) -> String {
 // Prerender the published site with the SSG service and store the result in the static_pages
 // table. Clears stored pages when the site is unpublished or disabled.
 pub async fn regenerate_static_pages(context: &ApiContext, site_id: &str) -> Result<(), ApiError> {
+    let Some(_guard) = context.allow_writes().await else {
+        return Ok(());
+    };
     let Some(ssg_url) = context.config.ssg_url.clone() else {
         return Ok(());
     };
