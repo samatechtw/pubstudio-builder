@@ -109,10 +109,21 @@ export const useDragDrop = (props: IUseDragDropProps): IUseDragDrop => {
   const elementRef: Ref<HTMLElement | undefined> = ref()
   const dropProps = ref<IDropProps>(defaultDropProps())
 
-  const droppedSameParent = (): boolean => {
-    const parentId = dragSource.value?.parentId
-    return !!parentId && parentId === componentId
-  }
+  const absoluteSource = computed(() => {
+    const source = dragSource.value
+    if (!source?.parentId || source.addData) {
+      return
+    }
+    const component = resolveComponent(site.context, source.componentId)
+    const position = resolvedComponentStyle(
+      site.context,
+      component,
+      CssPseudoClass.Default,
+      Css.Position,
+      activeBreakpoint.value.id,
+    )
+    return position === 'absolute' ? component : undefined
+  })
 
   const dndState = computed<IDndState | undefined>(() => {
     return dragSource.value
@@ -210,6 +221,9 @@ export const useDragDrop = (props: IUseDragDropProps): IUseDragDrop => {
   const dragenter = (e: DragEvent) => {
     e.stopPropagation()
     e.preventDefault()
+    if (e.shiftKey && absoluteSource.value) {
+      return
+    }
     if (dragSource.value === undefined) {
       // External file is being dragged
       // TODO -- is there a better way to detect this?
@@ -248,13 +262,19 @@ export const useDragDrop = (props: IUseDragDropProps): IUseDragDrop => {
   const dragover = (e: DragEvent) => {
     e.stopPropagation()
     e.preventDefault()
+    if (e.shiftKey && absoluteSource.value) {
+      hovering.value = false
+      dropProps.value = defaultDropProps()
+      builderContext.buildDndState.value = undefined
+      return
+    }
     const component = resolveComponent(site.context, componentId)
     if (component && e.dataTransfer && dragSource.value?.componentId !== componentId) {
       const isFile = e.dataTransfer.types.includes(FILES_TYPE)
       const srcValid = e.dataTransfer.types.includes(COMPONENT_TYPE) || isFile
 
       if (srcValid && canDrop(isFile)) {
-        e.preventDefault()
+        hovering.value = true
         dropProps.value = onDrag({
           e,
           site,
@@ -301,17 +321,8 @@ export const useDragDrop = (props: IUseDragDropProps): IUseDragDrop => {
       }
     } else if (dragSource.value) {
       // Component drag from builder or component tree
-      const { parentId: dragSourceParentId, clickOffset } = dragSource.value
-      const sourceComponent = resolveComponent(site.context, dragSource.value.componentId)
+      const { parentId, clickOffset } = dragSource.value
       const component = resolveComponent(site.context, componentId)
-      const position = resolvedComponentStyle(
-        site.context,
-        sourceComponent,
-        CssPseudoClass.Default,
-        Css.Position,
-        activeBreakpoint.value.id,
-      )
-      const parent = document.getElementById(dragSourceParentId ?? '')
       if (dragSource.value.addData) {
         const addParentId = dndState.value?.hoverSelf ? componentId : getParentId()
         if (addParentId) {
@@ -346,15 +357,15 @@ export const useDragDrop = (props: IUseDragDropProps): IUseDragDrop => {
           }
         }
       } else if (
-        sourceComponent &&
-        parent &&
-        droppedSameParent() &&
-        position === 'absolute'
+        absoluteSource.value &&
+        (e.shiftKey || (parentId === componentId && document.getElementById(parentId)))
       ) {
         const left = e.clientX - clickOffset.x
         const top = e.clientY - clickOffset.y
-        const el = getDraggedElement?.(e) ?? document.getElementById(componentId)
-        moveAbsoluteComponent(site, el, sourceComponent, left, top)
+        const el = e.shiftKey
+          ? document.getElementById(absoluteSource.value.id)
+          : (getDraggedElement?.(e) ?? document.getElementById(componentId))
+        moveAbsoluteComponent(site, el, absoluteSource.value, left, top)
       } else if (component && canDrop()) {
         const drop = onDrop(component, dragSource.value, dropProps.value)
         if (drop) {
