@@ -4,7 +4,7 @@
     :show="show"
     cls="custom-data-modal"
     :cancelByClickingOutside="false"
-    :cancelWithEscape="!showAccess"
+    :cancelWithEscape="!showAccess && !showEditActions"
     escapeEvent="keyup"
     @cancel="cancel"
   >
@@ -65,9 +65,10 @@
       @cancel="showAccess = false"
     />
     <EditActionsModal
-      :show="showEditActions"
+      v-if="selectedTable && showEditActions"
       :siteId="siteId"
       :table="selectedTable"
+      @changed="replaceTable"
       @cancel="showEditActions = false"
     />
     <AddColumnModal

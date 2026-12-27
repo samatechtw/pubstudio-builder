@@ -29,13 +29,42 @@
         {{ t('recipients') }}
       </div>
       <EmailRecipients
-        v-if="action.event_type === 'EmailRow'"
         :recipients="recipients"
         :errorIndex="undefined"
         @addRecipient="addRecipient"
         @updateRecipient="updateRecipient($event)"
         @removeRecipient="removeRecipient"
       />
+      <label>
+        {{ t('custom_data.email_subject') }}
+        <input
+          v-model="action.options.subject"
+          maxlength="200"
+          @focus="activeField = subject"
+          ref="subject"
+        />
+      </label>
+      <label>
+        {{ t('custom_data.email_body') }}
+        <textarea
+          v-model="action.options.body"
+          maxlength="10000"
+          rows="4"
+          @focus="activeField = body"
+          ref="body"
+        />
+      </label>
+      <p>{{ t('custom_data.email_help') }}</p>
+      <div class="email-columns">
+        <button
+          v-for="name in columns"
+          :key="name"
+          type="button"
+          @click="insertColumn(name)"
+        >
+          {{ columnToken(name) }}
+        </button>
+      </div>
     </div>
   </div>
 </template>
@@ -44,7 +73,6 @@
 import { useI18n } from 'petite-vue-i18n'
 import { STMultiselect } from '@samatech/vue-components'
 import {
-  EmailRowOptions,
   ICustomTableEvent,
   ICustomTableEventTrigger,
   ICustomTableEventType,
@@ -66,6 +94,7 @@ const { t } = useI18n()
 const { action } = defineProps<{
   action: ICustomTableEvent
   label: string
+  columns: string[]
   triggers: IMultiselectOption[]
   eventTypes: IMultiselectOption[]
 }>()
@@ -75,46 +104,42 @@ const emit = defineEmits<{
   (e: 'update:action', action: ICustomTableEvent): void
 }>()
 
+const subject = ref<HTMLInputElement>()
+const body = ref<HTMLTextAreaElement>()
+let activeField: HTMLInputElement | HTMLTextAreaElement | undefined
+
+const columnToken = (name: string) => '${' + name + '}'
+
+const insertColumn = (name: string) => {
+  const field = activeField ?? body.value
+  if (!field) return
+  const token = columnToken(name)
+  const start = field.selectionStart ?? 0
+  const end = field.selectionEnd ?? start
+  field.focus()
+  if (field.value.length - (end - start) + token.length > field.maxLength) return
+  field.setRangeText(token, start, end, 'end')
+  field.dispatchEvent(new Event('input'))
+}
+
 // Key for email recipient list rendering
 let recipientKey = 0
 // Keep a separate copy of recipients to avoid list rerender
 const recipients = ref<IRecipientListItem[]>([])
 
-const makeRecipients = (event: ICustomTableEvent): IRecipientListItem[] => {
-  const options = event.options as EmailRowOptions
-  if (options && 'recipients' in options) {
-    return options.recipients.map((r) => {
-      const recip = { key: recipientKey, email: r }
-      recipientKey += 1
-      return recip
-    })
-  }
-  return []
-}
-
 const addRecipient = () => {
-  const options = action.options as EmailRowOptions
-  if (options && 'recipients' in options) {
-    options.recipients.push('')
-    recipients.value.push({ key: recipientKey, email: '' })
-    recipientKey += 1
-  }
+  action.options.recipients.push('')
+  recipients.value.push({ key: recipientKey++, email: '' })
 }
 
 const removeRecipient = (index: number) => {
-  const options = action.options as EmailRowOptions
-  if (options && 'recipients' in options) {
-    options.recipients.splice(index, 1)
-    recipients.value.splice(index, 1)
-  }
+  action.options.recipients.splice(index, 1)
+  recipients.value.splice(index, 1)
 }
 
 const updateRecipient = (item: IUpdateRecipientListItem) => {
-  const options = action.options as EmailRowOptions
-  if (options && 'recipients' in options) {
-    options.recipients[item.index] = item.email
-    recipients.value[item.index].email = item.email
-  }
+  action.options.recipients[item.index] = item.email
+  recipients.value[item.index].email = item.email
 }
 
 const selectTrigger = (trigger: string | undefined) => {
@@ -132,7 +157,10 @@ const selectType = (eventType: string | undefined) => {
 watch(
   () => action.options,
   () => {
-    recipients.value = makeRecipients(action)
+    recipients.value = action.options.recipients.map((email) => ({
+      key: recipientKey++,
+      email,
+    }))
   },
   { immediate: true },
 )
@@ -166,6 +194,43 @@ watch(
 .action-label {
   @mixin h6;
   font-size: 16px;
+}
+.email-options {
+  label {
+    display: block;
+    margin-top: 12px;
+    @mixin title-bold 13px;
+  }
+  input,
+  textarea {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    padding: 8px;
+    border: 1px solid $grey-300;
+    border-radius: 4px;
+    resize: vertical;
+    @mixin text 14px;
+  }
+  p {
+    margin: 8px 0;
+    color: $grey-700;
+    @mixin text 13px;
+  }
+}
+.email-columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  button {
+    padding: 4px 8px;
+    border: none;
+    border-radius: 4px;
+    background: $blue-100;
+    color: $color-primary;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
 }
 .recipients-label {
   @mixin title-bold 13px;

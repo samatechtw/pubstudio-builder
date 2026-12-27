@@ -18,7 +18,7 @@ use crate::api_context::ApiContext;
 use super::{
     custom_data::parse_request_data,
     helpers::{parse_event_info, validate_column_names, validate_table_name},
-    trigger_table_events::trigger_update_row,
+    trigger_table_events::trigger_row_events,
     validate_row_data::validate_row_data,
 };
 
@@ -119,7 +119,8 @@ pub async fn update_row(
         old_row.remove(&edit.code_column);
         event_row.remove(&edit.code_column);
     }
-    let triggered = trigger_update_row(context, &table.name, events, &old_row, &event_row).await?;
+    let triggered =
+        trigger_row_events(context, &table.name, events, Some(&old_row), &event_row).await;
 
     if public {
         updated_row.clear();
