@@ -11,7 +11,7 @@ use super::{
         map_custom_table_err, parse_event_info, validate_column_names,
         validate_custom_data_allowance, validate_table_name,
     },
-    trigger_table_events::trigger_add_row,
+    trigger_table_events::trigger_row_events,
     validate_row_data::validate_row_data,
 };
 
@@ -66,7 +66,7 @@ pub async fn add_row(
     if let Some(edit) = table.public_access.update {
         row.remove(&edit.code_column);
     }
-    let triggered = trigger_add_row(context, &table.name, events, row).await?;
+    let triggered = trigger_row_events(context, &table.name, events, None, &row).await;
 
     Ok(AddRowResponse {
         id,

@@ -1,6 +1,6 @@
 <template>
   <Modal
-    :show="show"
+    :show="true"
     cls="edit-actions-modal"
     :cancelByClickingOutside="false"
     escapeEvent="keyup"
@@ -20,6 +20,7 @@
         :triggers="triggers"
         :eventTypes="eventTypes"
         :action="event"
+        :columns="columns"
         @update:action="newEvents[index] = $event"
         @removeAction="removeAction(index)"
       />
@@ -43,29 +44,36 @@
 <script lang="ts" setup>
 import { ErrorMessage, Modal, PSButton } from '@pubstudio/frontend/ui-widgets'
 import {
-  EmailRowOptions,
   ICustomTableEvent,
   ICustomTableViewModel,
 } from '@pubstudio/shared/type-api-site-custom-data'
 import { useI18n } from 'petite-vue-i18n'
-import { ref, toRefs, watch } from 'vue'
+import { ref, toRefs } from 'vue'
 import { useDataTable } from '../lib/use-data-table'
 import EditActionRow from './EditActionRow.vue'
 import { checkRecipientsError } from '../lib/check-recipients-error'
 
 const props = defineProps<{
-  show: boolean
   siteId: string
-  table: ICustomTableViewModel | undefined
+  table: ICustomTableViewModel
 }>()
-const { table, show, siteId } = toRefs(props)
+const { table, siteId } = toRefs(props)
 const emit = defineEmits<{
   (e: 'cancel'): void
+  (e: 'changed', table: ICustomTableViewModel): void
 }>()
 
 const { t } = useI18n()
 
-const newEvents = ref<ICustomTableEvent[]>([])
+const columns = ['id', ...Object.keys(table.value.columns)].filter(
+  (name) => name !== table.value.public_access.update?.code_column,
+)
+const newEvents = ref<ICustomTableEvent[]>(
+  table.value.events.map(({ options, ...event }) => ({
+    ...event,
+    options: { ...options, recipients: [...options.recipients] },
+  })),
+)
 const error = ref()
 const saving = ref(false)
 
@@ -78,12 +86,6 @@ const selectEntry = (key: string) => {
 
 const triggers = [selectEntry('AddRow'), selectEntry('UpdateRow')]
 const eventTypes = [selectEntry('EmailRow')]
-
-watch(table, (newTable) => {
-  if (newTable) {
-    newEvents.value = [...newTable.events]
-  }
-})
 
 const addAction = () => {
   newEvents.value.push({
@@ -103,32 +105,29 @@ const validateEvents = (): boolean => {
     return false
   }
   for (const event of newEvents.value) {
-    const options = event.options as EmailRowOptions
-    if (event.event_type === 'EmailRow' && options && 'recipients' in options) {
-      const err = checkRecipientsError(options.recipients)
-      if (err) {
-        error.value = t('errors.CustomDataInvalidEmail')
-        return false
-      }
+    if (checkRecipientsError(event.options.recipients)) {
+      error.value = t('errors.CustomDataInvalidEmail')
+      return false
     }
   }
   return true
 }
 
 const save = async () => {
-  if (table.value) {
-    if (!validateEvents()) {
-      return
-    }
-    const { errorKey, updateTableEvents } = useDataTable(siteId)
-    saving.value = true
-    await updateTableEvents(table.value.name, newEvents.value)
-    saving.value = false
-    if (errorKey.value) {
-      error.value = t(errorKey.value)
-    } else {
-      emit('cancel')
-    }
+  if (!validateEvents()) return
+  const { errorKey, updateTableEvents } = useDataTable(siteId)
+  for (const { options } of newEvents.value) {
+    if (!options.subject?.trim()) delete options.subject
+    if (!options.body?.trim()) delete options.body
+  }
+  saving.value = true
+  await updateTableEvents(table.value.name, newEvents.value)
+  saving.value = false
+  if (errorKey.value) {
+    error.value = t(errorKey.value)
+  } else {
+    emit('changed', { ...table.value, events: newEvents.value })
+    emit('cancel')
   }
 }
 </script>
@@ -139,9 +138,9 @@ const save = async () => {
 .edit-actions-modal {
   .modal-inner {
     max-height: 95%;
-    overflow-y: scroll;
+    overflow-y: auto;
     max-width: 90%;
-    width: 480px;
+    width: 560px;
   }
 }
 
@@ -149,7 +148,7 @@ const save = async () => {
   @mixin flex-col;
   align-items: center;
   justify-content: center;
-  margin-top: 16px;
+  margin-top: 4px;
 }
 .add-action {
   @mixin text-medium 14px;
@@ -158,7 +157,7 @@ const save = async () => {
   cursor: pointer;
 }
 .edit-actions-buttons {
-  margin-top: 24px;
+  margin-top: 16px;
 }
 .save-button {
   margin-right: 24px;

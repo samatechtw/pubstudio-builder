@@ -24,11 +24,13 @@ export type ICustomTableColumns = Record<string, ICustomTableColumn>
 export interface ICustomTableEvent {
   event_type: ICustomTableEventType
   trigger: ICustomTableEventTrigger
-  options: unknown
+  options: EmailRowOptions
 }
 
 export interface EmailRowOptions {
   recipients: string[]
+  subject?: string
+  body?: string
 }
 
 export type ICustomTableEventType = 'EmailRow'
