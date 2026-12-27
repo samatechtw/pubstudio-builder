@@ -301,7 +301,7 @@ describe('parseJsonField', () => {
 
 it('prerenders a lazy YouTube iframe or a thumbnail that requires hydration', async () => {
   const player = structuredClone(youtube)
-  player.inputs!.url.is = 'https://youtube.com/watch?v=aB0_12-xYZ9&start=3'
+  player.inputs!.videoId.is = 'aB0_12-xYZ9'
   const input = () =>
     makeInput((site) => {
       const root = site.pages['/home'].root
@@ -320,4 +320,10 @@ it('prerenders a lazy YouTube iframe or a thumbnail that requires hydration', as
   expect(body).not.toContain('<iframe')
   expect(body).toContain('<img src="/poster.jpg"')
   expect(poster.blockers).toContain(`YouTube thumbnail on component ${player.id}`)
+
+  player.inputs!.videoId.is = 'aB0_12-xYZ9?autoplay=1'
+  const invalid = await generateSite(input(), { noJs: true })
+  const invalidBody = invalid.pages.find((p) => p.route === '/')!.body
+  expect(invalidBody).not.toContain('/poster.jpg')
+  expect(invalidBody).not.toContain('<iframe')
 })

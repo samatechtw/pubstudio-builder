@@ -134,23 +134,26 @@ it('loads the preview player on click and resets when the video changes', async 
   const { child, container, mount } = setupPage('preview')
   Object.assign(child, structuredClone(youtube), { content: undefined })
   const inputs = child.inputs!
-  inputs.url.is = 'https://youtu.be/aB0_12-xYZ9?start=3'
+  inputs.videoId.is = 'aB0_12-xYZ9'
   inputs.thumbnail.is = '/cover.jpg'
   mount()
   expect(container.querySelector('iframe')).toBeNull()
-  const button = container.querySelector<HTMLButtonElement>(
-    'button[aria-label="Play YouTube video"]',
-  )!
-  expect(button.querySelector('img')?.getAttribute('src')).toBe('/cover.jpg')
-  button.click()
+  const playButton = () =>
+    container.querySelector<HTMLButtonElement>('button[aria-label="Play YouTube video"]')!
+  expect(playButton().querySelector('img')?.getAttribute('src')).toBe('/cover.jpg')
+  playButton().click()
   await nextTick()
   expect(container.querySelector('iframe')?.src).toBe(
     'https://www.youtube-nocookie.com/embed/aB0_12-xYZ9?autoplay=1',
   )
-  inputs.url.is = 'https://youtu.be/12345678901'
+  inputs.thumbnail.is = ''
+  await nextTick()
+  expect(container.querySelector('iframe')?.getAttribute('loading')).toBe('lazy')
+  inputs.thumbnail.is = '/cover.jpg'
+  await nextTick()
+  playButton().click()
+  await nextTick()
+  inputs.videoId.is = '12345678901'
   await nextTick()
   expect(container.querySelector('iframe')).toBeNull()
-  inputs.url.is = 'invalid'
-  await nextTick()
-  expect(container.querySelector('button[aria-label="Play YouTube video"]')).toBeNull()
 })

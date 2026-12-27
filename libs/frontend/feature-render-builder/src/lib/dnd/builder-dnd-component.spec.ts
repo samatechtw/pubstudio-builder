@@ -25,7 +25,7 @@ it('keeps the YouTube wrapper selectable and inserts new components beside it', 
   onTestFinished(() => app.unmount())
   const wrapper = container.querySelector<HTMLElement>('#' + player.id)!
   expect(wrapper.textContent).toBe('YouTube')
-  player.inputs!.url.is = 'https://youtu.be/aB0_12-xYZ9'
+  player.inputs!.videoId.is = 'aB0_12-xYZ9'
   await nextTick()
   const frame = wrapper.querySelector('iframe')!
   expect(frame.style.pointerEvents).toBe('none')

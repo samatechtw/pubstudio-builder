@@ -7,7 +7,7 @@ export const youtube: IComponent = {
   name: 'YouTube',
   tag: Tag.YouTube,
   inputs: {
-    url: { name: 'url', type: ComponentArgPrimitive.String, is: '' },
+    videoId: { name: 'videoId', type: ComponentArgPrimitive.String, is: '' },
     thumbnail: { name: 'thumbnail', type: ComponentArgPrimitive.String, is: '' },
   },
   style: {

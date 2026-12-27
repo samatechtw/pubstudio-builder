@@ -29,22 +29,24 @@ import { Assets, Modal, PSButton } from '@pubstudio/frontend/ui-widgets'
 import { useSiteSource } from '@pubstudio/frontend/feature-site-store'
 import { pushGroupCommands } from '@pubstudio/frontend/feature-build'
 import { makeSetInputData } from '@pubstudio/frontend/util-command-data'
-import { parseYouTubeId, youtubeInputs } from '@pubstudio/frontend/util-render'
+import { youtubeInputs } from '@pubstudio/frontend/util-render'
 import { CommandType, ICommand } from '@pubstudio/shared/type-command'
 import { ComponentArgPrimitive } from '@pubstudio/shared/type-site'
+import { parseYouTubeId } from '../lib/parse-youtube-id'
 
 const { t } = useI18n()
 const { editor, site } = useSiteSource()
 const show = ref(false)
 const url = ref('')
 const thumbnail = ref('')
-const invalid = computed(() => !!url.value.trim() && !parseYouTubeId(url.value))
+const videoId = computed(() => parseYouTubeId(url.value) ?? '')
+const invalid = computed(() => !!url.value.trim() && !videoId.value)
 
 const open = () => {
   const component = editor.value?.selectedComponent
   if (component) {
     const inputs = youtubeInputs(site.value.context, component)
-    url.value = inputs.url
+    url.value = inputs.videoId ? `https://www.youtube.com/watch?v=${inputs.videoId}` : ''
     thumbnail.value = inputs.thumbnail
     show.value = true
   }
@@ -55,7 +57,7 @@ const save = () => {
     return
   }
   const commands: ICommand[] = []
-  const values = { url: url.value.trim(), thumbnail: thumbnail.value.trim() }
+  const values = { videoId: videoId.value, thumbnail: thumbnail.value.trim() }
   for (const [name, is] of Object.entries(values)) {
     const data = makeSetInputData(editor.value?.selectedComponent, name, {
       name,
