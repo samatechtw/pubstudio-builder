@@ -96,7 +96,11 @@ describe('Update Custom Table', () => {
         {
           event_type: 'EmailRow',
           trigger: 'AddRow',
-          options: { recipients: ['test@samatech.tw'] },
+          options: {
+            recipients: ['test@samatech.tw'],
+            subject: 'Message from ${name}',
+            body: '${email}\n${message}',
+          },
         },
         {
           event_type: 'EmailRow',
@@ -173,6 +177,24 @@ describe('Update Custom Table', () => {
           status: 400,
         })
     })
+
+    it.each([{ subject: 'x'.repeat(201) }, { body: 'x'.repeat(10001) }, { html: true }])(
+      'rejects invalid email template options %#',
+      async (options) => {
+        data.events = [
+          {
+            event_type: 'EmailRow',
+            trigger: 'AddRow',
+            options: { recipients: ['test@samatech.tw'], ...options },
+          },
+        ]
+        await api
+          .post(testEndpoint(siteId))
+          .set('Authorization', adminAuth)
+          .send(payload)
+          .expect(400)
+      },
+    )
 
     it('when table event includes EmailRow with too many recipients', async () => {
       data.events = [

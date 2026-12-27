@@ -69,3 +69,14 @@ cargo +nightly udeps
 cd site-api
 cargo +nightly udeps
 ```
+
+## Custom data email rollbacks
+
+Deploy Site API support for `EmailRowOptions.subject` and `body` to all instances before
+enabling the builder fields. Older binaries reject stored events containing either key,
+even if null, and can return errors after writing a row.
+
+To roll back, disable the builder fields first. Keep the Site API on a compatible build
+or cherry-pick `feat: accept optional custom data email templates` onto the rollback
+release. Test adding and updating rows with saved templates before switching traffic.
+This preserves the templates and uses the default emails until rendering is restored.

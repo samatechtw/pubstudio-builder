@@ -45,6 +45,9 @@ pub enum EventTrigger {
     // Add more event triggers here
 }
 
+pub const MAX_EMAIL_SUBJECT: u64 = 200;
+pub const MAX_EMAIL_BODY: u64 = 10000;
+
 fn validate_email_row_options(data: &EmailRowOptions) -> Result<(), ValidationError> {
     validate_vec_item_lengths(&data.recipients, 0, 100)
 }
@@ -55,4 +58,10 @@ fn validate_email_row_options(data: &EmailRowOptions) -> Result<(), ValidationEr
 pub struct EmailRowOptions {
     #[validate(length(min = 1, max = 10))]
     pub recipients: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[validate(length(max = "MAX_EMAIL_SUBJECT"))]
+    pub subject: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[validate(length(max = "MAX_EMAIL_BODY"))]
+    pub body: Option<String>,
 }
