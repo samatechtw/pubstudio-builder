@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { Tag } from '@pubstudio/shared/type-site'
 import { moveAbsoluteComponent, moveComponent } from '@pubstudio/frontend/feature-build'
 import { activeBreakpoint, site } from '@pubstudio/frontend/feature-site-source'
 import { builderContext } from '@pubstudio/frontend/util-builder'
@@ -77,4 +78,13 @@ it.each([
   expect(target.dndState.value?.hoverSelf).toBe(true)
   target.drop(event(shift))
   expect(moveComponent).toHaveBeenCalledOnce()
+})
+
+it('does not drop children into a YouTube player', () => {
+  const { target, event } = startDrag('relative')
+  site.value.context.components.sibling.tag = Tag.YouTube
+  target.dragover(event(false))
+  expect(target.dndState.value?.hoverSelf).toBeFalsy()
+  target.drop(event(false))
+  expect(moveComponent).not.toHaveBeenCalled()
 })

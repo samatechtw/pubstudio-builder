@@ -25,6 +25,7 @@ export enum Tag {
   Ol = 'ol',
   Li = 'li',
   Video = 'video',
+  YouTube = 'youtube',
   Vue = 'vue',
   Canvas = 'canvas',
 }

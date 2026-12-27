@@ -1982,6 +1982,7 @@ Insert a complete builtin from read({builtins:true}) with its children, styles a
         "ol",
         "li",
         "video",
+        "youtube",
         "vue",
         "canvas"
       ]

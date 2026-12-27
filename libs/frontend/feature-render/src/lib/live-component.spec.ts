@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { youtube } from '@pubstudio/frontend/util-builtin'
 import { deserializeSite } from '@pubstudio/frontend/util-site-deserialize'
 import { mockSerializedSite } from '@pubstudio/frontend/util-test-mock'
 import { ComponentArgPrimitive, ISite } from '@pubstudio/shared/type-site'
@@ -127,4 +128,29 @@ it('allows private pages only in preview', () => {
     mount()
     expect(!!container.querySelector('#sibling')).toBe(mode === 'preview')
   }
+})
+
+it('loads the preview player on click and resets when the video changes', async () => {
+  const { child, container, mount } = setupPage('preview')
+  Object.assign(child, structuredClone(youtube), { content: undefined })
+  const inputs = child.inputs!
+  inputs.url.is = 'https://youtu.be/aB0_12-xYZ9?start=3'
+  inputs.thumbnail.is = '/cover.jpg'
+  mount()
+  expect(container.querySelector('iframe')).toBeNull()
+  const button = container.querySelector<HTMLButtonElement>(
+    'button[aria-label="Play YouTube video"]',
+  )!
+  expect(button.querySelector('img')?.getAttribute('src')).toBe('/cover.jpg')
+  button.click()
+  await nextTick()
+  expect(container.querySelector('iframe')?.src).toBe(
+    'https://www.youtube-nocookie.com/embed/aB0_12-xYZ9?autoplay=1',
+  )
+  inputs.url.is = 'https://youtu.be/12345678901'
+  await nextTick()
+  expect(container.querySelector('iframe')).toBeNull()
+  inputs.url.is = 'invalid'
+  await nextTick()
+  expect(container.querySelector('button[aria-label="Play YouTube video"]')).toBeNull()
 })

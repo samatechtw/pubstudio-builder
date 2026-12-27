@@ -90,7 +90,7 @@ export const onDrag = (options: IOnDragOptions): IDropProps => {
         (hoverCmp.tag === 'img' && isFile) ||
         (hoverCmp.id !== dragCmpParentId &&
           !hoverCmp.content &&
-          !['img', 'vue'].includes(hoverCmp.tag) &&
+          !['img', 'vue', 'youtube'].includes(hoverCmp.tag) &&
           !hoverCmp.customSourceId)
       ) {
         dropProps.hoverSelf = true

@@ -17,6 +17,7 @@ export const selectAddParent = (
     tag === Tag.Input ||
     tag === Tag.Textarea ||
     tag === Tag.Vue ||
+    tag === Tag.YouTube ||
     tag === Tag.Span ||
     customSourceId
   ) {

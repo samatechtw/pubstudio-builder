@@ -26,6 +26,7 @@
         :text="t('build.video')"
         :builtinComponentId="video.id"
       />
+      <NewComponent class="new-youtube" text="YouTube" :builtinComponentId="youtube.id" />
       <NewComponent
         class="new-captioned-image"
         :text="t('build.captioned_image')"
@@ -205,6 +206,7 @@ import {
   imageCarousel,
   imageGallery,
   video,
+  youtube,
 } from '@pubstudio/frontend/util-builtin'
 import {
   ContactFormWalkthroughModal,

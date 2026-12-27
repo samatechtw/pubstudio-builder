@@ -2,6 +2,7 @@ import {
   IContent,
   RenderModeType,
   renderVueComponent,
+  renderYouTube,
 } from '@pubstudio/frontend/util-render'
 import { RouterLink } from '@pubstudio/frontend/util-router'
 import { getSiteRouter } from '@pubstudio/frontend/util-runtime'
@@ -68,6 +69,10 @@ export const LiveComponent = defineComponent({
         renderMode.value,
         events.value.native,
       )
+
+      if (component.value.tag === 'youtube') {
+        return h('div', props, [renderYouTube(site.value.context, component.value)])
+      }
 
       let renderProps = props
       let children: IContent

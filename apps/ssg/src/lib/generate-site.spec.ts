@@ -1,4 +1,5 @@
 import { mockSerializedSite } from '@pubstudio/frontend/util-test-mock'
+import { youtube } from '@pubstudio/frontend/util-builtin'
 import { deserializedHelper } from '@pubstudio/frontend/util-site-deserialize'
 import { ComponentArgPrimitive, ISerializedSite, Tag } from '@pubstudio/shared/type-site'
 import { generateSite, renderPageBody } from './generate-site'
@@ -296,4 +297,27 @@ describe('parseJsonField', () => {
     expect(parseJsonField(undefined)).toBeUndefined()
     expect(parseJsonField(null)).toBeUndefined()
   })
+})
+
+it('prerenders a lazy YouTube iframe or a thumbnail that requires hydration', async () => {
+  const player = structuredClone(youtube)
+  player.inputs!.url.is = 'https://youtube.com/watch?v=aB0_12-xYZ9&start=3'
+  const input = () =>
+    makeInput((site) => {
+      const root = site.pages['/home'].root
+      root.children = [{ ...player, parentId: root.id }]
+    })
+  const direct = await generateSite(input(), { noJs: true })
+  const html = direct.pages.find((p) => p.route === '/')!.body
+  expect(html).toContain(
+    '<iframe src="https://www.youtube-nocookie.com/embed/aB0_12-xYZ9"',
+  )
+  expect(html).toContain('loading="lazy"')
+  expect(html).not.toContain('pointer-events:none')
+  player.inputs!.thumbnail.is = '/poster.jpg'
+  const poster = await generateSite(input())
+  const body = poster.pages.find((p) => p.route === '/')!.body
+  expect(body).not.toContain('<iframe')
+  expect(body).toContain('<img src="/poster.jpg"')
+  expect(poster.blockers).toContain(`YouTube thumbnail on component ${player.id}`)
 })
