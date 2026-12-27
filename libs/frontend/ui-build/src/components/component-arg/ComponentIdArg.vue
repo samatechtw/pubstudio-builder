@@ -1,7 +1,12 @@
 <template>
-  <div class="component-id-arg">
+  <div
+    class="component-id-arg"
+    @mouseenter="hovering = true"
+    @mouseleave="hovering = false"
+  >
     <STMultiselect
       :value="value?.toString()"
+      :forceLabel="target?.name"
       :placeholder="t('build.component_id')"
       :options="components"
       labelKey="label"
@@ -26,12 +31,15 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, onBeforeUnmount } from 'vue'
+import { computed, onBeforeUnmount, ref, watchEffect } from 'vue'
 import { useI18n } from 'petite-vue-i18n'
 import { STMultiselect } from '@samatech/vue-components'
 import { IBehaviorArg, IComponentInput } from '@pubstudio/shared/type-site'
 import { IUpdateComponentArgPayload } from './i-update-component-arg-payload'
-import { componentPicker } from '@pubstudio/frontend/feature-build-event'
+import {
+  componentPicker,
+  hoveredComponentArgId,
+} from '@pubstudio/frontend/feature-build-event'
 import { useSiteSource } from '@pubstudio/frontend/feature-site-store'
 
 const { t } = useI18n()
@@ -44,6 +52,20 @@ const props = defineProps<{
   arg: IComponentInput | IBehaviorArg
   value: unknown
 }>()
+
+const hovering = ref(false)
+const target = computed(
+  () => site.value.context.components[props.value?.toString() ?? ''],
+)
+
+watchEffect((onCleanup) => {
+  if (hovering.value && target.value) {
+    hoveredComponentArgId.value = target.value.id
+    onCleanup(() => {
+      hoveredComponentArgId.value = undefined
+    })
+  }
+})
 
 const components = computed(() =>
   Object.values(site.value.context.components).map(({ id, name }) => ({

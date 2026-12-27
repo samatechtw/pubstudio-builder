@@ -1,5 +1,5 @@
 <template>
-  <div class="build-content">
+  <div class="build-content" :class="{ picking: componentPicker }">
     <ComponentEditBar />
     <div :id="buildContentWindowId" ref="contentWindowRef">
       <div
@@ -35,6 +35,7 @@ import { setBuilderWidth } from '@pubstudio/frontend/data-access-command'
 import { useRenderBuilder } from '@pubstudio/frontend/feature-render-builder'
 import { useSiteSource } from '@pubstudio/frontend/feature-site-store'
 import { builderContext } from '@pubstudio/frontend/util-builder'
+import { componentPicker } from '@pubstudio/frontend/feature-build-event'
 import { BuildDndOverlay } from '@pubstudio/frontend/feature-build-overlay'
 import ComponentEditBar from './ComponentEditBar.vue'
 
@@ -149,6 +150,10 @@ onUnmounted(() => {
 
 .build-content {
   @mixin flex-col;
+  &.picking,
+  &.picking :deep(*) {
+    cursor: crosshair !important;
+  }
   width: 100%;
   height: $view-height;
   background-color: white;

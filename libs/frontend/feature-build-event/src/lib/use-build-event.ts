@@ -128,6 +128,17 @@ export const useBuildEvent = () => {
     return { component, instanceId }
   }
 
+  const pickerTarget = (target: HTMLElement) => {
+    const id =
+      target.dataset.componentId ||
+      target.closest('.component-content-container, .svg-container')?.parentElement?.id ||
+      target.closest('[id]')?.id
+    if (id === buildContentWindowInnerId) {
+      return activePage.value?.root
+    }
+    return id ? canvasComponent(id).component : undefined
+  }
+
   // Capture before empty text placeholders run their own selection handler.
   const handlePick = (event: Event) => {
     const target = event.target as HTMLElement
@@ -139,18 +150,9 @@ export const useBuildEvent = () => {
     if (event.type === 'mousedown') {
       return
     }
-    const id =
-      target.dataset.componentId ||
-      target.closest('.component-content-container, .svg-container')?.parentElement?.id ||
-      target.closest('[id]')?.id
-    if (id) {
-      const component =
-        id === buildContentWindowInnerId
-          ? activePage.value?.root
-          : canvasComponent(id).component
-      if (component) {
-        pickComponent(component.id)
-      }
+    const component = pickerTarget(target)
+    if (component) {
+      pickComponent(component.id)
     }
   }
 
@@ -402,6 +404,10 @@ export const useBuildEvent = () => {
       return
     }
     const target = e.target as HTMLElement
+    if (editor && componentPicker.value) {
+      editor.hoveredComponent = isRenderer(target) ? pickerTarget(target) : undefined
+      return
+    }
 
     const componentId =
       target?.id ||
