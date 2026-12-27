@@ -44,6 +44,7 @@ defineProps<{
   @mixin text 14px;
   width: 50%;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
 }
 .name {
@@ -56,6 +57,7 @@ defineProps<{
   margin: 0 4px;
 }
 .item {
+  min-width: 0;
   margin-left: 6px;
   width: 50%;
 }

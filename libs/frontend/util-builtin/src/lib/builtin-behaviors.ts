@@ -91,7 +91,7 @@ export const toggleHidden: IBehavior = {
   args: {
     id: {
       name: 'id',
-      type: ComponentArgPrimitive.String,
+      type: ComponentArgPrimitive.Component,
       help: 'The ID of the component which will be toggled',
     },
   },
@@ -106,7 +106,7 @@ export const setHidden: IBehavior = {
   args: {
     id: {
       name: 'id',
-      type: ComponentArgPrimitive.String,
+      type: ComponentArgPrimitive.Component,
       help: 'The ID of the component which will be hidden',
     },
     hide: {
@@ -147,7 +147,7 @@ export const clearFormErrorBehavior: IBehavior = {
   args: {
     errorId: {
       name: 'errorId',
-      type: ComponentArgPrimitive.String,
+      type: ComponentArgPrimitive.Component,
       help: 'The ID of the error component',
     },
   },
@@ -215,22 +215,22 @@ export const contactFormBehavior: IBehavior = {
     },
     emailId: {
       name: 'emailId',
-      type: ComponentArgPrimitive.String,
+      type: ComponentArgPrimitive.Component,
       help: 'The ID of the email input component',
     },
     messageId: {
       name: 'messageId',
-      type: ComponentArgPrimitive.String,
+      type: ComponentArgPrimitive.Component,
       help: 'The ID of the message input component',
     },
     nameId: {
       name: 'nameId',
-      type: ComponentArgPrimitive.String,
+      type: ComponentArgPrimitive.Component,
       help: 'The ID of the contact name input component (optional)',
     },
     errorId: {
       name: 'errorId',
-      type: ComponentArgPrimitive.String,
+      type: ComponentArgPrimitive.Component,
       help: 'The ID of the error component',
     },
     apiEmailField: {
@@ -263,17 +263,17 @@ export const mailingListBehavior: IBehavior = {
     },
     emailId: {
       name: 'emailId',
-      type: ComponentArgPrimitive.String,
+      type: ComponentArgPrimitive.Component,
       help: 'The ID of the email input component',
     },
     nameId: {
       name: 'nameId',
-      type: ComponentArgPrimitive.String,
+      type: ComponentArgPrimitive.Component,
       help: 'The ID of the mailing list name input component (optional)',
     },
     errorId: {
       name: 'errorId',
-      type: ComponentArgPrimitive.String,
+      type: ComponentArgPrimitive.Component,
       help: 'The ID of the error component',
     },
     apiEmailField: {
@@ -301,12 +301,12 @@ const showLightboxBehavior: IBehavior = {
     },
     lightboxId: {
       name: 'lightboxId',
-      type: ComponentArgPrimitive.String,
+      type: ComponentArgPrimitive.Component,
       help: 'Lightbox component ID',
     },
     loaderId: {
       name: 'loaderId',
-      type: ComponentArgPrimitive.String,
+      type: ComponentArgPrimitive.Component,
       help: 'Image loader component ID',
     },
   },
@@ -365,7 +365,7 @@ const hideLightboxBehavior: IBehavior = {
   args: {
     lightboxId: {
       name: 'lightboxId',
-      type: ComponentArgPrimitive.String,
+      type: ComponentArgPrimitive.Component,
       help: 'Lightbox component ID',
     },
     onKey: {
@@ -392,7 +392,7 @@ const lightboxImageLoadBehavior: IBehavior = {
   args: {
     loaderId: {
       name: 'loaderId',
-      type: ComponentArgPrimitive.String,
+      type: ComponentArgPrimitive.Component,
       help: 'Image loader component ID',
     },
   },
@@ -413,7 +413,7 @@ const updateNavIndex: IBehavior = {
   args: {
     navDataId: {
       name: 'navDataId',
-      type: ComponentArgPrimitive.String,
+      type: ComponentArgPrimitive.Component,
       help: 'ID of nav data stored in window',
     },
     onKey: {
@@ -445,7 +445,7 @@ const downloadImageBehavior: IBehavior = {
   args: {
     imageId: {
       name: 'imageId',
-      type: ComponentArgPrimitive.String,
+      type: ComponentArgPrimitive.Component,
       help: 'Lightbox image component ID',
     },
   },

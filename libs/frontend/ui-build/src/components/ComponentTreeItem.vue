@@ -70,7 +70,11 @@ import { computed, toRefs } from 'vue'
 import { Caret } from '@pubstudio/frontend/ui-widgets'
 import { IComponent } from '@pubstudio/shared/type-site'
 import { useDragDrop } from '@pubstudio/frontend/feature-render-builder'
-import { closeMixinMenuOnComponentChange } from '@pubstudio/frontend/feature-build-event'
+import {
+  closeMixinMenuOnComponentChange,
+  componentPicker,
+  pickComponent,
+} from '@pubstudio/frontend/feature-build-event'
 import { useSiteSource } from '@pubstudio/frontend/feature-site-store'
 import {
   collapseComponentTreeItem,
@@ -149,7 +153,12 @@ const toggleHidden = () => {
   toggleComponentHidden(site.value.editor, component.value.id)
 }
 
-const selectComponent = () => {
+const selectComponent = (event: MouseEvent) => {
+  if (componentPicker.value) {
+    event.stopPropagation()
+    pickComponent(component.value.id)
+    return
+  }
   const componentChanged = setSelectedComponent(site.value, component.value, {
     expandTree: false,
     closeMixinMenu: false,
