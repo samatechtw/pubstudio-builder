@@ -1,0 +1,3 @@
+ALTER TABLE sites ADD COLUMN bandwidth_notice_month TEXT NOT NULL DEFAULT '';
+ALTER TABLE sites ADD COLUMN bandwidth_notice INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE sites ADD COLUMN custom_data_notice INTEGER NOT NULL DEFAULT 0;
