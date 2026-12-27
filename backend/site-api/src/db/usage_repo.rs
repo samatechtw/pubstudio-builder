@@ -1,18 +1,34 @@
 use std::{collections::HashMap, sync::Arc};
 
 use async_trait::async_trait;
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use lib_shared_site_api::{cache::app_cache::SiteUsageCache, db::separated::Separated};
 use lib_shared_types::entity::site_api::site_usage_entity::{SiteUsageEntity, SiteUsageTotals};
+use lib_shared_types::shared::site::SiteType;
 use sqlx::{sqlite::SqliteRow, Error, QueryBuilder, Row, Sqlite, SqlitePool};
 
 use super::site_db_pool_manager::SqlitePoolConnection;
 
 pub type DynUsageRepo = Arc<dyn UsageRepoTrait + Send + Sync>;
 
+#[derive(sqlx::FromRow)]
+pub struct SiteUsageCheck {
+    pub id: String,
+    pub owner_email: String,
+    pub site_type: SiteType,
+    pub current_bandwidth: u64,
+    pub bandwidth: u64,
+    pub month: String,
+    pub bandwidth_notice_month: String,
+    pub bandwidth_notice: u8,
+    pub custom_data_notice: u8,
+}
+
 #[async_trait]
 pub trait UsageRepoTrait {
     async fn get_db_conn(&self) -> Result<SqlitePoolConnection, Error>;
+    async fn list_usage_checks(&self, now: DateTime<Utc>) -> Result<Vec<SiteUsageCheck>, Error>;
+    async fn save_notices(&self, site: &SiteUsageCheck) -> Result<(), Error>;
     async fn insert_usage(&self, cache: &SiteUsageCache) -> Result<(), Error>;
     async fn list_usages_by_site_id(&self, site_id: &str) -> Result<Vec<SiteUsageEntity>, Error>;
     async fn list_latest_usages(&self) -> Result<Vec<SiteUsageEntity>, Error>;
@@ -45,6 +61,46 @@ fn map_to_usage_entity(row: SqliteRow) -> Result<SiteUsageEntity, Error> {
 impl UsageRepoTrait for UsageRepo {
     async fn get_db_conn(&self) -> Result<SqlitePoolConnection, Error> {
         return self.metadata_db_pool.acquire().await;
+    }
+
+    async fn list_usage_checks(&self, now: DateTime<Utc>) -> Result<Vec<SiteUsageCheck>, Error> {
+        // At midnight on the 1st, check the closing month but refresh the cache for the new one.
+        sqlx::query_as(
+            r#"
+            WITH usage AS (
+                SELECT site_id, strftime('%Y-%m', end_time, '-1 hour') AS month, total_bandwidth
+                FROM site_usage
+                WHERE end_time >= datetime(?1, '-1 hour', 'start of month')
+            )
+            SELECT s.id, s.owner_email, s.site_type, s.bandwidth_notice_month,
+                   s.bandwidth_notice, s.custom_data_notice,
+                   strftime('%Y-%m', ?1, '-1 hour') AS month,
+                   SUM(CASE WHEN u.month = strftime('%Y-%m', ?1, '-1 hour')
+                       THEN u.total_bandwidth ELSE 0 END) AS bandwidth,
+                   SUM(CASE WHEN u.month = strftime('%Y-%m', ?1)
+                       THEN u.total_bandwidth ELSE 0 END) AS current_bandwidth
+            FROM sites s
+            LEFT JOIN usage u ON u.site_id = s.id
+            GROUP BY s.id
+            "#,
+        )
+        .bind(now)
+        .fetch_all(&self.metadata_db_pool)
+        .await
+    }
+
+    async fn save_notices(&self, site: &SiteUsageCheck) -> Result<(), Error> {
+        sqlx::query(
+            "UPDATE sites SET bandwidth_notice_month = ?, bandwidth_notice = ?,
+             custom_data_notice = ? WHERE id = ?",
+        )
+        .bind(&site.bandwidth_notice_month)
+        .bind(site.bandwidth_notice)
+        .bind(site.custom_data_notice)
+        .bind(&site.id)
+        .execute(&self.metadata_db_pool)
+        .await?;
+        Ok(())
     }
 
     async fn insert_usage(&self, cache: &SiteUsageCache) -> Result<(), Error> {
