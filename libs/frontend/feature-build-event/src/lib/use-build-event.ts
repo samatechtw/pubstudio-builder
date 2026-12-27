@@ -42,6 +42,7 @@ import {
   hotkeysDisabled,
   prosemirrorActive,
 } from './util-build-event'
+import { componentPicker, pickComponent } from './component-picker'
 import { calcNextHeight, calcNextWidth } from './util-resize'
 
 const clickEventType = document.ontouchstart !== null ? 'click' : 'touchend'
@@ -120,6 +121,39 @@ export const useBuildEvent = () => {
 
   let buildWindow: HTMLElement | null = null
 
+  const canvasComponent = (id: string) => {
+    const context = site.value.context
+    const instanceId = expandedInstanceId(context, id)
+    const component = context.components[id] ?? context.components[instanceId ?? '']
+    return { component, instanceId }
+  }
+
+  // Capture before empty text placeholders run their own selection handler.
+  const handlePick = (event: Event) => {
+    const target = event.target as HTMLElement
+    if (!componentPicker.value || !isRenderer(target)) {
+      return
+    }
+    event.preventDefault()
+    event.stopPropagation()
+    if (event.type === 'mousedown') {
+      return
+    }
+    const id =
+      target.dataset.componentId ||
+      target.closest('.component-content-container, .svg-container')?.parentElement?.id ||
+      target.closest('[id]')?.id
+    if (id) {
+      const component =
+        id === buildContentWindowInnerId
+          ? activePage.value?.root
+          : canvasComponent(id).component
+      if (component) {
+        pickComponent(component.id)
+      }
+    }
+  }
+
   const clickRenderer = (target: HTMLElement | undefined) => {
     setBuildSubmenu(editor.value, undefined)
     if (site.value.editor?.resizeData) {
@@ -133,10 +167,7 @@ export const useBuildEvent = () => {
       if (componentId) {
         // Clicking an expanded child selects the instance that owns it, and targets the
         // definition child it stands for so the menu can edit that child's overrides
-        const instanceId = expandedInstanceId(site.value.context, componentId)
-        const component =
-          site.value.context.components[componentId] ??
-          site.value.context.components[instanceId ?? '']
+        const { component, instanceId } = canvasComponent(componentId)
         const selectOptions: ISetSelectedComponentOptions = { closeMixinMenu: false }
         let componentChanged = false
         if (component) {
@@ -310,6 +341,10 @@ export const useBuildEvent = () => {
 
   const handleKeyup = (event: KeyboardEvent) => {
     checkShiftKey(event)
+    if (event.key === Keys.Escape && componentPicker.value) {
+      componentPicker.value = undefined
+      return
+    }
     // Special case for escape when prosemirror active
     if (
       event.key === Keys.Escape &&
@@ -483,12 +518,16 @@ export const useBuildEvent = () => {
     document.addEventListener('mousedown', handleMousedown)
     document.addEventListener('mouseup', handleMouseup)
     document.addEventListener('mouseleave', handleMouseleave)
+    document.addEventListener('mousedown', handlePick, true)
+    document.addEventListener(clickEventType, handlePick, true)
     document.addEventListener(clickEventType, handleClick)
     document.addEventListener('keyup', handleKeyup)
     document.addEventListener('keydown', handleKeydown)
     window.addEventListener('focus', handleFocus)
   })
   onUnmounted(() => {
+    document.removeEventListener('mousedown', handlePick, true)
+    document.removeEventListener(clickEventType, handlePick, true)
     document.removeEventListener(clickEventType, handleClick)
     document.removeEventListener('mousemove', handleMousemove)
     buildWindow?.removeEventListener('mouseleave', handleMouseleave)
