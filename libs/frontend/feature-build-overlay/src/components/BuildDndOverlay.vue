@@ -40,6 +40,10 @@ import {
 import { findStyles } from '@pubstudio/frontend/util-component'
 import { useSiteSource } from '@pubstudio/frontend/feature-site-store'
 import { debounce } from '@pubstudio/shared/util-debounce'
+import {
+  componentPicker,
+  hoveredComponentArgId,
+} from '@pubstudio/frontend/feature-build-event'
 import { builderContext } from '@pubstudio/frontend/util-builder'
 import { getPref } from '@pubstudio/frontend/data-access-command'
 import {
@@ -183,8 +187,17 @@ const linkTooltipStyle = computed(() => {
   return undefined
 })
 
-const getComponentHoverStyle = (componentId: string | undefined) => {
-  if (componentId === activePage.value?.root.id) {
+const hoverOverlayStyle = computed(() => {
+  const preview = !!componentPicker.value || !!hoveredComponentArgId.value
+  const componentId =
+    hoveredComponentArgId.value ||
+    builderContext.hoveredComponentIdInComponentTree.value ||
+    editor.value?.hoveredComponent?.id
+  if (
+    !preview &&
+    (!getPref(editor.value, 'componentMenuHover') ||
+      componentId === activePage.value?.root.id)
+  ) {
     return undefined
   }
   const dim = computeSelectionOverlay(editor.value, componentId)
@@ -196,20 +209,11 @@ const getComponentHoverStyle = (componentId: string | undefined) => {
       width: `${dim.width}px`,
       height: `${dim.height}px`,
       'background-color': hoverColor,
+      outline: preview ? '2px solid #3768ff' : undefined,
+      outlineOffset: '-2px',
     }
   }
   return undefined
-}
-
-const hoverOverlayStyle = computed(() => {
-  const show = getPref(editor.value, 'componentMenuHover')
-  if (!show) {
-    return undefined
-  }
-  const hoverId =
-    builderContext.hoveredComponentIdInComponentTree.value ||
-    editor.value?.hoveredComponent?.id
-  return getComponentHoverStyle(hoverId)
 })
 
 const debounceSetOverlays = debounce(

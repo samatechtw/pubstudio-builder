@@ -22,6 +22,7 @@
       :class="{
         [`cmp-title-${level}`]: true,
         selected: currentSelected,
+        picking: componentPicker,
       }"
       :draggable="canDrag"
       @click="selectComponent"

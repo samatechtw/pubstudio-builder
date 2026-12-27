@@ -167,6 +167,10 @@ const treeStyles = computed(() => {
         transform: rotate(90deg);
       }
     }
+    &.picking,
+    &.picking .component-name {
+      cursor: crosshair;
+    }
     &.selected {
       border-color: #3768ff;
     }
