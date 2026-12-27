@@ -23,6 +23,7 @@ import { svg } from './builtin-svg'
 import { text } from './builtin-text'
 import { textarea } from './builtin-textarea'
 import { video } from './builtin-video'
+import { youtube } from './builtin-youtube'
 import { viewCounter } from './builtin-view-counter'
 import { vueComponent } from './builtin-vue-component'
 
@@ -43,6 +44,7 @@ export const builtinComponents: Record<string, ISerializedComponent> = {
   [lightboxGallery.id]: lightboxGallery,
   [popup.id]: popup,
   [video.id]: video,
+  [youtube.id]: youtube,
   [captionedImage.id]: captionedImage,
   [backgroundImage.id]: backgroundImage,
   [svg.id]: svg,

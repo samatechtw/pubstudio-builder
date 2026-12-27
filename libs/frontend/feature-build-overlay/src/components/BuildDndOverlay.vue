@@ -8,6 +8,7 @@
   <div class="build-dnd-overlay build-component-hover" :style="hoverOverlayStyle" />
   <HoverEdges />
   <ImageEdit v-if="imageEditStyle" :componentId="selectedId" :style="imageEditStyle" />
+  <YouTubeEdit v-if="youtubeEditStyle" :key="selectedId" :style="youtubeEditStyle" />
   <VideoEdit v-if="videoEditStyle" :componentId="selectedId" :style="videoEditStyle" />
   <SvgEdit
     v-if="svgEditStyle && selectedId"
@@ -54,6 +55,7 @@ import { getAdjacentVideo } from '@pubstudio/frontend/util-component'
 import { computeHoverOverlayStyle } from '../lib/hover-overlay-style'
 import ImageEdit from './ImageEdit.vue'
 import VideoEdit from './VideoEdit.vue'
+import YouTubeEdit from './YouTubeEdit.vue'
 import HoverEdges from './HoverEdges.vue'
 import {
   selectionDimensions,
@@ -98,6 +100,13 @@ const imageEditStyle = computed(() => {
     }
   }
   return undefined
+})
+
+const youtubeEditStyle = computed(() => {
+  const dim = selectionDimensions.value
+  return dim && editor.value?.selectedComponent?.tag === Tag.YouTube
+    ? editStylePos(dim)
+    : undefined
 })
 
 const videoEditStyle = computed(() => {

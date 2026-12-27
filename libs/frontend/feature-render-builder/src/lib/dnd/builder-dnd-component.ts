@@ -1,5 +1,5 @@
 import { builderContext } from '@pubstudio/frontend/util-builder'
-import { RenderMode } from '@pubstudio/frontend/util-render'
+import { RenderMode, renderYouTube } from '@pubstudio/frontend/util-render'
 import { IComponent, ISite, Tag } from '@pubstudio/shared/type-site'
 import { computed, defineComponent, h, PropType, toRefs } from 'vue'
 import { computePropsContent } from '../render-builder'
@@ -109,6 +109,9 @@ export const BuilderDndComponent = defineComponent({
         tabindex: '-1',
       } as Record<string, unknown>
 
+      if (tag === Tag.YouTube) {
+        return h('div', props, [renderYouTube(site.value.context, component.value, true)])
+      }
       if (tag === Tag.Vue) {
         return h('div', props, component.value.name)
       } else if (tag === Tag.Svg) {

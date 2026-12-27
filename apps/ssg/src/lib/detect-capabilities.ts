@@ -1,4 +1,8 @@
-import { renderChildren } from '@pubstudio/frontend/util-render'
+import {
+  renderChildren,
+  youtubeInputs,
+  parseYouTubeId,
+} from '@pubstudio/frontend/util-render'
 import { IComponent, ISite, Tag } from '@pubstudio/shared/type-site'
 
 // Reports site features that stop working without the hydration runtime.
@@ -24,6 +28,12 @@ export const detectNoJsBlockers = (site: ISite): string[] => {
     }
     if (component.tag === Tag.Vue) {
       addBlocker(`custom Vue component ${component.id}`)
+    }
+    if (component.tag === Tag.YouTube) {
+      const { url, thumbnail } = youtubeInputs(site.context, component)
+      if (thumbnail && parseYouTubeId(url)) {
+        addBlocker(`YouTube thumbnail on component ${component.id}`)
+      }
     }
     if (component.tag === Tag.Form) {
       addBlocker(`form ${component.id}`)
