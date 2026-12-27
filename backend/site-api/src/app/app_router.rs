@@ -155,6 +155,7 @@ fn api_router(context: &ApiContext) -> Router<ApiContext> {
         .route(
             "/sites/{site_id}/backups/{backup_id}",
             delete(backup::delete_backup::delete_backup)
+                .patch(backup::set_backup_pin::set_backup_pin)
                 .route_layer(from_fn_with_state(context.clone(), auth_admin_owner)),
         )
         .route(

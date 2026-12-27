@@ -21,6 +21,7 @@ pub async fn delete_backup(
         .parse::<u32>()
         .map_err(|_| ApiError::bad_request().message("Failed to parse backup ID"))?;
 
+    let _guard = context.backup_locks.lock(&site_id).await;
     // Get site backup to be deleted
     let backup = context
         .backup_repo
