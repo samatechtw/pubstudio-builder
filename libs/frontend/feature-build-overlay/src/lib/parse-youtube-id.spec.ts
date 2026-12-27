@@ -1,4 +1,4 @@
-import { parseYouTubeId } from './youtube'
+import { parseYouTubeId } from './parse-youtube-id'
 
 describe('parseYouTubeId', () => {
   const id = 'aB0_12-xYZ9'
