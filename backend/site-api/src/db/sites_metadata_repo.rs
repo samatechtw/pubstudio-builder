@@ -14,7 +14,7 @@ use sqlx::{
 };
 use std::sync::Arc;
 
-use crate::middleware::maintenance::MaintenanceStatus;
+use lib_shared_site_api::maintenance::MaintenanceStatus;
 
 use super::site_db_pool_manager::SqlitePoolConnection;
 
