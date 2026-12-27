@@ -1,3 +1,4 @@
+use lib_shared_site_api::maintenance::MaintenanceStatus;
 use lib_shared_site_api::{
     cache::app_cache::AppCache, clients::s3_client::S3Client, collaboration::CollaborationHub,
     reqwest::Client,
@@ -10,7 +11,6 @@ use crate::{
         custom_data_repo::DynCustomDataRepo, site_repo::DynSiteRepo,
         sites_metadata_repo::DynSitesMetadataRepo, usage_repo::DynUsageRepo,
     },
-    middleware::maintenance::MaintenanceStatus,
 };
 use std::sync::Arc;
 

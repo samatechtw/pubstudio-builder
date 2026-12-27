@@ -9,4 +9,5 @@ pub mod collaboration;
 pub mod db;
 pub mod layer;
 pub mod mail;
+pub mod maintenance;
 pub mod validator;

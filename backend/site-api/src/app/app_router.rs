@@ -32,6 +32,7 @@ fn api_router(context: &ApiContext) -> Router<ApiContext> {
         .route(
             "/admin/actions/maintenance",
             post(admin::maintenance::set_maintenance)
+                .get(admin::maintenance::get_maintenance)
                 .layer(from_fn_with_state(context.clone(), auth_admin)),
         )
         .route(

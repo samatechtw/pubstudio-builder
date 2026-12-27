@@ -29,6 +29,8 @@ describe('Site API maintenance', () => {
   })
 
   it('requires an admin and a valid status', async () => {
+    await api.get(endpoint).expect(401)
+    await api.get(endpoint).set('Authorization', owner).expect(403)
     await api.post(endpoint).send({ status: 'Shutdown' }).expect(401)
     await api
       .post(endpoint)
@@ -55,6 +57,7 @@ describe('Site API maintenance', () => {
   it('Readonly rejects edits, operations, custom data and usage writes', async () => {
     const status = 'Readonly'
     await setMode(status)
+    await api.get(endpoint).set('Authorization', admin).expect(200, { status })
     for (const request of [
       api.patch(site),
       api.post(site + '/operations'),
@@ -70,6 +73,7 @@ describe('Site API maintenance', () => {
   it('Shutdown blocks API and published requests while health and admin actions work', async () => {
     const status = 'Shutdown'
     await setMode(status)
+    await api.get(endpoint).set('Authorization', admin).expect(200, { status })
     await api.get('/api/healthz').expect(200)
     await api.get('/').set('Host', host).expect(503, { status })
     await usage().expect(503, { status })
