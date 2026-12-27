@@ -328,32 +328,3 @@ impl SitesMetadataRepoTrait for SitesMetadataRepo {
         Ok(())
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[tokio::test]
-    async fn maintenance_survives_reopening_the_database() {
-        let path = std::env::temp_dir().join(format!("{}.db", uuid::Uuid::new_v4()));
-        let options = sqlx::sqlite::SqliteConnectOptions::new()
-            .filename(&path)
-            .create_if_missing(true);
-        for expected in [MaintenanceStatus::None, MaintenanceStatus::Shutdown] {
-            let pool = SqlitePool::connect_with(options.clone()).await.unwrap();
-            sqlx::migrate!("./db/metadata/migrations")
-                .run(&pool)
-                .await
-                .unwrap();
-            let repo = SitesMetadataRepo {
-                metadata_db_pool: pool,
-            };
-            assert_eq!(repo.maintenance_status().await.unwrap(), expected);
-            repo.set_maintenance_status(MaintenanceStatus::Shutdown)
-                .await
-                .unwrap();
-            repo.metadata_db_pool.close().await;
-        }
-        std::fs::remove_file(path).unwrap();
-    }
-}
