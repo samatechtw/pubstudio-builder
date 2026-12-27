@@ -18,7 +18,8 @@ use lib_shared_types::{
     },
 };
 use sqlx::{
-    migrate::MigrateDatabase, sqlite::SqliteRow, Error, QueryBuilder, Row, Sqlite, SqlitePool,
+    migrate::MigrateDatabase, sqlite::SqliteRow, Connection, Error, QueryBuilder, Row, Sqlite,
+    SqliteConnection, SqlitePool,
 };
 use std::{
     fs::{self, File},
@@ -32,6 +33,37 @@ use uuid::Uuid;
 use super::site_db_pool_manager::{DbPoolManager, SqlitePoolConnection};
 
 pub type DynSiteRepo = Arc<dyn SiteRepoTrait + Send + Sync>;
+
+// SQLite data_version is comparable only on the same connection. Keep it outside
+// the pool so we can drain all writers before checking it again.
+pub struct RestoreGuard {
+    connection: SqliteConnection,
+    version: i64,
+}
+
+impl RestoreGuard {
+    pub async fn new(conn: SqlitePoolConnection) -> Result<Self, DbError> {
+        let mut connection = conn.detach();
+        let version = sqlx::query_scalar("PRAGMA data_version")
+            .fetch_one(&mut connection)
+            .await?;
+        Ok(Self {
+            connection,
+            version,
+        })
+    }
+
+    async fn check(mut self) -> Result<(), DbError> {
+        let current: i64 = sqlx::query_scalar("PRAGMA data_version")
+            .fetch_one(&mut self.connection)
+            .await?;
+        self.connection.close().await?;
+        if current != self.version {
+            return Err(DbError::FileError("Site changed during restore".into()));
+        }
+        Ok(())
+    }
+}
 
 const SITE_COLUMNS: &str = r#"id, name, version, context, defaults, editor, history, pages, page_order, created_at, updated_at, content_updated_at, revision, published, preview_id"#;
 const SITE_INFO_COLUMNS: &str = r#"id, name, updated_at, published"#;
@@ -72,7 +104,12 @@ pub trait SiteRepoTrait {
     async fn publish_all_versions(&self, id: &str, published: bool) -> Result<(), DbError>;
     async fn export_backup(&self, id: &str) -> Result<Vec<u8>, DbError>;
     async fn create_from_backup(&self, id: &str, backup_data: Vec<u8>) -> Result<(), DbError>;
-    async fn replace_from_backup(&self, id: &str, backup_data: Vec<u8>) -> Result<(), DbError>;
+    async fn replace_from_backup(
+        &self,
+        id: &str,
+        backup_data: Vec<u8>,
+        guard: RestoreGuard,
+    ) -> Result<(), DbError>;
     async fn replace_static_pages(
         &self,
         id: &str,
@@ -525,12 +562,52 @@ impl SiteRepoTrait for SiteRepo {
         Ok(self.migrate_db(&pool).await?)
     }
 
-    async fn replace_from_backup(&self, id: &str, backup_data: Vec<u8>) -> Result<(), DbError> {
-        // Close the current DB connection/pool
-        self.db_pool_manager.remove_db_pool(id).await?;
+    async fn replace_from_backup(
+        &self,
+        id: &str,
+        backup_data: Vec<u8>,
+        guard: RestoreGuard,
+    ) -> Result<(), DbError> {
+        // Validate and migrate a separate file before touching the live database.
+        let live = format!("{}/db/sites/site_{}.db", self.manifest_dir, id);
+        let staged = format!("{live}.{}", Uuid::new_v4());
+        let file_error = |e: std::io::Error| DbError::FileError(e.to_string());
+        let result = async {
+            let mut file = File::create_new(&staged).map_err(file_error)?;
+            file.write_all(&backup_data).map_err(file_error)?;
+            file.sync_all().map_err(file_error)?;
+            drop(file);
 
-        // Replace the site database
-        self.create_from_backup(id, backup_data).await
+            let pool = SqlitePool::connect(&format!("sqlite:{staged}")).await?;
+            let validation = async {
+                sqlx::query("SELECT id FROM site_versions LIMIT 1")
+                    .fetch_one(&pool)
+                    .await?;
+                let status: String = sqlx::query_scalar("PRAGMA quick_check")
+                    .fetch_one(&pool)
+                    .await?;
+                if status != "ok" {
+                    return Err(DbError::FileError(status));
+                }
+                self.migrate_db(&pool).await
+            }
+            .await;
+            pool.close().await;
+            validation?;
+
+            // Keep requests from reopening the old file during the swap.
+            let mut pools = self.db_pool_manager.site_db_pools.write().await;
+            if let Some(pool) = pools.remove(id) {
+                pool.close().await;
+            }
+            guard.check().await?;
+            fs::rename(&staged, live).map_err(file_error)
+        }
+        .await;
+        if result.is_err() {
+            let _ = fs::remove_file(staged);
+        }
+        result
     }
 
     async fn replace_static_pages(
@@ -662,6 +739,48 @@ fn map_site_info_entity(row: SqliteRow) -> Result<SiteInfoEntity, Error> {
 mod tests {
     use super::*;
     use sqlx::sqlite::{SqliteJournalMode, SqlitePoolOptions};
+
+    #[tokio::test]
+    async fn invalid_restore_and_concurrent_edits_keep_live_database() {
+        let dir = std::env::temp_dir().join(Uuid::new_v4().to_string());
+        fs::create_dir_all(dir.join("db/sites")).unwrap();
+        let repo = SiteRepo {
+            db_pool_manager: DbPoolManager::new(Default::default(), SqliteJournalMode::Wal),
+            manifest_dir: dir.to_string_lossy().into_owned(),
+        };
+        let live = dir.join("db/sites/site_test.db");
+        let pool = repo.create_db("test").await.unwrap();
+        let guard = RestoreGuard::new(pool.acquire().await.unwrap())
+            .await
+            .unwrap();
+        assert!(repo
+            .replace_from_backup("test", vec![0; 100], guard)
+            .await
+            .is_err());
+        assert!(live.exists());
+
+        let guard = RestoreGuard::new(pool.acquire().await.unwrap())
+            .await
+            .unwrap();
+        sqlx::query("CREATE TABLE concurrent_edit(id INTEGER)")
+            .execute(&pool)
+            .await
+            .unwrap();
+        let backup = include_bytes!("../../../../tools/test/backup_test_dev_ci.db");
+        let err = repo
+            .replace_from_backup("test", backup.to_vec(), guard)
+            .await
+            .unwrap_err();
+        assert!(err.to_string().contains("Site changed during restore"));
+        let mut conn = repo.get_db_conn("test").await.unwrap();
+        sqlx::query("SELECT * FROM concurrent_edit")
+            .fetch_all(&mut *conn)
+            .await
+            .unwrap();
+        drop(conn);
+        repo.db_pool_manager.remove_db_pool("test").await.unwrap();
+        fs::remove_dir_all(dir).unwrap();
+    }
 
     #[tokio::test]
     async fn static_pages_follow_the_published_version_and_language() {

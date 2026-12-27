@@ -41,7 +41,7 @@ describe('List Backups', () => {
       expect(body.length).toEqual(1)
       expect(body[0].site_id).toEqual(siteId)
       expect(body[0].url).toMatch(
-        /^[0-9a-fA-F-]+\/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.db$/,
+        /^[0-9a-fA-F-]+\/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{9}\.db$/,
       )
     })
   })
@@ -57,7 +57,7 @@ describe('List Backups', () => {
       expect(body.length).toEqual(1)
       expect(body[0].site_id).toEqual(siteId)
       expect(body[0].url).toMatch(
-        /^[0-9a-fA-F-]+\/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.db$/,
+        /^[0-9a-fA-F-]+\/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{9}\.db$/,
       )
     })
   })

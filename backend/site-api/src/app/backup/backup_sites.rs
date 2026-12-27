@@ -40,7 +40,11 @@ async fn upload_backup(
     let created_at = Utc::now();
     let site = &site_data.0;
     let upload_file_content = site_data.1.clone();
-    let key = format!("{}/{}.db", site.id, created_at.format("%Y-%m-%d %H:%M:%S"));
+    let key = format!(
+        "{}/{}.db",
+        site.id,
+        created_at.format("%Y-%m-%d %H:%M:%S%.9f")
+    );
     let site_id = match Uuid::parse_str(&site.id) {
         Ok(site_id) => site_id,
         Err(e) => {
@@ -107,6 +111,14 @@ pub async fn backup_site(
     context: &ApiContext,
     site: SiteMetadataEntity,
 ) -> Result<CreateBackupEntityResult, String> {
+    let _guard = context.backup_locks.lock(&site.id).await;
+    backup_site_locked(context, site).await
+}
+
+pub(super) async fn backup_site_locked(
+    context: &ApiContext,
+    site: SiteMetadataEntity,
+) -> Result<CreateBackupEntityResult, String> {
     // Vacuum site to local file
     let vacuumed_site = match context.site_repo.export_backup(&site.id).await {
         Ok(file_content) => (site.clone(), file_content),
@@ -133,7 +145,6 @@ pub async fn backup_site(
         Ok(created_backup) => {
             // Delete extra backups if needed
             if created_backup.count > context.config.max_backups {
-                // Get oldest backups starting with the 10th
                 match context
                     .backup_repo
                     .list_backups_after(&created_backup.site_id, context.config.max_backups as i32)

@@ -21,6 +21,7 @@ pub struct ApiContext {
     pub session_client: Client,
     pub s3_client: S3Client,
     pub metadata_repo: DynSitesMetadataRepo,
+    pub backup_locks: Arc<crate::app::backup::BackupLocks>,
     pub backup_repo: DynBackupRepo,
     pub site_repo: DynSiteRepo,
     pub usage_repo: DynUsageRepo,

@@ -124,6 +124,7 @@ async fn main() {
     let cache = AppCache::new(config.exec_env);
 
     let context = ApiContext {
+        backup_locks: Default::default(),
         maintenance: Arc::new(RwLock::new(maintenance)),
         config: Arc::new(config),
         session_client: Client::builder()
