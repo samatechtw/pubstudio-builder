@@ -62,6 +62,27 @@ describe('generateSite', () => {
     },
   )
 
+  it('prerenders falsy inputs and escapes text while keeping tokens in the payload', async () => {
+    const input = makeInput((site) => {
+      const child = site.pages['/home'].root.children![0]
+      child.content = '<b>${label}</b> ${count} ${enabled}'
+      child.inputs = {
+        label: {
+          name: 'label',
+          type: ComponentArgPrimitive.String,
+          is: undefined,
+          default: '<i>&',
+        },
+        count: { name: 'count', type: ComponentArgPrimitive.Number, is: 0 },
+        enabled: { name: 'enabled', type: ComponentArgPrimitive.Boolean, is: false },
+      }
+    })
+    const { pages } = await generateSite(input)
+    const html = pages.find((page) => page.route === '/')!.body
+    expect(html).toContain('<b>&lt;i&gt;&amp;</b> 0 false')
+    expect(html).toContain('${label}')
+  })
+
   it('clamps rich text inside its flex parent without client JavaScript', async () => {
     const input = makeInput((site) => {
       const root = site.pages['/home'].root

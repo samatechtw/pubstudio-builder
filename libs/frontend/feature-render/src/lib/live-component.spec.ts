@@ -157,3 +157,32 @@ it('loads the preview player on click and resets when the video changes', async 
   await nextTick()
   expect(container.querySelector('iframe')).toBeNull()
 })
+
+it('renders reusable inputs as text independently in each preview instance', async () => {
+  const { site, root, child, container, mount } = setupPage('preview')
+  const label = { name: 'label', type: ComponentArgPrimitive.String, is: 'first' }
+  const source = {
+    ...child,
+    id: 'source',
+    content: '<strong title="> ${label}">${label} &amp; ${label}</strong> ${missing}',
+    inputs: { label },
+  }
+  site.context.components.source = source
+  const sibling = root.children![1]
+  child.customSourceId = sibling.customSourceId = source.id
+  child.inputs = { label: { ...label, is: '<img src=x> & "test"' } }
+  sibling.inputs = { label: { ...label, is: 'second' } }
+  mount()
+
+  const first = container.querySelector('#' + child.id)!
+  expect(first.hasAttribute('label')).toBe(false)
+  expect(first.querySelector('img')).toBeNull()
+  expect(first.querySelector('strong')?.title).toBe('> ${label}')
+  expect(first.textContent).toBe('<img src=x> & "test" & <img src=x> & "test" ${missing}')
+  expect(container.querySelector('#sibling')?.textContent).toBe(
+    'second & second ${missing}',
+  )
+  delete child.inputs.label
+  await nextTick()
+  expect(first.textContent).toBe('first & first ${missing}')
+})
