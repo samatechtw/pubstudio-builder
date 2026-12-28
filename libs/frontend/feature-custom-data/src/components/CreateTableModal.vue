@@ -53,7 +53,7 @@ import { ref, toRefs, watch } from 'vue'
 import { useI18n } from 'petite-vue-i18n'
 import { STInput } from '@samatech/vue-components'
 import { ErrorMessage, Modal, Plus, PSButton } from '@pubstudio/frontend/ui-widgets'
-import { makeColumnInfo } from '@pubstudio/frontend/util-custom-data'
+import { columnDraft, columnFromDraft } from '../lib/edit-column'
 import { ICreateTableApiRequest } from '@pubstudio/shared/type-api-site-custom-data'
 import { useCustomDataApi } from '@pubstudio/frontend/data-access-api'
 import { useSiteSource } from '@pubstudio/frontend/feature-site-store'
@@ -80,16 +80,9 @@ const columns = ref<IEditTableColumn[]>([])
 const tableName = ref('')
 const error = ref()
 
-const newCol = (): IEditTableColumn => ({
-  name: '',
-  default: '',
-  data_type: 'TEXT',
-  validators: {},
-})
-
 watch(show, (newShow) => {
   if (newShow) {
-    columns.value = [newCol()]
+    columns.value = [columnDraft()]
     tableName.value = ''
   }
 })
@@ -113,14 +106,7 @@ const confirm = async () => {
     events: [],
   }
   for (const column of columns.value) {
-    tablePayload.columns[column.name] = makeColumnInfo({
-      name: column.name,
-      default: column.default,
-      validation_rules: Object.values(column.validators).map((validator) => ({
-        rule_type: validator.rule_type,
-        parameter: validator.parameter ? parseInt(validator.parameter) : undefined,
-      })),
-    })
+    tablePayload.columns[column.name] = columnFromDraft(column)
   }
   try {
     await api.createTable(apiSite, tablePayload)
@@ -132,7 +118,7 @@ const confirm = async () => {
 }
 
 const addColumn = () => {
-  columns.value.push(newCol())
+  columns.value.push(columnDraft())
 }
 
 const removeColumn = (index: number) => {

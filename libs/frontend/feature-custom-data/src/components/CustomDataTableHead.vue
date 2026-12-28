@@ -10,23 +10,7 @@
         />
       </th>
       <th v-for="column in columns" :key="column.name" class="th">
-        <div
-          v-if="editColumn && editColumn?.oldName === column.name"
-          class="th-content th-edit"
-        >
-          <STInput v-model="editColumn.newName" class="name-input" />
-          <Check class="check" color="#009879" @click="confirmEditName" />
-          <button
-            v-if="columns.length > 1"
-            class="remove-column"
-            :title="t('custom_data.remove_column')"
-            @click="removeColumn(column.name)"
-          >
-            <Trash color="#b7436a" />
-          </button>
-          <Cross class="cancel" @click="editColumn = undefined" />
-        </div>
-        <div v-else class="th-content">
+        <div class="th-content">
           <span class="column-name"> {{ column.name }}</span>
           <!-- Only TEXT type currently allowed
           <InfoBubble
@@ -35,7 +19,7 @@
             :message="column.data_type.toString()"
           />
           -->
-          <Edit v-if="!disableSelect" class="edit" @click="editName(column.name)" />
+          <Edit v-if="!disableSelect" class="edit" @click="emit('editColumn', column)" />
         </div>
       </th>
       <th class="action">
@@ -52,12 +36,8 @@
 </template>
 
 <script lang="ts" setup>
-import { STInput } from '@samatech/vue-components'
-import { Check, Checkbox, Cross, Edit, Plus, Trash } from '@pubstudio/frontend/ui-widgets'
+import { Checkbox, Edit, Plus, Trash } from '@pubstudio/frontend/ui-widgets'
 import { ICustomTableColumn } from '@pubstudio/shared/type-api-site-custom-data'
-import { ref } from 'vue'
-import { useI18n } from 'petite-vue-i18n'
-import { IColumnChange, IEditColumnName } from '../lib/i-edit-column'
 
 defineProps<{
   columns: ICustomTableColumn[]
@@ -68,30 +48,9 @@ defineProps<{
 const emit = defineEmits<{
   (e: 'addRow'): void
   (e: 'deleteRows'): void
-  (e: 'editColumn', nameInfo: IColumnChange): void
+  (e: 'editColumn', column: ICustomTableColumn): void
   (e: 'selectAll'): void
 }>()
-const { t } = useI18n()
-const editColumn = ref<IEditColumnName>()
-
-const removeColumn = (remove: string) => {
-  emit('editColumn', { remove })
-  editColumn.value = undefined
-}
-
-const editName = (name: string) => {
-  editColumn.value = { oldName: name, newName: name }
-}
-
-const confirmEditName = () => {
-  const col = editColumn.value
-  if (col?.newName) {
-    if (col.newName !== col.oldName) {
-      emit('editColumn', col)
-    }
-    editColumn.value = undefined
-  }
-}
 </script>
 
 <style lang="postcss" scoped>
@@ -125,9 +84,6 @@ th.select-all-wrap {
   align-items: center;
   padding: 6px 0;
 }
-.th-edit {
-  padding: 0;
-}
 .column-type-info {
   @mixin size 18px;
   margin: 2px 0 0 6px;
@@ -136,35 +92,13 @@ th.select-all-wrap {
   @mixin size 22px;
   cursor: pointer;
 }
-.remove-column {
-  background: none;
-  border: none;
-  padding: 0;
-  margin-left: 8px;
-}
-.remove-column,
 .trash {
   @mixin size 22px;
   cursor: pointer;
-}
-.check {
-  @mixin size 22px;
-  margin-left: 8px;
-  cursor: pointer;
-}
-.cancel {
-  margin-left: 6px;
-  cursor: pointer;
-}
-.col-edit {
-  @mixin flex-center;
 }
 .edit {
   @mixin size 22px;
   margin-left: 6px;
   cursor: pointer;
-}
-.name-input :deep(.st-input) {
-  height: 34px;
 }
 </style>

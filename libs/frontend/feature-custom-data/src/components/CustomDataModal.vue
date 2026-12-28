@@ -4,7 +4,7 @@
     :show="show"
     cls="custom-data-modal"
     :cancelByClickingOutside="false"
-    :cancelWithEscape="!showAccess && !showEditActions"
+    :cancelWithEscape="!showAccess && !showEditActions && !showColumn"
     escapeEvent="keyup"
     @cancel="cancel"
   >
@@ -29,7 +29,11 @@
         class="create-table"
         @click="showNewTable = true"
       />
-      <ErrorMessage v-if="errorKey" :error="t(errorKey)" class="table-error" />
+      <ErrorMessage
+        v-if="errorKey && !showColumn"
+        :error="t(errorKey)"
+        class="table-error"
+      />
       <div v-if="selectedTable && !loadingTables" class="table-actions">
         <button class="edit-actions-text public-access" @click="showAccess = true">
           {{ t('custom_data.public_access') }}
@@ -54,7 +58,7 @@
         :table="selectedTable"
         :columns="selectedColumns"
         :siteId="siteId"
-        @changed="replaceTable"
+        @editColumn="openColumn"
       />
     </div>
     <PublicAccessModal
@@ -71,11 +75,14 @@
       @changed="replaceTable"
       @cancel="showEditActions = false"
     />
-    <AddColumnModal
-      :show="showNewColumn"
-      :columns="selectedColumns"
-      @create="columnCreated"
-      @cancel="showNewColumn = false"
+    <ColumnModal
+      v-if="showColumn && selectedTable"
+      :siteId="siteId"
+      :table="selectedTable"
+      :column="editColumn"
+      @created="columnCreated"
+      @changed="columnChanged"
+      @cancel="showColumn = false"
     />
     <CreateTableModal
       :show="showNewTable"
@@ -128,7 +135,7 @@ import {
 import { useSiteSource } from '@pubstudio/frontend/feature-site-store'
 import { useCustomDataApi } from '@pubstudio/frontend/data-access-api'
 import CustomDataTable from './CustomDataTable.vue'
-import AddColumnModal from './AddColumnModal.vue'
+import ColumnModal from './ColumnModal.vue'
 import CreateTableModal from './CreateTableModal.vue'
 import { useDataTable } from '../lib/use-data-table'
 import ExportTableModal from './ExportTableModal.vue'
@@ -145,7 +152,8 @@ const { editor, apiSite } = useSiteSource()
 
 const loadingTables = ref(false)
 const tables = ref<ICustomTableViewModel[]>([])
-const showNewColumn = ref(false)
+const showColumn = ref(false)
+const editColumn = ref<ICustomTableColumn>()
 const showAccess = ref(false)
 const showEditActions = ref(false)
 const showNewTable = ref(false)
@@ -185,7 +193,7 @@ const siteId = computed(() => {
   return route.value?.params.siteId?.toString() ?? ''
 })
 const api = useCustomDataApi(siteId.value)
-const { errorKey, addColumn } = useDataTable(siteId)
+const { errorKey } = useDataTable(siteId)
 
 const cancel = () => {
   emit('cancel')
@@ -227,7 +235,7 @@ const tableActions = [
   {
     label: t('custom_data.add_column'),
     class: 'add-column',
-    click: () => (showNewColumn.value = true),
+    click: () => openColumn(),
   },
   {
     label: t('import'),
@@ -263,12 +271,20 @@ const deleteComplete = async () => {
   await listTables()
 }
 
-const columnCreated = async (info: ICustomTableColumn) => {
-  if (selectedTable.value) {
-    await addColumn(selectedTable.value.name, info)
-    showNewColumn.value = false
-    await listTables()
-  }
+const openColumn = (column?: ICustomTableColumn) => {
+  errorKey.value = undefined
+  editColumn.value = column
+  showColumn.value = true
+}
+
+const columnCreated = async () => {
+  showColumn.value = false
+  await listTables()
+}
+
+const columnChanged = (table: ICustomTableViewModel) => {
+  showColumn.value = false
+  replaceTable(table)
 }
 
 const tableCreated = async (tableName: string) => {
