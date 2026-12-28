@@ -1,3 +1,4 @@
+import { computeInputs } from '@pubstudio/frontend/util-render'
 import {
   getInput,
   NativeEvents,
@@ -9,8 +10,9 @@ import {
   IComponent,
   IEventCollection,
   ISite,
-  ITranslations,
+  ISiteContext,
 } from '@pubstudio/shared/type-site'
+import { Parser } from 'htmlparser2'
 
 export const computeEvents = (site: ISite, component: IComponent): IEventCollection => {
   const events: IEventCollection = {
@@ -54,16 +56,56 @@ export const computeEvents = (site: ISite, component: IComponent): IEventCollect
 
 export const i18nVarRegex = /\$\{(.*?)\}/g
 
+const escapeText = (value: unknown) =>
+  String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+
 export const parseI18n = (
-  i18n: Record<string, ITranslations>,
+  context: ISiteContext,
+  component: IComponent,
   lang: string,
   content: string | undefined,
 ): string | undefined => {
-  if (!content) {
-    return content
+  if (!content?.includes('${')) return content
+
+  const { i18n } = context
+  let inputs: Record<string, unknown> | undefined
+  const replaceToken = (token: string, key: string) => {
+    const translation = i18n[lang]?.[key] ?? i18n.en?.[key]
+    if (typeof translation === 'string') return translation
+
+    inputs ??= computeInputs(
+      context,
+      component,
+      resolveComponent(context, component.customSourceId),
+      {},
+    )
+    const value = Object.hasOwn(inputs, key) ? inputs[key] : undefined
+    return value == null ? token : escapeText(value)
   }
-  return content.replace(i18nVarRegex, (_, variable: string) => {
-    const val = i18n[lang]?.[variable] || i18n['en']?.[variable]
-    return val ?? content
-  })
+  if (!content.includes('<')) return content.replace(i18nVarRegex, replaceToken)
+
+  // Copy markup verbatim, including attributes and comments.
+  let result = ''
+  let offset = 0
+  let skipText = false
+  const parser = new Parser(
+    {
+      onopentagname(name) {
+        skipText = name === 'script' || name === 'style'
+      },
+      onclosetag() {
+        skipText = false
+      },
+      ontext(text) {
+        if (skipText || !text.includes('${')) return
+        result +=
+          content.slice(offset, parser.startIndex) +
+          text.replace(i18nVarRegex, replaceToken)
+        offset = parser.endIndex + 1
+      },
+    },
+    { decodeEntities: false },
+  )
+  parser.end(content)
+  return result + content.slice(offset)
 }

@@ -6,7 +6,9 @@ Inputs, events, and behaviors are used to customize and add interactivity to com
 
 Component inputs have several uses. They can be set in the Builder component menu, and if the `HTML attribute` property is checked, will show up in the rendered HTML. For example, an `img` component can define a `src`, which is a URL to an image. A link (`<a>`) component with an `href` input will navigate to that location when clicked. Any HTML property can be set this way.
 
-Inputs which are not `HTML attributes` are less useful, but can be referenced/set in behaviors.
+Use `${name}` in text to display an input, including one without an HTML attribute.
+Translations in the active language and then English take priority. Input values render as
+plain text. Missing keys stay visible. Behaviors can also read and set inputs.
 
 Some inputs, such as `src` and `href`, are treated differently in the editor. An `img` component's `src` includes an extra icon that shows a popup with a list of Site assets, which can be used to set the `src`. A link component shows a tooltip in the Builder that allows navigating to or updating the `href`.
 

@@ -71,7 +71,7 @@ const previewNode = (component: IComponent): VNode => {
   }
   const template = document.createElement('template')
   template.innerHTML =
-    parseI18n(context.i18n, site.value.editor?.editorI18n ?? 'en', content) ?? ''
+    parseI18n(context, component, site.value.editor?.editorI18n ?? 'en', content) ?? ''
   return h('div', props, template.content.textContent ?? '')
 }
 const Preview = () => previewNode(customComponent.value)

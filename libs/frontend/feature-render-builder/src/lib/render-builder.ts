@@ -18,7 +18,6 @@ import {
   renderChildren,
   RenderMode,
 } from '@pubstudio/frontend/util-render'
-import { resolveComponent } from '@pubstudio/frontend/util-resolve'
 import { IComponent, IPage, IRawStyle, ISite, Tag } from '@pubstudio/shared/type-site'
 import { h, VNode } from 'vue'
 import { ProseMirrorEditor } from '../components/ProseMirrorEditor'
@@ -122,9 +121,7 @@ export const computePropsContent = (
 
   const { editor } = site
   const isSelected = editor?.selectedComponent?.id === component.id
-  const customCmp = resolveComponent(site.context, component.customSourceId)
-
-  const cmpContent = component.content ?? customCmp?.content
+  const cmpContent = data.content
 
   const content: IBuildContent = []
   const children = renderChildren(site.context, component)
@@ -136,19 +133,23 @@ export const computePropsContent = (
       ...(children?.map((child, index) => renderComponent(site, child, index)) ?? []),
     )
   } else if (cmpContent) {
+    const active = editor?.editorI18n ?? 'en'
     if (component.tag === Tag.Svg) {
-      content.push(h('div', { class: 'svg-container', innerHTML: cmpContent }))
+      content.push(
+        h('div', {
+          class: 'svg-container',
+          innerHTML: parseI18n(site.context, component, active, cmpContent),
+        }),
+      )
     } else if (isSelected && component.tag !== 'input' && component.tag !== 'textarea') {
       const cmpWithDefaultContent: IComponent = { ...component, content: cmpContent }
       content.push(h(ProseMirrorEditor, { component: cmpWithDefaultContent, editor }))
     } else {
-      const active = site.editor?.editorI18n ?? 'en'
-
       content.push(
         h('div', {
           class: 'component-content-container',
           style: data.maxLines ? lineClampStyle(data.maxLines) : undefined,
-          innerHTML: parseI18n(site.context.i18n, active, cmpContent),
+          innerHTML: parseI18n(site.context, component, active, cmpContent),
         }),
       )
     }

@@ -24,7 +24,7 @@ export const computePropsContent = (
   const children = renderChildren(site.context, component)
   const content: IContent = children?.length
     ? children.map((child) => renderComponent(site, child, renderMode))
-    : parseI18n(site.context.i18n, active, data.content)
+    : parseI18n(site.context, component, active, data.content)
 
   const props = {
     ...data.attrs,
