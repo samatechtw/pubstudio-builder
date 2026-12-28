@@ -1,70 +1,62 @@
 <template>
   <div class="column-info">
-    <div class="column-info-left">
-      <STInput v-model="info.name" :label="t('name')" class="col-name" />
-      <STInput
-        v-model="info.default"
-        :isDisabled="readOnlyDefault"
-        :label="t('default')"
-        class="col-default"
+    <STInput v-model="info.name" :label="t('name')" class="col-name" />
+    <div class="col-checks">
+      <Checkbox
+        :item="{
+          label: t('required'),
+          checked: !!info.validators.Required,
+        }"
+        @checked="toggleValidator('Required')"
       />
-      <Minus v-if="showDelete" class="col-remove" @click="emit('remove')" />
+      <Checkbox
+        :item="{
+          label: t('unique'),
+          checked: !!info.validators.Unique,
+        }"
+        @checked="toggleValidator('Unique')"
+      />
+      <Checkbox
+        :item="{
+          label: t('email'),
+          checked: !!info.validators.Email,
+        }"
+        @checked="toggleValidator('Email')"
+      />
     </div>
-    <div class="column-info-right">
-      <div class="col-check-wrap">
-        <Checkbox
-          :item="{
-            label: t('required'),
-            checked: !!info.validators.Required,
-          }"
-          @checked="toggleValidator('Required')"
-        />
-      </div>
-      <div class="col-check-wrap">
-        <Checkbox
-          :item="{
-            label: t('unique'),
-            checked: !!info.validators.Unique,
-          }"
-          @checked="toggleValidator('Unique')"
-        />
-      </div>
-      <div class="col-check-wrap">
-        <Checkbox
-          :item="{
-            label: t('email'),
-            checked: !!info.validators.Email,
-          }"
-          @checked="toggleValidator('Email')"
-        />
-      </div>
-      <div class="col-input-wrap">
-        <STInput
-          v-if="info.validators.MinLength"
-          v-model="info.validators.MinLength.parameter"
-          :clearable="true"
-          :label="t('custom_data.min_length')"
-          type="number"
-          @clear="toggleValidator('MinLength')"
-        />
-        <div v-else class="col-input-add" @click="toggleValidator('MinLength')">
-          {{ `+ ${t('custom_data.min_length')}` }}
-        </div>
-      </div>
-      <div class="col-input-wrap">
-        <STInput
-          v-if="info.validators.MaxLength"
-          v-model="info.validators.MaxLength.parameter"
-          :clearable="true"
-          :label="t('custom_data.max_length')"
-          type="number"
-          @clear="toggleValidator('MaxLength')"
-        />
-        <div v-else class="col-input-add" @click="toggleValidator('MaxLength')">
-          {{ `+ ${t('custom_data.max_length')}` }}
-        </div>
+    <STInput
+      v-model="info.default"
+      :isDisabled="readOnlyDefault"
+      :label="t('default')"
+      class="col-default"
+    />
+    <div class="col-input-wrap">
+      <STInput
+        v-if="info.validators.MinLength"
+        v-model="info.validators.MinLength.parameter"
+        :clearable="true"
+        :label="t('custom_data.min_length')"
+        type="number"
+        @clear="toggleValidator('MinLength')"
+      />
+      <div v-else class="col-input-add" @click="toggleValidator('MinLength')">
+        {{ `+ ${t('custom_data.min_length')}` }}
       </div>
     </div>
+    <div class="col-input-wrap">
+      <STInput
+        v-if="info.validators.MaxLength"
+        v-model="info.validators.MaxLength.parameter"
+        :clearable="true"
+        :label="t('custom_data.max_length')"
+        type="number"
+        @clear="toggleValidator('MaxLength')"
+      />
+      <div v-else class="col-input-add" @click="toggleValidator('MaxLength')">
+        {{ `+ ${t('custom_data.max_length')}` }}
+      </div>
+    </div>
+    <Minus v-if="showDelete" class="col-remove" @click="emit('remove')" />
   </div>
 </template>
 
@@ -102,48 +94,27 @@ const toggleValidator = (validator: ICustomTableColumnRuleType, param?: string) 
 @import '@theme/css/mixins.postcss';
 
 .column-info {
-  display: flex;
-  flex-direction: row;
+  display: grid;
+  grid-template-columns: 40% repeat(2, minmax(0, 1fr));
+  gap: 18px 12px;
   align-items: center;
-  width: 100%;
-  margin-top: 8px;
-  padding-bottom: 8px;
+  margin-top: 16px;
+  padding-bottom: 12px;
   border-bottom: 1px solid $grey-300;
 }
 
-.col-name {
-  width: 100%;
-}
-
-.column-info-left {
-  @mixin flex-col;
-  width: 40%;
-  align-items: center;
-}
-.column-info-right {
+.col-checks {
+  grid-column: span 2;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  width: 60%;
-  padding-left: 16px;
+  gap: 6px;
 }
-
 .checkbox {
-  margin: 0 0 0 6px;
-  .checkbox-text {
+  margin: 0;
+  :deep(.checkbox-text) {
     font-size: 13px;
-    font-weight: bold;
     padding-top: 0;
-  }
-}
-.col-input-wrap {
-  display: flex;
-  align-items: center;
-  width: calc(50% - 4px);
-  height: 40px;
-  margin-top: 12px;
-  .st-input-wrap .st-input {
-    height: 38px;
   }
 }
 .col-input-add {
@@ -151,19 +122,9 @@ const toggleValidator = (validator: ICustomTableColumnRuleType, param?: string) 
   color: $blue-500;
   cursor: pointer;
 }
-.col-default {
-  margin-top: 8px;
-  width: 100%;
-}
 .col-remove {
   @mixin size 24px;
+  justify-self: center;
   cursor: pointer;
-  margin-top: 6px;
-}
-
-.col-check-wrap {
-  display: flex;
-  align-items: center;
-  flex-grow: 1;
 }
 </style>
