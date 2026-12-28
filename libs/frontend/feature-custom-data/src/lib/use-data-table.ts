@@ -149,11 +149,12 @@ export const useDataTable = (siteId: Ref<string>): IUseDataTableFeature => {
     loading.value = true
 
     try {
-      if ('newName' in info) {
+      if ('oldName' in info) {
         return await api.modifyColumn(apiSite, {
           table_name: tableName,
           old_column_name: info.oldName,
-          new_column_name: info.newName,
+          ...(info.newName && { new_column_name: info.newName }),
+          ...(info.newInfo && { new_column_info: info.newInfo }),
         })
       }
       return await api.removeColumn(apiSite, {

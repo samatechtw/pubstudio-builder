@@ -1,8 +1,13 @@
 <template>
   <div class="column-info">
     <div class="column-info-left">
-      <STInput v-model="info.name" :placeholder="t('name')" class="col-name" />
-      <STInput v-model="info.default" :placeholder="t('default')" class="col-default" />
+      <STInput v-model="info.name" :label="t('name')" class="col-name" />
+      <STInput
+        v-model="info.default"
+        :isDisabled="readOnlyDefault"
+        :label="t('default')"
+        class="col-default"
+      />
       <Minus v-if="showDelete" class="col-remove" @click="emit('remove')" />
     </div>
     <div class="column-info-right">
@@ -38,7 +43,7 @@
           v-if="info.validators.MinLength"
           v-model="info.validators.MinLength.parameter"
           :clearable="true"
-          :placeholder="t('custom_data.min_length')"
+          :label="t('custom_data.min_length')"
           type="number"
           @clear="toggleValidator('MinLength')"
         />
@@ -51,7 +56,7 @@
           v-if="info.validators.MaxLength"
           v-model="info.validators.MaxLength.parameter"
           :clearable="true"
-          :placeholder="t('custom_data.max_length')"
+          :label="t('custom_data.max_length')"
           type="number"
           @clear="toggleValidator('MaxLength')"
         />
@@ -67,17 +72,17 @@
 import { toRefs } from 'vue'
 import { STInput } from '@samatech/vue-components'
 import { useI18n } from 'petite-vue-i18n'
-import { IEditTableColumn, IEditTableColumnRule } from '../lib/i-edit-column'
+import { IEditTableColumn } from '../lib/i-edit-column'
 import { Checkbox, Minus } from '@pubstudio/frontend/ui-widgets'
 import { ICustomTableColumnRuleType } from '@pubstudio/shared/type-api-site-custom-data'
 
 const props = defineProps<{
   info: IEditTableColumn
   showDelete: boolean
+  readOnlyDefault?: boolean
 }>()
 const { info } = toRefs(props)
 const emit = defineEmits<{
-  (e: 'toggleValidator', validator: IEditTableColumnRule): void
   (e: 'remove'): void
 }>()
 
