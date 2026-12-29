@@ -77,8 +77,12 @@ const update = (event: Event) => {
     return
   }
   const next = value > 0 ? value : undefined
-  if (!next) input.value = ''
-  if (next === lines.value) return
+  if (!next) {
+    input.value = ''
+  }
+  if (next === lines.value) {
+    return
+  }
   const inherited = props.source && getMaxLines(props.source)
   if (next === inherited) {
     removeComponentInput(site.value, maxLinesInput)

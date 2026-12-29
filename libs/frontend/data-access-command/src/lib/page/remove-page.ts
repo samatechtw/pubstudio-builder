@@ -28,7 +28,9 @@ export const applyRemovePage = (site: ISite, data: IRemovePageData, isRedo?: boo
   site.pageOrder = site.pageOrder.filter((route) => route !== pageRoute)
 
   // Trigger page change event
-  if (!isRedo) triggerEditorEvent(site, EditorEventName.OnPageRemove)
+  if (!isRedo) {
+    triggerEditorEvent(site, EditorEventName.OnPageRemove)
+  }
 
   if (site.editor?.active === pageRoute) {
     const nextPage = site.pageOrder[0]

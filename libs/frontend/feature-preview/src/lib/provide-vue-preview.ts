@@ -12,7 +12,9 @@ export function provideVuePreview(siteId?: string) {
   watch(
     () => [...following.keys()],
     (keys, _, cleanup) => {
-      if (!keys.length || !api || !siteId) return
+      if (!keys.length || !api || !siteId) {
+        return
+      }
       let active = true
       let timer: ReturnType<typeof setTimeout>
       async function poll() {
@@ -25,14 +27,19 @@ export function provideVuePreview(siteId?: string) {
             const latest = new Map((data as IVueEmbedBundle[]).map((v) => [v.key, v]))
             for (const key of keys) {
               const version = latest.get(key)
-              if (following.get(key)?.versionId !== version?.versionId)
+              if (following.get(key)?.versionId !== version?.versionId) {
                 following.set(key, version)
+              }
             }
           }
         } catch (error) {
-          if (active) console.warn('Could not refresh component library', error)
+          if (active) {
+            console.warn('Could not refresh component library', error)
+          }
         } finally {
-          if (active) timer = setTimeout(poll, 1500)
+          if (active) {
+            timer = setTimeout(poll, 1500)
+          }
         }
       }
       cleanup(() => {
@@ -45,8 +52,11 @@ export function provideVuePreview(siteId?: string) {
   provide(previewLibraryKey, {
     following,
     toggle(key) {
-      if (following.has(key)) following.delete(key)
-      else following.set(key, undefined)
+      if (following.has(key)) {
+        following.delete(key)
+      } else {
+        following.set(key, undefined)
+      }
     },
     frame(pin, inputs) {
       // Only the selected bundle and its scalar props enter this opaque-origin frame.

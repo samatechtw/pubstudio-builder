@@ -187,7 +187,7 @@ function exampleCard(example: Example, index: number, behaviorId: string) {
   if (slides) {
     const template = track.children![0]
     track.children = slides.map((slide) => {
-      if (typeof slide !== 'string')
+      if (typeof slide !== 'string') {
         return div(
           'TextSlide',
           {
@@ -204,6 +204,7 @@ function exampleCard(example: Example, index: number, behaviorId: string) {
           },
           slide.text,
         )
+      }
       const image = structuredClone(template)
       image.name = slide
       image.inputs!.src.is = landscapes[slide]
@@ -212,19 +213,25 @@ function exampleCard(example: Example, index: number, behaviorId: string) {
       return image
     })
   }
-  if (controls === 'compact')
+  if (controls === 'compact') {
     Object.assign(styles(carousel), { 'max-width': '320px', margin: 'auto' })
+  }
   for (const button of [previous, next]) {
     const style = styles(button)
-    if (controls === 'hidden') style.display = 'none'
-    if (controls === 'compact') Object.assign(style, { width: '32px', height: '32px' })
-    if (controls === 'below')
+    if (controls === 'hidden') {
+      style.display = 'none'
+    }
+    if (controls === 'compact') {
+      Object.assign(style, { width: '32px', height: '32px' })
+    }
+    if (controls === 'below') {
       Object.assign(style, {
         top: 'auto',
         bottom: '-54px',
         [button === previous ? 'left' : 'right']: '0px',
         'background-color': '#154746',
       })
+    }
   }
   const count = track.children!.length
   if (dots) {

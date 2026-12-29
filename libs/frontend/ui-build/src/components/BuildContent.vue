@@ -125,7 +125,9 @@ const checkOutdated = async () => {
 watch(
   () => editor.value?.editView,
   (view) => {
-    if (!view && refreshPending) void checkOutdated()
+    if (!view && refreshPending) {
+      void checkOutdated()
+    }
   },
   { flush: 'post' },
 )

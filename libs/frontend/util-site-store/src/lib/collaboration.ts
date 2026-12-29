@@ -28,7 +28,9 @@ const clone = <T>(value: T): T => structuredClone(value)
 // insertion order. Compare JSON structurally so an accepted add remains idempotent
 // after its object keys make a Rust round trip.
 const jsonEqual = (left: unknown, right: unknown): boolean => {
-  if (left === right) return true
+  if (left === right) {
+    return true
+  }
   if (Array.isArray(left) || Array.isArray(right)) {
     return (
       Array.isArray(left) &&
@@ -312,13 +314,19 @@ const insertionIndex = (
 ): number => {
   if (beforeId) {
     const index = itemIndex(array, beforeId)
-    if (index >= 0) return index
+    if (index >= 0) {
+      return index
+    }
   }
   if (afterId) {
     const index = itemIndex(array, afterId)
-    if (index >= 0) return index + 1
+    if (index >= 0) {
+      return index + 1
+    }
   }
-  if (!afterId && !beforeId) return array.length
+  if (!afterId && !beforeId) {
+    return array.length
+  }
   throw new Error('Collaboration insertion anchors no longer exist')
 }
 
@@ -334,7 +342,9 @@ export const applyWireCommand = (stored: IStoredSite, command: WireCommand): boo
 
   if (command.type === 'set') {
     if (!command.path.length) {
-      if (jsonEqual(root, command.value)) return false
+      if (jsonEqual(root, command.value)) {
+        return false
+      }
       if (!expectedMatches(root, command.expected)) {
         throw new Error('Collaboration scalar precondition failed')
       }
@@ -344,7 +354,9 @@ export const applyWireCommand = (stored: IStoredSite, command: WireCommand): boo
     const { parent, last } = parentAndLast(root, command.path)
     const current = getChild(parent, last)
     const value = mergeValue(current, command)
-    if (jsonEqual(current, value)) return false
+    if (jsonEqual(current, value)) {
+      return false
+    }
     if (!command.merge && !expectedMatches(current, command.expected)) {
       throw new Error('Collaboration scalar precondition failed')
     }
@@ -352,7 +364,9 @@ export const applyWireCommand = (stored: IStoredSite, command: WireCommand): boo
       parent[last] = clone(value)
     } else if (typeof last !== 'string' && Array.isArray(parent)) {
       const index = itemIndex(parent, last.id)
-      if (index < 0) throw new Error('Collaboration target no longer exists')
+      if (index < 0) {
+        throw new Error('Collaboration target no longer exists')
+      }
       parent[index] = clone(value)
     } else {
       throw new Error('Collaboration parent no longer exists')
@@ -361,7 +375,9 @@ export const applyWireCommand = (stored: IStoredSite, command: WireCommand): boo
   } else if (command.type === 'delete') {
     const { parent, last } = parentAndLast(root, command.path)
     const current = getChild(parent, last)
-    if (current === undefined) return false
+    if (current === undefined) {
+      return false
+    }
     if (!jsonEqual(current, command.expected)) {
       throw new Error('Collaboration delete precondition failed')
     }
@@ -375,11 +391,15 @@ export const applyWireCommand = (stored: IStoredSite, command: WireCommand): boo
     changed = true
   } else {
     const array = resolve(root, command.path)
-    if (!Array.isArray(array)) throw new Error('Collaboration array no longer exists')
+    if (!Array.isArray(array)) {
+      throw new Error('Collaboration array no longer exists')
+    }
     const currentIndex = itemIndex(array, command.item_id)
     if (command.type === 'insert') {
       if (currentIndex >= 0) {
-        if (jsonEqual(array[currentIndex], command.item)) return false
+        if (jsonEqual(array[currentIndex], command.item)) {
+          return false
+        }
         throw new Error('Collaboration inserted ID already exists')
       }
       array.splice(
@@ -389,14 +409,18 @@ export const applyWireCommand = (stored: IStoredSite, command: WireCommand): boo
       )
       changed = true
     } else if (command.type === 'remove') {
-      if (currentIndex < 0) return false
+      if (currentIndex < 0) {
+        return false
+      }
       if (!jsonEqual(array[currentIndex], command.expected)) {
         throw new Error('Collaboration remove precondition failed')
       }
       array.splice(currentIndex, 1)
       changed = true
     } else {
-      if (currentIndex < 0) throw new Error('Collaboration moved item no longer exists')
+      if (currentIndex < 0) {
+        throw new Error('Collaboration moved item no longer exists')
+      }
       const currentAnchors = itemAnchors(array, currentIndex)
       if (
         currentAnchors.after === command.after_id &&
@@ -416,7 +440,9 @@ export const applyWireCommand = (stored: IStoredSite, command: WireCommand): boo
     }
   }
 
-  if (changed) serializeSection(stored, key, root)
+  if (changed) {
+    serializeSection(stored, key, root)
+  }
   return changed
 }
 

@@ -27,14 +27,16 @@ const validLabel = (value) =>
   typeof value === 'string' && value.trim() && Buffer.byteLength(value) <= 100
 
 const literal = (node) => {
-  if (['StringLiteral', 'NumericLiteral', 'BooleanLiteral'].includes(node?.type))
+  if (['StringLiteral', 'NumericLiteral', 'BooleanLiteral'].includes(node?.type)) {
     return node.value
+  }
   if (
     node?.type === 'UnaryExpression' &&
     node.operator === '-' &&
     node.argument.type === 'NumericLiteral'
-  )
+  ) {
     return -node.argument.value
+  }
 }
 const fields = (node) =>
   Object.fromEntries(
@@ -48,21 +50,32 @@ export async function manifest(file, sidecar) {
   try {
     metadata = JSON.parse(await readFile(sidecar, 'utf8'))
   } catch (error) {
-    if (error.code !== 'ENOENT') throw error
+    if (error.code !== 'ENOENT') {
+      throw error
+    }
   }
-  if (!isObject(metadata) || (metadata.props !== undefined && !isObject(metadata.props)))
+  if (
+    !isObject(metadata) ||
+    (metadata.props !== undefined && !isObject(metadata.props))
+  ) {
     throw Error(sidecar + ': expected an object with optional props')
+  }
   const displayName = metadata.displayName ?? basename(file, '.vue')
-  if (!validLabel(displayName)) throw Error(sidecar + ': invalid displayName')
+  if (!validLabel(displayName)) {
+    throw Error(sidecar + ': invalid displayName')
+  }
 
   const props = Object.create(null)
   const unresolved = new Set()
   function setDefault(name, value) {
     const fallback = literal(value)
-    if (!props[name]) unresolved.add(name)
-    else if (typeof fallback === props[name].type) props[name].default = fallback
-    else if (metadata.props?.[name]?.default === undefined)
+    if (!props[name]) {
+      unresolved.add(name)
+    } else if (typeof fallback === props[name].type) {
+      props[name].default = fallback
+    } else if (metadata.props?.[name]?.default === undefined) {
       throw Error(file + ': specify a default for ' + name + ' in ' + sidecar)
+    }
   }
 
   function inferProps(call) {
@@ -81,31 +94,45 @@ export async function manifest(file, sidecar) {
           continue
         }
         props[name] = { type: runtimeTypes[constructor], required: required ?? false }
-        if (Object.hasOwn(options, 'default')) setDefault(name, options.default)
+        if (Object.hasOwn(options, 'default')) {
+          setDefault(name, options.default)
+        }
       }
     } else if (typed?.type === 'TSTypeLiteral') {
       for (const member of typed.members) {
         const name = member.key?.name ?? member.key?.value
         const type = tsTypes[member.typeAnnotation?.typeAnnotation.type]
-        if (type) props[name] = { type, required: !member.optional }
-        else unresolved.add(name)
+        if (type) {
+          props[name] = { type, required: !member.optional }
+        } else {
+          unresolved.add(name)
+        }
       }
-    } else if (!metadata.props) throw Error(file + ': declare props in ' + sidecar)
+    } else if (!metadata.props) {
+      throw Error(file + ': declare props in ' + sidecar)
+    }
   }
 
   function inspect(node) {
-    if (!node || typeof node !== 'object') return
-    if (node.type === 'CallExpression' && node.callee?.name === 'defineProps')
+    if (!node || typeof node !== 'object') {
+      return
+    }
+    if (node.type === 'CallExpression' && node.callee?.name === 'defineProps') {
       inferProps(node)
+    }
     // Infer the declaration before handling defaults on its enclosing expression.
-    for (const child of Object.values(node)) inspect(child)
+    for (const child of Object.values(node)) {
+      inspect(child)
+    }
     if (
       node.type === 'VariableDeclarator' &&
       node.init?.callee?.name === 'defineProps' &&
       node.id.type === 'ObjectPattern'
     ) {
       for (const member of node.id.properties) {
-        if (member.value?.type !== 'AssignmentPattern') continue
+        if (member.value?.type !== 'AssignmentPattern') {
+          continue
+        }
         const name = member.key?.name ?? member.key?.value
         setDefault(name, member.value.right)
       }
@@ -130,16 +157,20 @@ export async function manifest(file, sidecar) {
     )
   }
   for (const name of unresolved) {
-    if (!Object.hasOwn(metadata.props ?? {}, name))
+    if (!Object.hasOwn(metadata.props ?? {}, name)) {
       throw Error(file + ': describe prop ' + name + ' in ' + sidecar)
+    }
   }
   for (const [name, overrides] of Object.entries(metadata.props ?? {})) {
-    if (!isObject(overrides)) throw Error(sidecar + ': invalid metadata for ' + name)
+    if (!isObject(overrides)) {
+      throw Error(sidecar + ': invalid metadata for ' + name)
+    }
     props[name] = { ...props[name], ...overrides }
   }
   for (const [name, prop] of Object.entries(props)) {
-    if (reservedProps.has(name) || /^on[^a-z]/.test(name))
+    if (reservedProps.has(name) || /^on[^a-z]/.test(name)) {
       throw Error(file + ': reserved prop name ' + name)
+    }
     if (
       !validLabel(name) ||
       !['string', 'boolean', 'number'].includes(prop.type) ||

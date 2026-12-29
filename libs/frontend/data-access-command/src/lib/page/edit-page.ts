@@ -58,7 +58,9 @@ export const applyEditPage = (site: ISite, data: IEditPageData, isRedo?: boolean
   }
 
   // Trigger page change event
-  if (!isRedo) triggerEditorEvent(site, EditorEventName.OnPageChange)
+  if (!isRedo) {
+    triggerEditorEvent(site, EditorEventName.OnPageChange)
+  }
 }
 
 export const undoEditPage = (site: ISite, data: IEditPageData) => {

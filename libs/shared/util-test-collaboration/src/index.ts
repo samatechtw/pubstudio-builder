@@ -21,7 +21,9 @@ const waitForMessage = (
     const listener = (event: WebSocket.MessageEvent) => {
       try {
         const message = JSON.parse(String(event.data)) as CollaborationServerMessage
-        if (message.type !== type) return
+        if (message.type !== type) {
+          return
+        }
         cleanup()
         resolve(message)
       } catch (error) {
@@ -54,7 +56,9 @@ export const collaborationTests = (options: {
     const sockets: WebSocket[] = []
     beforeEach(reset)
     afterEach(() => {
-      for (const socket of sockets.splice(0)) socket.close()
+      for (const socket of sockets.splice(0)) {
+        socket.close()
+      }
     })
 
     const submit = (batch: ICommandBatch, status = 200) =>

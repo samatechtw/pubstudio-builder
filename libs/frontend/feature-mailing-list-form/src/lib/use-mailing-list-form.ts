@@ -93,7 +93,9 @@ export const useMailingListForm = (): IMailingListFormFeature => {
         const nameInput = form.children?.[2]
         const emailInput = form.children?.[1]
         const error = form.children?.[3]
-        if (!emailInput || !error) return
+        if (!emailInput || !error) {
+          return
+        }
 
         // Remove name input if not included in table
         if (!hasName && nameInput) {

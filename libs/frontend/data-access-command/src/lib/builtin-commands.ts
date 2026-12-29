@@ -114,7 +114,9 @@ export const commandsWithBuiltins = <Data>(
 export function* popupCommands(site: ISite, popup: IComponent): Generator<ICommand> {
   const [open, dialog] = popup.children ?? []
   const close = dialog?.children?.[0]?.children?.[0]
-  if (!open || !dialog || !close) return
+  if (!open || !dialog || !close) {
+    return
+  }
 
   const id = dialog.id
   toggleComponentHidden(site.editor, id, true)

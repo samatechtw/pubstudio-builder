@@ -28,7 +28,9 @@ declare global {
 const setupSiteApi = (payload: IStaticSitePayload) => {
   rootSiteApi.siteId.value = payload.id
   const apiUrl = window.__PUBSTUDIO_SITE_API__
-  if (!apiUrl) return
+  if (!apiUrl) {
+    return
+  }
   const origin =
     apiUrl === '___SITE_API_URL___' ? location.origin : new URL(apiUrl).origin
   rootSiteApi.baseUrl = origin + '/'

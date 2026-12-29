@@ -90,7 +90,9 @@ export const usePreviewPage = (siteId: string | undefined): IUsePreviewPage => {
   }
 
   const onStorage = (event: StorageEvent) => {
-    if (event.key === store.scratchSite.__metadata.name) void checkOutdated()
+    if (event.key === store.scratchSite.__metadata.name) {
+      void checkOutdated()
+    }
   }
 
   const pollOutdated = () => {

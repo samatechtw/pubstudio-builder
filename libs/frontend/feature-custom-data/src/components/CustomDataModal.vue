@@ -223,7 +223,9 @@ const listTables = async () => {
 }
 
 const accessSaved = (policy: IPublicTableAccess) => {
-  if (selectedTable.value) selectedTable.value.public_access = policy
+  if (selectedTable.value) {
+    selectedTable.value.public_access = policy
+  }
   showAccess.value = false
 }
 

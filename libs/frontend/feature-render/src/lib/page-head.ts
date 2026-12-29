@@ -110,7 +110,9 @@ const findTag = (
   tag: 'meta' | 'script' | 'link',
   attrs: IHeadMeta | IHeadScript | IHeadLink,
 ) => {
-  if (tag === 'meta') return document.querySelector(`meta${metaKey(attrs as IHeadMeta)}`)
+  if (tag === 'meta') {
+    return document.querySelector(`meta${metaKey(attrs as IHeadMeta)}`)
+  }
   const key = keyFn(attrs)
   return Array.from(document.querySelectorAll(tag)).find((element) => {
     const attributes = Object.fromEntries(
@@ -152,7 +154,9 @@ function updateTags(
         findTag(tag, t)?.remove()
       }
       // Reuse prerendered links/scripts on the first hydration update.
-      if (tag !== 'meta' && findTag(tag, t)) return
+      if (tag !== 'meta' && findTag(tag, t)) {
+        return
+      }
       const newElement = document.createElement(tag)
       if (tag === 'script') {
         // Dynamic scripts default to async, even when the attribute is absent.

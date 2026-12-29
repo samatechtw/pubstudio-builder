@@ -26,15 +26,20 @@ export const enablePublishedEmbeds = () => {
 
 function load(pin: IVueEmbedBundle) {
   const existing = bundles.get(pin.js)
-  if (existing) return existing
+  if (existing) {
+    return existing
+  }
   const script = document.createElement('script') as HTMLScriptElement & {
     pubstudioComponent?: Component
   }
   const style = document.createElement('link')
   const js = new Promise<Component>((ok, fail) => {
     script.onload = () => {
-      if (script.pubstudioComponent) ok(script.pubstudioComponent)
-      else fail(Error('Bundle did not register'))
+      if (script.pubstudioComponent) {
+        ok(script.pubstudioComponent)
+      } else {
+        fail(Error('Bundle did not register'))
+      }
     }
     script.onerror = () => fail(Error('Could not load component script'))
     script.src = pin.js
@@ -88,25 +93,35 @@ export const ManagedVue = defineComponent({
         })
         component.value = undefined
         error.value = ''
-        if (!mounted.value || !published || preview) return
+        if (!mounted.value || !published || preview) {
+          return
+        }
         try {
           const loaded = await load(props.pin)
-          if (active) component.value = loaded
+          if (active) {
+            component.value = loaded
+          }
         } catch (err) {
-          if (active) error.value = String(err)
+          if (active) {
+            error.value = String(err)
+          }
         }
       },
     )
     return () => {
       const pin = preview?.following.get(props.pin.key) ?? props.pin
-      if (!mounted.value) return h('div', attrs)
+      if (!mounted.value) {
+        return h('div', attrs)
+      }
       const inputs: Record<string, unknown> = {}
       for (const [name, prop] of Object.entries(pin.manifest.props)) {
         const override = props.inputs[name]
         const value = typeof override === prop.type ? override : prop.default
-        if (value !== undefined) inputs[name] = value
+        if (value !== undefined) {
+          inputs[name] = value
+        }
       }
-      if (preview)
+      if (preview) {
         return h('div', attrs, [
           pin.key !== pin.js &&
             h('label', [
@@ -124,9 +139,12 @@ export const ManagedVue = defineComponent({
             srcdoc: preview.frame(pin, inputs),
           }),
         ])
+      }
       if (component.value && !error.value)
-        // Keep builder attributes on the placeholder, even for multi-root components.
+      // Keep builder attributes on the placeholder, even for multi-root components.
+      {
         return h('div', attrs, [h(component.value, inputs)])
+      }
       return h('div', attrs)
     }
   },

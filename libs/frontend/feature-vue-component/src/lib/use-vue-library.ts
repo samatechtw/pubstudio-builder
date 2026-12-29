@@ -17,7 +17,9 @@ export function useVueLibrary() {
   const command = ref('')
   const notice = ref('')
   watch(command, (value, _, cleanup) => {
-    if (!value) return
+    if (!value) {
+      return
+    }
     const timer = setTimeout(
       () => {
         command.value = ''
@@ -41,7 +43,9 @@ export function useVueLibrary() {
   // A request can finish after the picker closes or the editor switches sites.
   let session = 0
   async function run(action: (current: () => boolean, api: PSApi) => Promise<void>) {
-    if (busy.value || !api) return
+    if (busy.value || !api) {
+      return
+    }
     const id = session
     const current = () => id === session
     busy.value = true
@@ -49,7 +53,9 @@ export function useVueLibrary() {
     try {
       await action(current, api)
     } catch (e) {
-      if (!current()) return
+      if (!current()) {
+        return
+      }
       const failure = e && typeof e === 'object' ? toApiError(e) : undefined
       error.value =
         failure?.status === 403
@@ -57,7 +63,9 @@ export function useVueLibrary() {
           : failure?.message ||
             (e instanceof Error ? e.message : 'Could not reach the library. Try again.')
     } finally {
-      if (current()) busy.value = false
+      if (current()) {
+        busy.value = false
+      }
     }
   }
 
@@ -69,13 +77,18 @@ export function useVueLibrary() {
   const refresh = () =>
     run(async (current, api) => {
       const res = await api.authRequest<IVueEmbedBundle[]>({ method: 'GET', url: url() })
-      if (!current()) return
+      if (!current()) {
+        return
+      }
       // The API returns the last push first, including a push of an older version.
       const groups = new Map<string, IVueEmbedBundle[]>()
       for (const version of res.data) {
         const group = groups.get(version.key)
-        if (group) group.push(version)
-        else groups.set(version.key, [version])
+        if (group) {
+          group.push(version)
+        } else {
+          groups.set(version.key, [version])
+        }
       }
       const preferred = key.value || vueComponentKey(site.value.editor?.selectedComponent)
       library.value = groups
@@ -94,7 +107,9 @@ export function useVueLibrary() {
       busy.value = setupOpen.value = false
       command.value = error.value = notice.value = key.value = ''
       library.value = new Map()
-      if (show && hosted.value) void refresh()
+      if (show && hosted.value) {
+        void refresh()
+      }
     },
     { immediate: true },
   )
@@ -105,7 +120,9 @@ export function useVueLibrary() {
         method: 'POST',
         url: url() + '/pairing',
       })
-      if (!current()) return
+      if (!current()) {
+        return
+      }
       const { code } = res.data
       const origin = new URL(api.baseUrl, location.href).origin
       command.value = `pubstudio link ${code} --api ${origin}`
@@ -117,10 +134,13 @@ export function useVueLibrary() {
         !window.confirm(
           'Revoke all upload tokens and unused codes for this site? Existing embeds will keep working.',
         )
-      )
+      ) {
         return
+      }
       await api.authRequest({ method: 'DELETE', url: url() + '/pairing' })
-      if (!current()) return
+      if (!current()) {
+        return
+      }
       command.value = ''
       notice.value = 'All projects disconnected.'
     })

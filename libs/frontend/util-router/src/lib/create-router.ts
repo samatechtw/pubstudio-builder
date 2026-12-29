@@ -265,7 +265,9 @@ export const createRouter = <M = IDefaultRouteType>(
     isPush: boolean,
   ): // the return is not meant to be used
   Promise<unknown> {
-    if (!scrollBehavior) return Promise.resolve()
+    if (!scrollBehavior) {
+      return Promise.resolve()
+    }
 
     const scrollEl = document.querySelector(scrollRoot)
     if (from) {

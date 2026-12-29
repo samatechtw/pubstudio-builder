@@ -35,8 +35,12 @@ import { EditorView } from 'prosemirror-view'
 
 /// Delete the selection, if there is one.
 export const deleteSelection: Command = (state, dispatch) => {
-  if (state.selection.empty) return false
-  if (dispatch) dispatch(state.tr.deleteSelection().scrollIntoView())
+  if (state.selection.empty) {
+    return false
+  }
+  if (dispatch) {
+    dispatch(state.tr.deleteSelection().scrollIntoView())
+  }
   return true
 }
 
@@ -45,8 +49,9 @@ function atBlockStart(state: EditorState, view?: EditorView): ResolvedPos | null
   if (
     !$cursor ||
     (view ? !view.endOfTextblock('backward', state) : $cursor.parentOffset > 0)
-  )
+  ) {
     return null
+  }
   return $cursor
 }
 
@@ -59,7 +64,9 @@ function atBlockStart(state: EditorState, view?: EditorView): ResolvedPos | null
 /// (bidi-aware) start-of-textblock detection if given.
 export const joinBackward: Command = (state, dispatch, view) => {
   let $cursor = atBlockStart(state, view)
-  if (!$cursor) return false
+  if (!$cursor) {
+    return false
+  }
 
   let $cut = findCutBefore($cursor)
 
@@ -67,14 +74,20 @@ export const joinBackward: Command = (state, dispatch, view) => {
   if (!$cut) {
     let range = $cursor.blockRange(),
       target = range && liftTarget(range)
-    if (target == null) return false
-    if (dispatch) dispatch(state.tr.lift(range!, target).scrollIntoView())
+    if (target == null) {
+      return false
+    }
+    if (dispatch) {
+      dispatch(state.tr.lift(range!, target).scrollIntoView())
+    }
     return true
   }
 
   let before = $cut.nodeBefore!
   // Apply the joining algorithm
-  if (deleteBarrier(state, $cut, dispatch, -1)) return true
+  if (deleteBarrier(state, $cut, dispatch, -1)) {
+    return true
+  }
 
   // If the node below has no content and the node above is
   // selectable, delete the node below and select the one above.
@@ -105,14 +118,17 @@ export const joinBackward: Command = (state, dispatch, view) => {
         }
         return true
       }
-      if (depth == 1 || $cursor.node(depth - 1).childCount > 1) break
+      if (depth == 1 || $cursor.node(depth - 1).childCount > 1) {
+        break
+      }
     }
   }
 
   // If the node before is an atom, delete it
   if (before.isAtom && $cut.depth == $cursor.depth - 1) {
-    if (dispatch)
+    if (dispatch) {
       dispatch(state.tr.delete($cut.pos - before.nodeSize, $cut.pos).scrollIntoView())
+    }
     return true
   }
 
@@ -124,7 +140,9 @@ export const joinBackward: Command = (state, dispatch, view) => {
 /// it, if the cursor is at the start of a textblock.
 export const joinTextblockBackward: Command = (state, dispatch, view) => {
   let $cursor = atBlockStart(state, view)
-  if (!$cursor) return false
+  if (!$cursor) {
+    return false
+  }
   let $cut = findCutBefore($cursor)
   return $cut ? joinTextblocksAround(state, $cut, dispatch) : false
 }
@@ -134,7 +152,9 @@ export const joinTextblockBackward: Command = (state, dispatch, view) => {
 /// it, if the cursor is at the end of a textblock.
 export const joinTextblockForward: Command = (state, dispatch, view) => {
   let $cursor = atBlockEnd(state, view)
-  if (!$cursor) return false
+  if (!$cursor) {
+    return false
+  }
   let $cut = findCutAfter($cursor)
   return $cut ? joinTextblocksAround(state, $cut, dispatch) : false
 }
@@ -148,18 +168,26 @@ function joinTextblocksAround(
     beforeText = before,
     beforePos = $cut.pos - 1
   for (; !beforeText.isTextblock; beforePos--) {
-    if (beforeText.type.spec.isolating) return false
+    if (beforeText.type.spec.isolating) {
+      return false
+    }
     let child = beforeText.lastChild
-    if (!child) return false
+    if (!child) {
+      return false
+    }
     beforeText = child
   }
   let after = $cut.nodeAfter!,
     afterText = after,
     afterPos = $cut.pos + 1
   for (; !afterText.isTextblock; afterPos++) {
-    if (afterText.type.spec.isolating) return false
+    if (afterText.type.spec.isolating) {
+      return false
+    }
     let child = afterText.firstChild
-    if (!child) return false
+    if (!child) {
+      return false
+    }
     afterText = child
   }
   let step = replaceStep(
@@ -172,8 +200,9 @@ function joinTextblocksAround(
     !step ||
     step.from != beforePos ||
     (step instanceof ReplaceStep && step.slice.size >= afterPos - beforePos)
-  )
+  ) {
     return false
+  }
   if (dispatch) {
     let tr = state.tr.step(step)
     tr.setSelection(TextSelection.create(tr.doc, beforePos))
@@ -188,8 +217,12 @@ function textblockAt(node: Node, side: 'start' | 'end', only = false) {
     scan;
     scan = side == 'start' ? scan.firstChild : scan.lastChild
   ) {
-    if (scan.isTextblock) return true
-    if (only && scan.childCount != 1) return false
+    if (scan.isTextblock) {
+      return true
+    }
+    if (only && scan.childCount != 1) {
+      return false
+    }
   }
   return false
 }
@@ -203,30 +236,41 @@ function textblockAt(node: Node, side: 'start' | 'end', only = false) {
 export const selectNodeBackward: Command = (state, dispatch, view) => {
   let { $head, empty } = state.selection,
     $cut: ResolvedPos | null = $head
-  if (!empty) return false
+  if (!empty) {
+    return false
+  }
 
   if ($head.parent.isTextblock) {
-    if (view ? !view.endOfTextblock('backward', state) : $head.parentOffset > 0)
+    if (view ? !view.endOfTextblock('backward', state) : $head.parentOffset > 0) {
       return false
+    }
     $cut = findCutBefore($head)
   }
   let node = $cut && $cut.nodeBefore
-  if (!node || !NodeSelection.isSelectable(node)) return false
-  if (dispatch)
+  if (!node || !NodeSelection.isSelectable(node)) {
+    return false
+  }
+  if (dispatch) {
     dispatch(
       state.tr
         .setSelection(NodeSelection.create(state.doc, $cut!.pos - node.nodeSize))
         .scrollIntoView(),
     )
+  }
   return true
 }
 
 function findCutBefore($pos: ResolvedPos): ResolvedPos | null {
-  if (!$pos.parent.type.spec.isolating)
+  if (!$pos.parent.type.spec.isolating) {
     for (let i = $pos.depth - 1; i >= 0; i--) {
-      if ($pos.index(i) > 0) return $pos.doc.resolve($pos.before(i + 1))
-      if ($pos.node(i).type.spec.isolating) break
+      if ($pos.index(i) > 0) {
+        return $pos.doc.resolve($pos.before(i + 1))
+      }
+      if ($pos.node(i).type.spec.isolating) {
+        break
+      }
     }
+  }
   return null
 }
 
@@ -237,8 +281,9 @@ function atBlockEnd(state: EditorState, view?: EditorView): ResolvedPos | null {
     (view
       ? !view.endOfTextblock('forward', state)
       : $cursor.parentOffset < $cursor.parent.content.size)
-  )
+  ) {
     return null
+  }
   return $cursor
 }
 
@@ -249,15 +294,21 @@ function atBlockEnd(state: EditorState, view?: EditorView): ResolvedPos | null {
 /// for accurate start-of-textblock detection if given.
 export const joinForward: Command = (state, dispatch, view) => {
   let $cursor = atBlockEnd(state, view)
-  if (!$cursor) return false
+  if (!$cursor) {
+    return false
+  }
 
   let $cut = findCutAfter($cursor)
   // If there is no node after this, there's nothing to do
-  if (!$cut) return false
+  if (!$cut) {
+    return false
+  }
 
   let after = $cut.nodeAfter!
   // Try the joining algorithm
-  if (deleteBarrier(state, $cut, dispatch, 1)) return true
+  if (deleteBarrier(state, $cut, dispatch, 1)) {
+    return true
+  }
 
   // If the node above has no content and the node below is
   // selectable, delete the node above and select the one below.
@@ -286,8 +337,9 @@ export const joinForward: Command = (state, dispatch, view) => {
 
   // If the next node is an atom, delete it
   if (after.isAtom && $cut.depth == $cursor.depth - 1) {
-    if (dispatch)
+    if (dispatch) {
       dispatch(state.tr.delete($cut.pos, $cut.pos + after.nodeSize).scrollIntoView())
+    }
     return true
   }
 
@@ -303,33 +355,43 @@ export const joinForward: Command = (state, dispatch, view) => {
 export const selectNodeForward: Command = (state, dispatch, view) => {
   let { $head, empty } = state.selection,
     $cut: ResolvedPos | null = $head
-  if (!empty) return false
+  if (!empty) {
+    return false
+  }
   if ($head.parent.isTextblock) {
     if (
       view
         ? !view.endOfTextblock('forward', state)
         : $head.parentOffset < $head.parent.content.size
-    )
+    ) {
       return false
+    }
     $cut = findCutAfter($head)
   }
   let node = $cut && $cut.nodeAfter
-  if (!node || !NodeSelection.isSelectable(node)) return false
-  if (dispatch)
+  if (!node || !NodeSelection.isSelectable(node)) {
+    return false
+  }
+  if (dispatch) {
     dispatch(
       state.tr.setSelection(NodeSelection.create(state.doc, $cut!.pos)).scrollIntoView(),
     )
+  }
   return true
 }
 
 function findCutAfter($pos: ResolvedPos) {
-  if (!$pos.parent.type.spec.isolating)
+  if (!$pos.parent.type.spec.isolating) {
     for (let i = $pos.depth - 1; i >= 0; i--) {
       let parent = $pos.node(i)
-      if ($pos.index(i) + 1 < parent.childCount)
+      if ($pos.index(i) + 1 < parent.childCount) {
         return $pos.doc.resolve($pos.after(i + 1))
-      if (parent.type.spec.isolating) break
+      }
+      if (parent.type.spec.isolating) {
+        break
+      }
     }
+  }
   return null
 }
 
@@ -341,22 +403,26 @@ export const joinUp: Command = (state, dispatch) => {
     nodeSel = sel instanceof NodeSelection,
     point
   if (nodeSel) {
-    if ((sel as NodeSelection).node.isTextblock || !canJoin(state.doc, sel.from))
+    if ((sel as NodeSelection).node.isTextblock || !canJoin(state.doc, sel.from)) {
       return false
+    }
     point = sel.from
   } else {
     point = joinPoint(state.doc, sel.from, -1)
-    if (point == null) return false
+    if (point == null) {
+      return false
+    }
   }
   if (dispatch) {
     let tr = state.tr.join(point)
-    if (nodeSel)
+    if (nodeSel) {
       tr.setSelection(
         NodeSelection.create(
           tr.doc,
           point - state.doc.resolve(point).nodeBefore!.nodeSize,
         ),
       )
+    }
     dispatch(tr.scrollIntoView())
   }
   return true
@@ -368,13 +434,19 @@ export const joinDown: Command = (state, dispatch) => {
   let sel = state.selection,
     point
   if (sel instanceof NodeSelection) {
-    if (sel.node.isTextblock || !canJoin(state.doc, sel.to)) return false
+    if (sel.node.isTextblock || !canJoin(state.doc, sel.to)) {
+      return false
+    }
     point = sel.to
   } else {
     point = joinPoint(state.doc, sel.to, 1)
-    if (point == null) return false
+    if (point == null) {
+      return false
+    }
   }
-  if (dispatch) dispatch(state.tr.join(point).scrollIntoView())
+  if (dispatch) {
+    dispatch(state.tr.join(point).scrollIntoView())
+  }
   return true
 }
 
@@ -384,8 +456,12 @@ export const lift: Command = (state, dispatch) => {
   let { $from, $to } = state.selection
   let range = $from.blockRange($to),
     target = range && liftTarget(range)
-  if (target == null) return false
-  if (dispatch) dispatch(state.tr.lift(range!, target).scrollIntoView())
+  if (target == null) {
+    return false
+  }
+  if (dispatch) {
+    dispatch(state.tr.lift(range!, target).scrollIntoView())
+  }
   return true
 }
 
@@ -394,15 +470,21 @@ export const lift: Command = (state, dispatch) => {
 /// selection with a newline character.
 export const newlineInCode: Command = (state, dispatch) => {
   let { $head, $anchor } = state.selection
-  if (!$head.parent.type.spec.code || !$head.sameParent($anchor)) return false
-  if (dispatch) dispatch(state.tr.insertText('\n').scrollIntoView())
+  if (!$head.parent.type.spec.code || !$head.sameParent($anchor)) {
+    return false
+  }
+  if (dispatch) {
+    dispatch(state.tr.insertText('\n').scrollIntoView())
+  }
   return true
 }
 
 function defaultBlockAt(match: ContentMatch) {
   for (let i = 0; i < match.edgeCount; i++) {
     let { type } = match.edge(i)
-    if (type.isTextblock && !type.hasRequiredAttrs()) return type
+    if (type.isTextblock && !type.hasRequiredAttrs()) {
+      return type
+    }
   }
   return null
 }
@@ -412,11 +494,15 @@ function defaultBlockAt(match: ContentMatch) {
 /// default block after the code block, and move the cursor there.
 export const exitCode: Command = (state, dispatch) => {
   let { $head, $anchor } = state.selection
-  if (!$head.parent.type.spec.code || !$head.sameParent($anchor)) return false
+  if (!$head.parent.type.spec.code || !$head.sameParent($anchor)) {
+    return false
+  }
   let above = $head.node(-1),
     after = $head.indexAfter(-1),
     type = defaultBlockAt(above.contentMatchAt(after))
-  if (!type || !above.canReplaceWith(after, after, type)) return false
+  if (!type || !above.canReplaceWith(after, after, type)) {
+    return false
+  }
   if (dispatch) {
     let pos = $head.after(),
       tr = state.tr.replaceWith(pos, pos, type.createAndFill()!)
@@ -435,10 +521,13 @@ export const createParagraphNear: Command = (state, dispatch) => {
     sel instanceof AllSelection ||
     $from.parent.inlineContent ||
     $to.parent.inlineContent
-  )
+  ) {
     return false
+  }
   let type = defaultBlockAt($to.parent.contentMatchAt($to.indexAfter()))
-  if (!type || !type.isTextblock) return false
+  if (!type || !type.isTextblock) {
+    return false
+  }
   if (dispatch) {
     let side = (!$from.parentOffset && $to.index() < $to.parent.childCount ? $from : $to)
       .pos
@@ -453,18 +542,26 @@ export const createParagraphNear: Command = (state, dispatch) => {
 /// block.
 export const liftEmptyBlock: Command = (state, dispatch) => {
   let { $cursor } = state.selection as TextSelection
-  if (!$cursor || $cursor.parent.content.size) return false
+  if (!$cursor || $cursor.parent.content.size) {
+    return false
+  }
   if ($cursor.depth > 1 && $cursor.after() != $cursor.end(-1)) {
     let before = $cursor.before()
     if (canSplit(state.doc, before)) {
-      if (dispatch) dispatch(state.tr.split(before).scrollIntoView())
+      if (dispatch) {
+        dispatch(state.tr.split(before).scrollIntoView())
+      }
       return true
     }
   }
   let range = $cursor.blockRange(),
     target = range && liftTarget(range)
-  if (target == null) return false
-  if (dispatch) dispatch(state.tr.lift(range!, target).scrollIntoView())
+  if (target == null) {
+    return false
+  }
+  if (dispatch) {
+    dispatch(state.tr.lift(range!, target).scrollIntoView())
+  }
   return true
 }
 
@@ -476,12 +573,18 @@ export function splitBlockAs(
   return (state, dispatch) => {
     let { $from, $to } = state.selection
     if (state.selection instanceof NodeSelection && state.selection.node.isBlock) {
-      if (!$from.parentOffset || !canSplit(state.doc, $from.pos)) return false
-      if (dispatch) dispatch(state.tr.split($from.pos).scrollIntoView())
+      if (!$from.parentOffset || !canSplit(state.doc, $from.pos)) {
+        return false
+      }
+      if (dispatch) {
+        dispatch(state.tr.split($from.pos).scrollIntoView())
+      }
       return true
     }
 
-    if (!$from.parent.isBlock) return false
+    if (!$from.parent.isBlock) {
+      return false
+    }
 
     if (dispatch) {
       let atEnd = $to.parentOffset == $to.parent.content.size
@@ -489,8 +592,9 @@ export function splitBlockAs(
       if (
         state.selection instanceof TextSelection ||
         state.selection instanceof AllSelection
-      )
+      ) {
         tr.deleteSelection()
+      }
       let deflt =
         $from.depth == 0
           ? null
@@ -508,7 +612,9 @@ export function splitBlockAs(
           deflt ? [{ type: deflt }] : undefined,
         )
       ) {
-        if (deflt) types = [{ type: deflt }]
+        if (deflt) {
+          types = [{ type: deflt }]
+        }
         can = true
       }
       if (can) {
@@ -519,8 +625,9 @@ export function splitBlockAs(
           if (
             deflt &&
             $from.node(-1).canReplaceWith($first.index(), $first.index() + 1, deflt)
-          )
+          ) {
             tr.setNodeMarkup(tr.mapping.map($from.before()), deflt)
+          }
         }
       }
       // Originally this was `dispatch(tr.scrollIntoView())`. `scrollIntoView()` was removed
@@ -545,7 +652,9 @@ export const splitBlockKeepMarks: Command = (state, dispatch) => {
         let marks =
           state.storedMarks ||
           (state.selection.$to.parentOffset && state.selection.$from.marks())
-        if (marks) tr.ensureMarks(marks)
+        if (marks) {
+          tr.ensureMarks(marks)
+        }
         dispatch(tr)
       }),
   )
@@ -557,15 +666,21 @@ export const selectParentNode: Command = (state, dispatch) => {
   let { $from, to } = state.selection,
     pos
   let same = $from.sharedDepth(to)
-  if (same == 0) return false
+  if (same == 0) {
+    return false
+  }
   pos = $from.before(same)
-  if (dispatch) dispatch(state.tr.setSelection(NodeSelection.create(state.doc, pos)))
+  if (dispatch) {
+    dispatch(state.tr.setSelection(NodeSelection.create(state.doc, pos)))
+  }
   return true
 }
 
 /// Select the whole document.
 export const selectAll: Command = (state, dispatch) => {
-  if (dispatch) dispatch(state.tr.setSelection(new AllSelection(state.doc)))
+  if (dispatch) {
+    dispatch(state.tr.setSelection(new AllSelection(state.doc)))
+  }
   return true
 }
 
@@ -577,18 +692,22 @@ function joinMaybeClear(
   let before = $pos.nodeBefore,
     after = $pos.nodeAfter,
     index = $pos.index()
-  if (!before || !after || !before.type.compatibleContent(after.type)) return false
+  if (!before || !after || !before.type.compatibleContent(after.type)) {
+    return false
+  }
   if (!before.content.size && $pos.parent.canReplace(index - 1, index)) {
-    if (dispatch)
+    if (dispatch) {
       dispatch(state.tr.delete($pos.pos - before.nodeSize, $pos.pos).scrollIntoView())
+    }
     return true
   }
   if (
     !$pos.parent.canReplace(index, index + 1) ||
     !(after.isTextblock || canJoin(state.doc, $pos.pos))
-  )
+  ) {
     return false
-  if (dispatch)
+  }
+  if (dispatch) {
     dispatch(
       state.tr
         .clearIncompatible(
@@ -599,6 +718,7 @@ function joinMaybeClear(
         .join($pos.pos)
         .scrollIntoView(),
     )
+  }
   return true
 }
 
@@ -613,7 +733,9 @@ function deleteBarrier(
     conn,
     match
   let isolated = before.type.spec.isolating || after.type.spec.isolating
-  if (!isolated && joinMaybeClear(state, $cut, dispatch)) return true
+  if (!isolated && joinMaybeClear(state, $cut, dispatch)) {
+    return true
+  }
 
   let canDelAfter = !isolated && $cut.parent.canReplace($cut.index(), $cut.index() + 1)
   if (
@@ -626,8 +748,9 @@ function deleteBarrier(
     if (dispatch) {
       let end = $cut.pos + after.nodeSize,
         wrap = Fragment.empty
-      for (let i = conn.length - 1; i >= 0; i--)
+      for (let i = conn.length - 1; i >= 0; i--) {
         wrap = Fragment.from(conn[i].create(null, wrap))
+      }
       wrap = Fragment.from(before.copy(wrap))
       let tr = state.tr.step(
         new ReplaceAroundStep(
@@ -641,7 +764,9 @@ function deleteBarrier(
         ),
       )
       let joinAt = end + 2 * conn.length
-      if (canJoin(tr.doc, joinAt)) tr.join(joinAt)
+      if (canJoin(tr.doc, joinAt)) {
+        tr.join(joinAt)
+      }
       dispatch(tr.scrollIntoView())
     }
     return true
@@ -654,7 +779,9 @@ function deleteBarrier(
   let range = selAfter && selAfter.$from.blockRange(selAfter.$to),
     target = range && liftTarget(range)
   if (target != null && target >= $cut.depth) {
-    if (dispatch) dispatch(state.tr.lift(range!, target).scrollIntoView())
+    if (dispatch) {
+      dispatch(state.tr.lift(range!, target).scrollIntoView())
+    }
     return true
   }
 
@@ -663,16 +790,22 @@ function deleteBarrier(
       wrap = []
     for (;;) {
       wrap.push(at)
-      if (at.isTextblock) break
+      if (at.isTextblock) {
+        break
+      }
       at = at.lastChild!
     }
     let afterText = after,
       afterDepth = 1
-    for (; !afterText.isTextblock; afterText = afterText.firstChild!) afterDepth++
+    for (; !afterText.isTextblock; afterText = afterText.firstChild!) {
+      afterDepth++
+    }
     if (at.canReplace(at.childCount, at.childCount, afterText.content)) {
       if (dispatch) {
         let end = Fragment.empty
-        for (let i = wrap.length - 1; i >= 0; i--) end = Fragment.from(wrap[i].copy(end))
+        for (let i = wrap.length - 1; i >= 0; i--) {
+          end = Fragment.from(wrap[i].copy(end))
+        }
         let tr = state.tr.step(
           new ReplaceAroundStep(
             $cut.pos - wrap.length,
@@ -699,16 +832,21 @@ function selectTextblockSide(side: number): Command {
       $pos = side < 0 ? sel.$from : sel.$to
     let depth = $pos.depth
     while ($pos.node(depth).isInline) {
-      if (!depth) return false
+      if (!depth) {
+        return false
+      }
       depth--
     }
-    if (!$pos.node(depth).isTextblock) return false
-    if (dispatch)
+    if (!$pos.node(depth).isTextblock) {
+      return false
+    }
+    if (dispatch) {
       dispatch(
         state.tr.setSelection(
           TextSelection.create(state.doc, side < 0 ? $pos.start(depth) : $pos.end(depth)),
         ),
       )
+    }
     return true
   }
 }
@@ -728,8 +866,12 @@ export function wrapIn(nodeType: NodeType, attrs: Attrs | null = null): Command 
     let { $from, $to } = state.selection
     let range = $from.blockRange($to),
       wrapping = range && findWrapping(range, nodeType, attrs)
-    if (!wrapping) return false
-    if (dispatch) dispatch(state.tr.wrap(range!, wrapping).scrollIntoView())
+    if (!wrapping) {
+      return false
+    }
+    if (dispatch) {
+      dispatch(state.tr.wrap(range!, wrapping).scrollIntoView())
+    }
     return true
   }
 }
@@ -745,8 +887,12 @@ export function setBlockType(nodeType: NodeType, attrs: Attrs | null = null): Co
         $to: { pos: to },
       } = state.selection.ranges[i]
       state.doc.nodesBetween(from, to, (node, pos) => {
-        if (applicable) return false
-        if (!node.isTextblock || node.hasMarkup(nodeType, attrs)) return
+        if (applicable) {
+          return false
+        }
+        if (!node.isTextblock || node.hasMarkup(nodeType, attrs)) {
+          return
+        }
         if (node.type == nodeType) {
           applicable = true
         } else {
@@ -756,7 +902,9 @@ export function setBlockType(nodeType: NodeType, attrs: Attrs | null = null): Co
         }
       })
     }
-    if (!applicable) return false
+    if (!applicable) {
+      return false
+    }
     if (dispatch) {
       let tr = state.tr
       for (let i = 0; i < state.selection.ranges.length; i++) {
@@ -778,10 +926,14 @@ function markApplies(doc: Node, ranges: readonly SelectionRange[], type: MarkTyp
     let can =
       $from.depth == 0 ? doc.inlineContent && doc.type.allowsMarkType(type) : false
     doc.nodesBetween($from.pos, $to.pos, (node) => {
-      if (can) return false
+      if (can) {
+        return false
+      }
       can = node.inlineContent && node.type.allowsMarkType(type)
     })
-    if (can) return true
+    if (can) {
+      return true
+    }
   }
   return false
 }
@@ -806,12 +958,16 @@ export function toggleMark(
   let removeWhenPresent = (options && options.removeWhenPresent) !== false
   return function (state, dispatch) {
     let { empty, $cursor, ranges } = state.selection as TextSelection
-    if ((empty && !$cursor) || !markApplies(state.doc, ranges, markType)) return false
+    if ((empty && !$cursor) || !markApplies(state.doc, ranges, markType)) {
+      return false
+    }
     if (dispatch) {
       if ($cursor) {
-        if (markType.isInSet(state.storedMarks || $cursor.marks()))
+        if (markType.isInSet(state.storedMarks || $cursor.marks())) {
           dispatch(state.tr.removeStoredMark(markType))
-        else dispatch(state.tr.addStoredMark(markType.create(attrs)))
+        } else {
+          dispatch(state.tr.addStoredMark(markType.create(attrs)))
+        }
       } else {
         let add,
           tr = state.tr
@@ -823,7 +979,9 @@ export function toggleMark(
           add = !ranges.every((r) => {
             let missing = false
             tr.doc.nodesBetween(r.$from.pos, r.$to.pos, (node, pos, parent) => {
-              if (missing) return false
+              if (missing) {
+                return false
+              }
               missing =
                 !markType.isInSet(node.marks) &&
                 !!parent &&
@@ -872,12 +1030,16 @@ function wrapDispatchForJoin(
   isJoinable: (a: Node, b: Node) => boolean,
 ) {
   return (tr: Transaction) => {
-    if (!tr.isGeneric) return dispatch(tr)
+    if (!tr.isGeneric) {
+      return dispatch(tr)
+    }
 
     let ranges: number[] = []
     for (let i = 0; i < tr.mapping.maps.length; i++) {
       let map = tr.mapping.maps[i]
-      for (let j = 0; j < ranges.length; j++) ranges[j] = map.map(ranges[j])
+      for (let j = 0; j < ranges.length; j++) {
+        ranges[j] = map.map(ranges[j])
+      }
       map.forEach((_s, _e, from, to) => ranges.push(from, to))
     }
 
@@ -896,10 +1058,14 @@ function wrapDispatchForJoin(
         ++index
       ) {
         let after = parent.maybeChild(index)
-        if (!after) break
+        if (!after) {
+          break
+        }
         if (index && joinable.indexOf(pos) == -1) {
           let before = parent.child(index - 1)
-          if (before.type == after.type && isJoinable(before, after)) joinable.push(pos)
+          if (before.type == after.type && isJoinable(before, after)) {
+            joinable.push(pos)
+          }
         }
         pos += after.nodeSize
       }
@@ -907,7 +1073,9 @@ function wrapDispatchForJoin(
     // Join the joinable points
     joinable.sort((a, b) => a - b)
     for (let i = joinable.length - 1; i >= 0; i--) {
-      if (canJoin(tr.doc, joinable[i])) tr.join(joinable[i])
+      if (canJoin(tr.doc, joinable[i])) {
+        tr.join(joinable[i])
+      }
     }
     dispatch(tr)
   }
@@ -934,8 +1102,11 @@ export function autoJoin(
 /// calls them one by one until one returns true).
 export function chainCommands(...commands: readonly Command[]): Command {
   return function (state, dispatch, view) {
-    for (let i = 0; i < commands.length; i++)
-      if (commands[i](state, dispatch, view)) return true
+    for (let i = 0; i < commands.length; i++) {
+      if (commands[i](state, dispatch, view)) {
+        return true
+      }
+    }
     return false
   }
 }
@@ -978,8 +1149,9 @@ export const macBaseKeymap: { [key: string]: Command } = {
   'Ctrl-a': selectTextblockStart,
   'Ctrl-e': selectTextblockEnd,
 }
-// oxlint-disable-next-line typescript/no-explicit-any
-for (let key in pcBaseKeymap) (macBaseKeymap as any)[key] = pcBaseKeymap[key]
+for (let key in pcBaseKeymap) {
+  macBaseKeymap[key] = pcBaseKeymap[key]
+}
 
 const mac = /Mac|iP(hone|[oa]d)/.test(navigator?.platform ?? '')
 

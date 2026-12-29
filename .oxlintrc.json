@@ -13,6 +13,7 @@
     "correctness": "error"
   },
   "rules": {
+    "curly": "error",
     "no-debugger": "error",
     "no-extra-boolean-cast": "error",
     "no-param-reassign": "error",

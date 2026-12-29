@@ -60,7 +60,9 @@ const previewNode = (component: IComponent): VNode => {
     renderMode: RenderMode.Build,
   })
   const props = { class: [...mixins, component.id] }
-  if (component.tag === 'img') return h('img', { ...props, src: attrs.src, alt: '' })
+  if (component.tag === 'img') {
+    return h('img', { ...props, src: attrs.src, alt: '' })
+  }
   const children = renderChildren(context, component)
   if (children?.length) {
     return h(

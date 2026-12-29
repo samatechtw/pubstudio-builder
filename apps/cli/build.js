@@ -16,7 +16,9 @@ export const componentKey = (file) =>
 
 export async function buildComponent(input, watch, onBundle) {
   const file = resolve(input)
-  if (!file.endsWith('.vue')) throw Error('Expected a Vue component (.vue)')
+  if (!file.endsWith('.vue')) {
+    throw Error('Expected a Vue component (.vue)')
+  }
   const sidecar = file.slice(0, -4) + '.pubstudio.json'
   const entry = normalizePath(resolve(dirname(file), '.pubstudio-entry.js'))
   const temp = watch
@@ -44,26 +46,35 @@ export async function buildComponent(input, watch, onBundle) {
         name: 'pubstudio-component',
         enforce: 'pre',
         resolveId(id, importer, options) {
-          if (options.kind === 'dynamic-import')
+          if (options.kind === 'dynamic-import') {
             this.error(`Dynamic import ${id} in ${importer} requires code splitting`)
-          if (normalizePath(id) === entry) return '\0' + entry
-          if (isBuiltin(id) || /^(https?:|\/\/)/.test(id))
+          }
+          if (normalizePath(id) === entry) {
+            return '\0' + entry
+          }
+          if (isBuiltin(id) || /^(https?:|\/\/)/.test(id)) {
             this.error('Unsupported external ' + id + ' in ' + importer)
+          }
         },
         load(id) {
-          if (id === '\0' + entry)
+          if (id === '\0' + entry) {
             return (
               'import component from ' +
               JSON.stringify(normalizePath(file)) +
               ';document.currentScript.pubstudioComponent = component'
             )
+          }
         },
         async closeWatcher() {
           unwatchFile(sidecar, refresh)
-          if (temp) await rm(temp, { recursive: true, force: true })
+          if (temp) {
+            await rm(temp, { recursive: true, force: true })
+          }
         },
         buildStart() {
-          if (marker) this.addWatchFile(marker)
+          if (marker) {
+            this.addWatchFile(marker)
+          }
         },
         generateBundle: {
           order: 'post',
@@ -76,16 +87,22 @@ export async function buildComponent(input, watch, onBundle) {
               Object.keys(output).some(
                 (k) => !['component.js', 'component.css'].includes(k),
               )
-            )
+            ) {
               this.error('Expected one JS file and optional CSS')
+            }
             const sizes = { js: Buffer.byteLength(js) }
-            if (css) sizes.css = Buffer.byteLength(css)
+            if (css) {
+              sizes.css = Buffer.byteLength(css)
+            }
             const bundleManifest = { ...metadata, sizes }
             const json = JSON.stringify(bundleManifest)
             const manifestSize = Buffer.byteLength(json)
-            if (manifestSize > 64 * 1024) this.error('Manifest exceeds 64 KiB')
-            if (manifestSize + sizes.js + (sizes.css ?? 0) > 2 * 1024 * 1024)
+            if (manifestSize > 64 * 1024) {
+              this.error('Manifest exceeds 64 KiB')
+            }
+            if (manifestSize + sizes.js + (sizes.css ?? 0) > 2 * 1024 * 1024) {
               this.error('Bundle exceeds 2 MiB')
+            }
             const digest = createHash('sha256')
               .update(json)
               .update(js)
@@ -112,8 +129,9 @@ export async function buildComponent(input, watch, onBundle) {
           if (
             warning.code === 'UNRESOLVED_IMPORT' ||
             warning.code === 'MISSING_GLOBAL_NAME'
-          )
+          ) {
             throw Error(warning.message)
+          }
           warn(warning)
         },
         output: { globals: { vue: 'Vue' } },

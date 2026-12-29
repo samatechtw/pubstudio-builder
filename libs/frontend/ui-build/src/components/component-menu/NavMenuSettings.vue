@@ -133,9 +133,13 @@ const draft = ref<{
 }>()
 const groups = computed(() =>
   entries.value.filter(({ item }) => {
-    if (!navList(item)) return false
+    if (!navList(item)) {
+      return false
+    }
     for (let node: IComponent | undefined = item; node; node = node.parent) {
-      if (node.id === draft.value?.id) return false
+      if (node.id === draft.value?.id) {
+        return false
+      }
     }
     return true
   }),
@@ -145,13 +149,18 @@ const configure = (key: string, event: Event) =>
   actions.value.configure('data-ps-' + key, (event.target as HTMLSelectElement).value)
 
 const toggleHome = (checked: boolean) => {
-  if (checked) actions.value.save(list.value!, home.value.route, '', '')
-  else actions.value.remove(...homeLinks.value)
+  if (checked) {
+    actions.value.save(list.value!, home.value.route, '', '')
+  } else {
+    actions.value.remove(...homeLinks.value)
+  }
   draft.value = undefined
 }
 
 const remove = (item: IComponent) => {
-  if (navList(item)?.children?.length && !window.confirm(t('nav.remove_group'))) return
+  if (navList(item)?.children?.length && !window.confirm(t('nav.remove_group'))) {
+    return
+  }
   actions.value.remove(item)
   draft.value = undefined
 }
@@ -169,7 +178,9 @@ const create = (dropdown: boolean) => {
 }
 
 const changeTarget = () => {
-  if (draft.value && draft.value.target !== 'url') draft.value.label = ''
+  if (draft.value && draft.value.target !== 'url') {
+    draft.value.label = ''
+  }
 }
 
 const edit = (item: IComponent) => {
@@ -184,13 +195,21 @@ const edit = (item: IComponent) => {
 }
 
 const save = () => {
-  if (!draft.value) return
+  if (!draft.value) {
+    return
+  }
   const { id, parent, target, label, url } = draft.value
-  if (target === 'url' && !validNavUrl(url)) return
-  if (!label.trim() && !site.value.pages[target]) return
+  if (target === 'url' && !validNavUrl(url)) {
+    return
+  }
+  if (!label.trim() && !site.value.pages[target]) {
+    return
+  }
   const item = entries.value.find(({ item }) => item.id === id)?.item
   const container = site.value.context.components[parent]
-  if (!container || (id && !item)) return
+  if (!container || (id && !item)) {
+    return
+  }
   actions.value.save(container, target, label, url, item)
   draft.value = undefined
 }

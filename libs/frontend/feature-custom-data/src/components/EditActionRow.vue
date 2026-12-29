@@ -112,12 +112,16 @@ const columnToken = (name: string) => '${' + name + '}'
 
 const insertColumn = (name: string) => {
   const field = activeField ?? body.value
-  if (!field) return
+  if (!field) {
+    return
+  }
   const token = columnToken(name)
   const start = field.selectionStart ?? 0
   const end = field.selectionEnd ?? start
   field.focus()
-  if (field.value.length - (end - start) + token.length > field.maxLength) return
+  if (field.value.length - (end - start) + token.length > field.maxLength) {
+    return
+  }
   field.setRangeText(token, start, end, 'end')
   field.dispatchEvent(new Event('input'))
 }

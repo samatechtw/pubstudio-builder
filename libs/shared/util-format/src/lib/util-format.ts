@@ -65,7 +65,9 @@ export function shorten(text: string, fromStart: number, fromEnd: number): strin
 }
 
 export function formatBytes(bytes: number, decimals = 1) {
-  if (!+bytes) return '0 Bytes'
+  if (!+bytes) {
+    return '0 Bytes'
+  }
 
   const k = 1024
   const dm = decimals < 0 ? 0 : decimals
@@ -124,7 +126,9 @@ export function convertCountry(
 }
 
 export function phoneWithoutCode(number: string, code: string): string {
-  if (!number) return number
+  if (!number) {
+    return number
+  }
   let result = number
   if (result.startsWith('+')) {
     result = result.substring(1)

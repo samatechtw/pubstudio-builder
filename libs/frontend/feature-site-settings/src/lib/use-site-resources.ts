@@ -30,7 +30,9 @@ export const useSiteBackups = (address: string, siteId: string) => {
 
   const request = async <T>(url: string, method: string, data?: { pinned: boolean }) => {
     const response = await api.authRequest<T>({ url, method, data })
-    if (!response.ok) throw response.data
+    if (!response.ok) {
+      throw response.data
+    }
     return response.data
   }
 

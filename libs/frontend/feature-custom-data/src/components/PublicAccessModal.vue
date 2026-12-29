@@ -186,10 +186,14 @@ watch(
   () => draft.value.update?.code_column,
   (code) => {
     const { get, update } = draft.value
-    if (!code || !update) return
+    if (!code || !update) {
+      return
+    }
     update.fields = update.fields.filter((field) => field !== code)
     if (get) {
-      if (get.by === code) get.by = ''
+      if (get.by === code) {
+        get.by = ''
+      }
       get.fields = get.fields.filter((field) => field !== code)
     }
   },
