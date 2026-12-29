@@ -4,7 +4,9 @@ import { resolve, dirname } from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
 
 const profile = process.env.PUBSTUDIO_ENV ?? 'default'
-if (!/^[a-zA-Z0-9_-]+$/.test(profile)) throw Error('Invalid PUBSTUDIO_ENV')
+if (!/^[a-zA-Z0-9_-]+$/.test(profile)) {
+  throw Error('Invalid PUBSTUDIO_ENV')
+}
 const project = resolve('.pubstudio', profile + '.json')
 function credential(api, siteId) {
   const key = createHash('sha256')
@@ -49,8 +51,9 @@ function apiOrigin(origin) {
       url.protocol === 'http:' &&
       ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
     )
-  )
+  ) {
     throw Error('Use HTTPS or a loopback API')
+  }
   return url.origin
 }
 
@@ -61,10 +64,11 @@ export async function link(code, origin) {
     '/api/vue-components/link',
     { code },
   ).catch((error) => {
-    if (error.status === 403)
+    if (error.status === 403) {
       throw Error(
         '403 Invalid or expired code. Generate a new link command in Vue components.',
       )
+    }
     throw error
   })
   await save(credential(api, siteId), token)
@@ -76,18 +80,22 @@ export async function destination() {
   try {
     site = JSON.parse(await readFile(project, 'utf8'))
   } catch (error) {
-    if (error.code === 'ENOENT')
+    if (error.code === 'ENOENT') {
       throw Error('Run pubstudio link for environment ' + profile)
+    }
     throw error
   }
-  if (apiOrigin(site.api) !== site.api || !site.siteId)
+  if (apiOrigin(site.api) !== site.api || !site.siteId) {
     throw Error('Invalid project link in ' + project)
+  }
   let token = process.env.PUBSTUDIO_TOKEN
   if (!token) {
     try {
       token = await readFile(credential(site.api, site.siteId), 'utf8')
     } catch (error) {
-      if (error.code !== 'ENOENT') throw error
+      if (error.code !== 'ENOENT') {
+        throw error
+      }
       throw Error('Missing upload credential. Run pubstudio link or set PUBSTUDIO_TOKEN.')
     }
   }

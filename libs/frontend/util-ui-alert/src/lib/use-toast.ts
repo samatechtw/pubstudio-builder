@@ -46,7 +46,9 @@ export const addToast = (toast: IToastOptions) => {
   let id = toast.id
   if (id) {
     // If a toast with the same ID exists, don't make a new one
-    if (toastById(id)) return
+    if (toastById(id)) {
+      return
+    }
   } else {
     // Generate a unique ID
     id = `__toast_${toastCount.toString()}`

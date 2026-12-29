@@ -96,12 +96,16 @@ const cancel = () => {
 
 const confirm = async () => {
   errorKey.value = verifyColumn(draft.value)
-  if (errorKey.value) return
+  if (errorKey.value) {
+    return
+  }
 
   const info = columnFromDraft(draft.value)
   if (!column.value) {
     await addColumn(table.value.name, info)
-    if (!errorKey.value) emit('created')
+    if (!errorKey.value) {
+      emit('created')
+    }
     return
   }
   const change = columnChange(column.value, info)
@@ -117,7 +121,9 @@ const confirm = async () => {
 const saveChange = async (change: IColumnChange) => {
   pendingChange.value = undefined
   const updated = await modifyColumn(table.value.name, change)
-  if (updated) emit('changed', updated)
+  if (updated) {
+    emit('changed', updated)
+  }
 }
 </script>
 

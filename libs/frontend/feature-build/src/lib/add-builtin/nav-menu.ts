@@ -21,7 +21,9 @@ import { IComponent, ISite } from '@pubstudio/shared/type-site'
 
 export const navOwner = (item?: IComponent): IComponent | undefined => {
   let node = item
-  while (node && navPart(node) !== 'nav') node = node.parent
+  while (node && navPart(node) !== 'nav') {
+    node = node.parent
+  }
   return node
 }
 
@@ -61,7 +63,9 @@ export const navActions = (site: ISite, menu: IComponent) => {
   return {
     configure(name: string, is: string) {
       const data = makeSetInputData(menu, name, { is })
-      if (data) apply([{ type: CommandType.SetComponentInput, data }])
+      if (data) {
+        apply([{ type: CommandType.SetComponentInput, data }])
+      }
     },
     remove(...items: IComponent[]) {
       apply(
@@ -74,8 +78,9 @@ export const navActions = (site: ISite, menu: IComponent) => {
     reorder(item: IComponent, delta: number) {
       const parent = item.parent!
       const index = parent.children!.indexOf(item) + delta
-      if (index >= 0 && index < parent.children!.length)
+      if (index >= 0 && index < parent.children!.length) {
         apply([move(item, parent, index)])
+      }
     },
     save(
       parent: IComponent,
@@ -85,9 +90,13 @@ export const navActions = (site: ISite, menu: IComponent) => {
       item?: IComponent,
     ) {
       const page = site.pages[target]
-      if (target === 'url' && !validNavUrl(url)) return
+      if (target === 'url' && !validNavUrl(url)) {
+        return
+      }
       const name = label.trim() || page?.name
-      if (!name || (!page && target !== 'url' && target !== 'dropdown')) return
+      if (!name || (!page && target !== 'url' && target !== 'dropdown')) {
+        return
+      }
       const next =
         target === 'dropdown'
           ? makeNavDropdown(name)
@@ -96,15 +105,17 @@ export const navActions = (site: ISite, menu: IComponent) => {
       if (!item) {
         const data = makeAddComponentData(next, parent, menu.id)
         if (data?.parentId === parent.id) {
-          if (page && target === site.defaults.homePage && parent === navList(menu))
+          if (page && target === site.defaults.homePage && parent === navList(menu)) {
             data.parentIndex = 0
+          }
           apply([{ type: CommandType.AddComponent, data }], focus)
         }
         return
       }
       const commands: ICommand[] = []
-      if (item.parent !== parent)
+      if (item.parent !== parent) {
         commands.push(move(item, parent, parent.children?.length ?? 0))
+      }
       const title = navTitle(item)
       const content = navLabel(name)
       if (content !== title.content && name !== navText(title)) {
@@ -120,7 +131,9 @@ export const navActions = (site: ISite, menu: IComponent) => {
           const data = input
             ? makeSetInputData(item, key, input)
             : oldInput && { componentId: item.id, oldInput }
-          if (data) commands.push({ type: CommandType.SetComponentInput, data })
+          if (data) {
+            commands.push({ type: CommandType.SetComponentInput, data })
+          }
         }
       }
       apply(commands, focus)

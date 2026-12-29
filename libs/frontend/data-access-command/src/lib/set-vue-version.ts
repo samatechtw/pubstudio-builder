@@ -12,10 +12,14 @@ function setVersion(
   next?: IVueEmbedBundle,
 ) {
   const pins = (site.context.vueComponents ??= {})
-  if (pins[key]?.js !== expected?.js)
+  if (pins[key]?.js !== expected?.js) {
     throw Error('The selected component version changed')
-  if (next) pins[key] = next
-  else delete pins[key]
+  }
+  if (next) {
+    pins[key] = next
+  } else {
+    delete pins[key]
+  }
 }
 export const applyVueVersion = (site: ISite, change: PinChange) =>
   setVersion(site, change.key, change.before, change.after)

@@ -208,7 +208,9 @@ export const useCopyPaste = (): IUseCopyPaste => {
 
   const getClipboardData = async (): Promise<ClipboardData | undefined> => {
     const { selectedComponent } = site.value.editor ?? {}
-    if (!selectedComponent) return undefined
+    if (!selectedComponent) {
+      return undefined
+    }
     if (localCopyData.value) {
       return toClipboardData(JSON.parse(localCopyData.value) as ICopiedComponent)
     }
@@ -238,7 +240,9 @@ export const useCopyPaste = (): IUseCopyPaste => {
 
   const pasteComponent = (component: ISerializedComponent): void => {
     const sel = site.value.editor?.selectedComponent
-    if (!sel) return
+    if (!sel) {
+      return
+    }
 
     // If the copied component is still selected, paste to its parent
     const parent = component.id === sel.id ? sel.parent : sel
@@ -274,7 +278,9 @@ export const useCopyPaste = (): IUseCopyPaste => {
         }
       }
       const parent = site.value.context.components[selectedComponent.id]
-      if (parent) pasteClipboardComponent(pasteData, parent, true)
+      if (parent) {
+        pasteClipboardComponent(pasteData, parent, true)
+      }
     }
   }
 

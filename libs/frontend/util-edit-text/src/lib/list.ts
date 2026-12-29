@@ -18,8 +18,12 @@ export const toggleList =
   (state, dispatch) => {
     const list = selectedList(state)
     const { nodes } = state.schema
-    if (!list) return wrapInList(nodes[type])(state, dispatch)
-    if (list.type === type) return liftListItem(nodes.list_item)(state, dispatch)
+    if (!list) {
+      return wrapInList(nodes[type])(state, dispatch)
+    }
+    if (list.type === type) {
+      return liftListItem(nodes.list_item)(state, dispatch)
+    }
 
     dispatch?.(state.tr.setNodeMarkup(list.pos, nodes[type]))
     return true

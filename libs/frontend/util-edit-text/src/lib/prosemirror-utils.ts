@@ -30,7 +30,9 @@ export const isMarkInSelection = (view: EditorView, mark: MarkType): boolean => 
     return ranges.some((r) => {
       let some = false
       view.state.doc.nodesBetween(r.$from.pos, r.$to.pos, (node) => {
-        if (some) return false
+        if (some) {
+          return false
+        }
         some = !!mark.isInSet(node.marks)
       })
       return some
@@ -110,7 +112,9 @@ export const firstMarkInSelection = (
     let found: Mark | undefined = undefined
     ranges.some((r) => {
       state.doc.nodesBetween(r.$from.pos, r.$to.pos, (node) => {
-        if (found) return false
+        if (found) {
+          return false
+        }
         found = mark.isInSet(node.marks)
       })
       return [!!found, undefined]
@@ -125,10 +129,14 @@ function markApplies(s: EditorState, ranges: readonly SelectionRange[], type: Ma
     let can =
       $from.depth == 0 ? s.doc.inlineContent && s.doc.type.allowsMarkType(type) : false
     s.doc.nodesBetween($from.pos, $to.pos, (node) => {
-      if (can) return false
+      if (can) {
+        return false
+      }
       can = node.inlineContent && node.type.allowsMarkType(type)
     })
-    if (can) return true
+    if (can) {
+      return true
+    }
   }
   return false
 }
@@ -142,7 +150,9 @@ export const setOrRemoveStyleMark = (
   return function (state, dispatch) {
     const attrs = { [prop]: newStyle }
     const { empty, $cursor, ranges } = state.selection as TextSelection
-    if ((empty && !$cursor) || !markApplies(state, ranges, markType)) return false
+    if ((empty && !$cursor) || !markApplies(state, ranges, markType)) {
+      return false
+    }
     if (dispatch) {
       // If style is cleared or set to the parent style, remove mark(s)
       const remove = !newStyle || newStyle === parentStyle
@@ -182,7 +192,9 @@ export const setOrRemoveStyleMark = (
 export const replaceMark = (markType: MarkType, attrs: Attrs | null = null): Command => {
   return function (state, dispatch) {
     const { empty, $cursor, ranges } = state.selection as TextSelection
-    if ((empty && !$cursor) || !markApplies(state, ranges, markType)) return false
+    if ((empty && !$cursor) || !markApplies(state, ranges, markType)) {
+      return false
+    }
     if (dispatch) {
       if ($cursor) {
         dispatch(state.tr.addStoredMark(markType.create(attrs)))

@@ -57,19 +57,23 @@ export const insertBuiltinOp = defineOp<IAddComponentData>()({
   },
   *resolve({ site }, { parentId, parentIndex, sourceId }) {
     const parent = mustResolveComponent(site, parentId)
-    if (!Object.hasOwn(builtinComponents, sourceId))
+    if (!Object.hasOwn(builtinComponents, sourceId)) {
       constraint('Unknown builtin. See read({builtins:true}).')
+    }
     const data = makeAddBuiltinComponentData(
       sourceId,
       parent,
       site.editor?.selectedComponent?.id,
       site.pages[site.defaults.homePage],
     )
-    if (!data || data.parentId !== parentId)
+    if (!data || data.parentId !== parentId) {
       constraint('Choose a container as the parent.')
+    }
     data.parentIndex = parentIndex
     const error = commandValidationError(site, { type: CommandType.AddComponent, data })
-    if (error) constraint(error)
+    if (error) {
+      constraint(error)
+    }
     yield* commandsWithBuiltins(
       site,
       CommandType.AddComponent,
@@ -102,8 +106,9 @@ const inlineStyles = (css: string) =>
         !property ||
         !value ||
         /[{}]/.test(value.replace(/\$\{[\w-]+\}/g, ''))
-      )
+      ) {
         constraint('Unsupported inline style: ' + rule)
+      }
       return { property, value }
     })
 
@@ -146,11 +151,13 @@ const htmlTree = (html: string): IComponentCreateInput => {
   }
   let count = 0
   const visit = (element: HTMLElement, depth: number): IComponentCreateInput => {
-    if (++count > MAX_TREE_NODES || depth > MAX_TREE_DEPTH)
+    if (++count > MAX_TREE_NODES || depth > MAX_TREE_DEPTH) {
       constraint('HTML exceeds the component tree limits.')
+    }
     const tag = TAGS.find((t) => t.toLowerCase() === element.localName)
-    if (!tag || tag === Tag.Vue || tag === Tag.Svg)
+    if (!tag || tag === Tag.Vue || tag === Tag.Svg) {
       constraint('Unsupported HTML tag: ' + element.localName)
+    }
     const node: IComponentCreateInput = { tag }
     for (const { name, value } of Array.from(element.attributes)) {
       if (name === 'style') {
@@ -161,7 +168,9 @@ const htmlTree = (html: string): IComponentCreateInput => {
       }
     }
     if (!element.children.length) {
-      if (element.textContent) node.content = element.innerHTML
+      if (element.textContent) {
+        node.content = element.innerHTML
+      }
     } else {
       node.children = []
       for (const child of Array.from(element.childNodes)) {

@@ -13,13 +13,16 @@ export const exportAssets = async (pages: IStaticPage[], out: string) => {
   const dir = path.join(out, '_ps', 'uploads')
   for (const page of pages) {
     for (const [url] of page.body.matchAll(uploads)) {
-      if (files.has(url)) continue
+      if (files.has(url)) {
+        continue
+      }
       const response = await fetch(url, {
         redirect: 'error',
         signal: AbortSignal.timeout(30000),
       })
-      if (!response.ok)
+      if (!response.ok) {
         throw new Error(`Failed to export ${url} (HTTP ${response.status})`)
+      }
       const name = createHash('sha256').update(url).digest('hex') + path.extname(url)
       await mkdir(dir, { recursive: true })
       await writeFile(path.join(dir, name), new Uint8Array(await response.arrayBuffer()))

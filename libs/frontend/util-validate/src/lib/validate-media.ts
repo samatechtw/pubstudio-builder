@@ -6,7 +6,9 @@ import {
 } from '@pubstudio/shared/type-api-platform-site-asset'
 
 function extContentType(ext: string | undefined): AssetContentType | undefined {
-  if (!ext) return undefined
+  if (!ext) {
+    return undefined
+  }
   return Object.fromEntries(
     Object.entries(CONTENT_TYPE_EXTS).map(([key, value]) => [value, key]),
   )[ext] as AssetContentType | undefined

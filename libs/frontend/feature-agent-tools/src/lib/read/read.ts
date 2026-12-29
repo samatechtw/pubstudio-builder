@@ -120,10 +120,18 @@ const readFind = (site: ISite, input: NonNullable<IReadInput['find']>) => {
   for (const route of routes) {
     const page = mustResolvePage(site, route)
     iterate(page.root, (component) => {
-      if (input.tag && component.tag !== input.tag) return
-      if (name && !component.name?.toLowerCase().includes(name)) return
-      if (text && !component.content?.toLowerCase().includes(text)) return
-      if (input.hasMixin && !component.style.mixins?.includes(input.hasMixin)) return
+      if (input.tag && component.tag !== input.tag) {
+        return
+      }
+      if (name && !component.name?.toLowerCase().includes(name)) {
+        return
+      }
+      if (text && !component.content?.toLowerCase().includes(text)) {
+        return
+      }
+      if (input.hasMixin && !component.style.mixins?.includes(input.hasMixin)) {
+        return
+      }
       matches.push(componentSummary(component, route))
     })
   }

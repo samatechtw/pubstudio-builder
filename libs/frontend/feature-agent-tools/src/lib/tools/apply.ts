@@ -125,7 +125,9 @@ const collectCreated = (site: ISite, command: ICommand, out: IApplyOutput) => {
       // The page root is created inside the command, not by an AddComponent, but the
       // agent needs its id to put anything on the new page
       const rootId = site.pages[route]?.root.id
-      if (rootId) out.createdComponentIds.push(rootId)
+      if (rootId) {
+        out.createdComponentIds.push(rootId)
+      }
       break
     }
   }

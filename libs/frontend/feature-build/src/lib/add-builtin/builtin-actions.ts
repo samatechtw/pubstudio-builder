@@ -9,14 +9,18 @@ import { pushCommandWithBuiltins } from './add-builtin-component'
 export const builtinActions = (site: ISite, component: IComponent) =>
   [component, ...(component.children ?? [])].flatMap((parent) => {
     const part = builtinPart(parent.inputs?.['data-ps-part']?.is)
-    if (!part?.actions || parent.customSourceId || parent.content) return []
+    if (!part?.actions || parent.customSourceId || parent.content) {
+      return []
+    }
     return part.actions.map(({ label, create }) => ({
       label,
       parentId: parent.id,
       run() {
         const child = create()
         const data = makeAddComponentData(child, parent, component.id)
-        if (data?.parentId !== parent.id) return
+        if (data?.parentId !== parent.id) {
+          return
+        }
         const missing = getMissingComponentFields(site, child)
         pushCommandWithBuiltins(site, CommandType.AddComponent, data, missing)
       },

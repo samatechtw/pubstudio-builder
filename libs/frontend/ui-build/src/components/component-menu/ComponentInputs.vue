@@ -102,7 +102,9 @@ const emit = defineEmits<{
 
 const getError = (property: string, value: unknown): boolean => {
   const prop = managedPin.value?.manifest.props[property]
-  if (prop && value === undefined) return !!prop.required
+  if (prop && value === undefined) {
+    return !!prop.required
+  }
   const argType = getArgType(property)
   return !validateComponentArg(argType, value)
 }
@@ -120,7 +122,9 @@ const mergedInputs = computed<Record<string, IComponentInput>>(() => {
   const custom = resolveComponent(site.value.context, customSourceId)
   const merged = { ...custom?.inputs, ...inputs }
   const pin = managedPin.value
-  if (!pin) return merged
+  if (!pin) {
+    return merged
+  }
 
   // Only expose declared props. The version owns defaults and each instance owns overrides.
   const props: Record<string, IComponentInput> = {}
@@ -141,13 +145,16 @@ const inputArray = computed(() => {
   const inputs: Record<string, unknown> = {}
 
   for (const [key, input] of Object.entries(mergedInputs.value)) {
-    if (key === maxLinesInput) continue
+    if (key === maxLinesInput) {
+      continue
+    }
     if (
       String(navPart(component.value)).startsWith('nav') &&
       (key.startsWith('data-ps-') ||
         ['pageName', 'pageId', 'aria-expanded'].includes(key))
-    )
+    ) {
       continue
+    }
     inputs[key] = resolveInput(site.value.context, input.is ?? input.default, false)
   }
   return Object.entries(inputs).sort((entryA, entryB) =>
@@ -157,7 +164,9 @@ const inputArray = computed(() => {
 
 const setInput = (property: string, newValue: unknown) => {
   const newInput = { ...mergedInputs.value[property], is: newValue }
-  if (managedPin.value) delete newInput.default
+  if (managedPin.value) {
+    delete newInput.default
+  }
   emit('setInput', newInput)
 }
 

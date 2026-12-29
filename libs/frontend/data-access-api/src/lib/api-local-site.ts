@@ -35,7 +35,9 @@ export const useLocalSiteApi = (_api: PSApi): IApiLocalSite => {
       data: payload,
       keepalive,
     })
-    if (response.status >= 400) throw response.data
+    if (response.status >= 400) {
+      throw response.data
+    }
     return response.data
   }
 
@@ -94,7 +96,9 @@ export const useLocalSiteApi = (_api: PSApi): IApiLocalSite => {
       method: 'POST',
       data: batch,
     })
-    if (response.status >= 400) throw response.data
+    if (response.status >= 400) {
+      throw response.data
+    }
     return response.data
   }
 
@@ -106,7 +110,9 @@ export const useLocalSiteApi = (_api: PSApi): IApiLocalSite => {
       url: `local_sites/${id}/operations`,
       params: { after_revision: afterRevision },
     })
-    if (response.status >= 400) throw response.data
+    if (response.status >= 400) {
+      throw response.data
+    }
     return response.data
   }
 

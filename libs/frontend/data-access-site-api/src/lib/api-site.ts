@@ -194,7 +194,9 @@ export const useSiteApi = (api: PSApi): IApiSite => {
       method: 'POST',
       data: batch,
     })
-    if (response.status >= 400) throw response.data
+    if (response.status >= 400) {
+      throw response.data
+    }
     return response.data
   }
 
@@ -206,7 +208,9 @@ export const useSiteApi = (api: PSApi): IApiSite => {
       url: `sites/${siteId}/operations`,
       params: { after_revision: afterRevision },
     })
-    if (response.status >= 400) throw response.data
+    if (response.status >= 400) {
+      throw response.data
+    }
     return response.data
   }
 

@@ -19,10 +19,14 @@ export const parseLinksDuringPaste = (schema: Schema) => {
       handlePaste: (view, e, slice) => {
         let hasList = false
         slice.content.descendants((node) => {
-          if (node.type === schema.nodes.list_item) hasList = true
+          if (node.type === schema.nodes.list_item) {
+            hasList = true
+          }
           return !hasList
         })
-        if (hasList) return false
+        if (hasList) {
+          return false
+        }
 
         const pastedContent = e.clipboardData?.getData('text') ?? ''
         if (pastedContent) {

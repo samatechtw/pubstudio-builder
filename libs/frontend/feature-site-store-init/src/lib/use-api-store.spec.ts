@@ -115,7 +115,9 @@ describe('useApiStore collaboration queue', () => {
     MockWebSocket.instances = []
     webStore.store.version.editingEnabled.value = true
     webStore.store.version.activeVersionId.value = undefined
-    for (const field of Object.values(webStore.fields)) field.value = undefined
+    for (const field of Object.values(webStore.fields)) {
+      field.value = undefined
+    }
     api.operations.mockImplementation((_id: string, afterRevision: number) =>
       Promise.resolve({
         current_revision: accepted.length,
@@ -217,7 +219,9 @@ describe('useApiStore collaboration queue', () => {
   it('keeps editor and undo history private to the tab', async () => {
     const { siteStore, site } = await restore()
     site.history.back.push({ type: 'undo' as never, data: {} })
-    if (site.editor) site.editor.active = 'style'
+    if (site.editor) {
+      site.editor.active = 'style'
+    }
 
     await siteStore.save(site, { immediate: true })
 

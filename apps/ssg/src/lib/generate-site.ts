@@ -26,7 +26,9 @@ export const renderPageBody = async (site: ISite, page: IPage): Promise<string> 
   const errors: unknown[] = []
   app.config.errorHandler = (error) => errors.push(error)
   const body = await renderToString(app)
-  if (errors.length) throw new Error(`Render error on ${page.route}: ${errors[0]}`)
+  if (errors.length) {
+    throw new Error(`Render error on ${page.route}: ${errors[0]}`)
+  }
   return body
 }
 
@@ -84,8 +86,9 @@ export const generateSite = async (
   )
   languages.set(defaultLang.toLowerCase(), defaultLang)
   for (const lang of languages.values()) {
-    if (!/^[a-zA-Z0-9_-]{1,35}$/.test(lang))
+    if (!/^[a-zA-Z0-9_-]{1,35}$/.test(lang)) {
       throw new Error('Invalid language code: ' + lang)
+    }
     site.context.activeI18n = lang
     const language = lang === defaultLang ? undefined : lang.toLowerCase()
     const payloadJson = noJs
@@ -117,7 +120,9 @@ export const generateSite = async (
       if (isHome && page.route !== '/') {
         pages.push({ language, route: '/', body: html, contentType: 'text/html' })
       }
-      if (isHome) homeGenerated = true
+      if (isHome) {
+        homeGenerated = true
+      }
     }
   }
   if (!homeGenerated) {

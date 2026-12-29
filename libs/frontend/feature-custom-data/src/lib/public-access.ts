@@ -19,13 +19,19 @@ export const linkedFormFields = (
   const forms = { contact: new Set<string>(), mailing: new Set<string>() }
   for (const component of Object.values(components)) {
     for (const { behaviorId, args } of component.events?.submit?.behaviors ?? []) {
-      if (args?.tableName !== table) continue
+      if (args?.tableName !== table) {
+        continue
+      }
       const contact = behaviorId === contactFormBehaviorId
-      if (!contact && behaviorId !== mailingListBehaviorId) continue
+      if (!contact && behaviorId !== mailingListBehaviorId) {
+        continue
+      }
       const fields = contact ? forms.contact : forms.mailing
       const { apiEmailField, apiMessageField, apiNameField } = args
       for (const field of [apiEmailField, contact && apiMessageField, apiNameField]) {
-        if (typeof field === 'string' && field) fields.add(field)
+        if (typeof field === 'string' && field) {
+          fields.add(field)
+        }
       }
     }
   }

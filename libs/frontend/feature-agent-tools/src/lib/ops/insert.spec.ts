@@ -21,8 +21,9 @@ it('preserves inline styles, attributes and mixed text as editable children', ()
   const html = '<div style="color:${accent}">See <a href="/a">A &amp; B</a></div>'
   for (const command of commandSequence(
     insertHtmlOp.resolve(testOpCtx(site), { html, parentId: root.id }),
-  ))
+  )) {
     applyCommand(site, command)
+  }
   const added = root.children?.at(-1)
   expect(added?.style.custom?.['breakpoint-1']?.default?.color).toBe('${accent}')
   expect(added?.children?.[0].content).toBe('See ')
@@ -54,8 +55,9 @@ it('wires gallery controls to the newly allocated lightbox', () => {
       parentId: root.id,
       sourceId: lightboxGallery.id,
     }),
-  ))
+  )) {
     applyCommand(site, command)
+  }
   const [lightbox, grid] = root.children?.at(-1)?.children ?? []
   const image = lightbox.children![0].children![1].children![1]
   const click = new MouseEvent('click', { cancelable: true })
@@ -117,9 +119,13 @@ it('opens each popup independently and dismisses it without remounting the opene
     expect(title.dispatchEvent(click)).toBe(true)
     await nextTick()
     expect(dialog()).toBe(modal)
-    if (dismiss === 'cancel') modal.dispatchEvent(new Event('cancel'))
-    else if (dismiss === 'button') modal.querySelector('button')!.click()
-    else modal.click()
+    if (dismiss === 'cancel') {
+      modal.dispatchEvent(new Event('cancel'))
+    } else if (dismiss === 'button') {
+      modal.querySelector('button')!.click()
+    } else {
+      modal.click()
+    }
     await nextTick()
     expect(dialog()).toBeNull()
     expect(modal.open).toBe(false)
@@ -134,8 +140,9 @@ const setupCarousel = () => {
   const ctx = testOpCtx(site)
   for (const command of commandSequence(
     insertBuiltinOp.resolve(ctx, { parentId: root.id, sourceId: imageCarousel.id }),
-  ))
+  )) {
     applyCommand(site, command)
+  }
   const carousel = root.children!.at(-1)!
   const track = carousel.children![0]
   const animate = vi.fn()
@@ -151,7 +158,9 @@ const setupCarousel = () => {
     const slides = Array.from(
       element.querySelector<HTMLElement>('[data-ps-part="carousel-track"]')!.children,
     ) as HTMLElement[]
-    for (const slide of slides) slide.animate = animate
+    for (const slide of slides) {
+      slide.animate = animate
+    }
     const [previous, next] = element.querySelectorAll('button')
     const active = () => slides.filter((slide) => !slide.inert)
     return { element, slides, previous, next, active }
@@ -168,8 +177,9 @@ it('cycles through track children including copied images and text', () => {
   ]) {
     for (const command of commandSequence(
       addComponentOp.resolve(ctx, { parentId: track.id, ...input }),
-    ))
+    )) {
       applyCommand(site, command)
+    }
   }
   const { slides, active, previous, next } = mount()
   expect(slides).toHaveLength(5)
@@ -226,8 +236,9 @@ it('hydrates independent copies of a published carousel', async () => {
   site.context.theme.fonts = {}
   for (const command of commandSequence(
     addComponentOp.resolve(ctx, { parentId: page.root.id, sourceId: carousel.id }),
-  ))
+  )) {
     applyCommand(site, command)
+  }
   vi.spyOn(media, 'matches', 'get').mockReturnValue(true)
   const { App } = createStaticSiteApp(shallowRef(site), shallowRef(page))
   const container = document.body.appendChild(document.createElement('div'))

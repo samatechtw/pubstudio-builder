@@ -69,11 +69,12 @@ const pushCommandHelper = (
 // Returns true if a command is in the given commandTypes.
 // Checks if it matches directly, of if it is in a group
 const commandsInGroup = (command: ICommand, commandTypes: CommandType[]): boolean => {
-  if (commandTypes.includes(command.type))
+  if (commandTypes.includes(command.type)) {
     if (command.type === CommandType.Group) {
       const groupCommands = command.data as ICommandGroupData
       return groupCommands.commands.some((cmd) => commandTypes.includes(cmd.type))
     }
+  }
   return false
 }
 

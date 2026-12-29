@@ -11,7 +11,9 @@ import test from 'node:test'
 
 async function waitUntil(check) {
   for (let i = 0; i < 160; i++) {
-    if (check()) return
+    if (check()) {
+      return
+    }
     await delay(50)
   }
   assert.fail('Timed out waiting for ' + check)
@@ -39,9 +41,13 @@ test('watch recovers from compilation errors and uploads the latest pending buil
   })
   const server = createServer(async (req, res) => {
     const chunks = []
-    for await (const chunk of req) chunks.push(chunk)
+    for await (const chunk of req) {
+      chunks.push(chunk)
+    }
     requests.push(Buffer.concat(chunks).toString())
-    if (requests.length === 1) await firstUpload
+    if (requests.length === 1) {
+      await firstUpload
+    }
     res.writeHead(requests.length === 2 ? 503 : 200, {
       'Content-Type': 'application/json',
     })

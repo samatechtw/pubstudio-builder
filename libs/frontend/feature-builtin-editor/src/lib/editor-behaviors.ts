@@ -31,7 +31,9 @@ export const reconcileNavMenu = (site: ISite, menu: IComponent): ICommand[] => {
   // Remove siblings from the end so undo restores their original positions.
   for (const { item } of navEntries(menu).reverse()) {
     const pageId = item.inputs?.pageId?.is
-    if (typeof pageId !== 'string') continue
+    if (typeof pageId !== 'string') {
+      continue
+    }
     const page = pages.get(pageId)
     if (!page) {
       commands.push({
@@ -53,7 +55,9 @@ export const reconcileNavMenu = (site: ISite, menu: IComponent): ICommand[] => {
     }
     for (const [key, is] of Object.entries({ href: page.route, pageName: page.name })) {
       const data = makeSetInputData(item, key, { is })
-      if (data) commands.push({ type: CommandType.SetComponentInput, data })
+      if (data) {
+        commands.push({ type: CommandType.SetComponentInput, data })
+      }
     }
   }
   return commands

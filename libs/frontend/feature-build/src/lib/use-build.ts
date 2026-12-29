@@ -491,7 +491,9 @@ export const useBuild = (): IUseBuild => {
 
   const replacePageRoot = (copiedComponentId: string, pageRoute: string) => {
     const copiedComponent = resolveComponent(site.value.context, copiedComponentId)
-    if (!copiedComponent) return
+    if (!copiedComponent) {
+      return
+    }
 
     const page = site.value.pages[pageRoute]
     if (!page) {

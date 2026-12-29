@@ -191,7 +191,9 @@ const copyCommand = () =>
   run(async (current) => {
     try {
       await navigator.clipboard.writeText(command.value)
-      if (current()) copied.value = true
+      if (current()) {
+        copied.value = true
+      }
     } catch {
       throw Error('Select the command and copy it manually.')
     }
@@ -199,7 +201,9 @@ const copyCommand = () =>
 
 const affected = computed(() => {
   const next = selected.value
-  if (!switching.value || !next) return []
+  if (!switching.value || !next) {
+    return []
+  }
   return Object.values(site.value.context.components)
     .filter((c) => vueComponentKey(c) === next.key)
     .flatMap((c) =>
@@ -235,22 +239,33 @@ const pinCommand = (after: IVueEmbedBundle): ICommand => ({
 async function saveEdit(commands: ICommand[], current: () => boolean) {
   pushCommand(site.value, CommandType.Group, { commands })
   await siteStore.save(site.value, { immediate: true })
-  if (siteStore.saveError) throw Error(siteStore.saveError.message)
-  if (current()) hide()
+  if (siteStore.saveError) {
+    throw Error(siteStore.saveError.message)
+  }
+  if (current()) {
+    hide()
+  }
 }
 async function prepareDraft(current: () => boolean) {
   const before = pinned.value?.versionId
   await draft.ensureDraft()
-  if (!current()) return false
-  if (before !== pinned.value?.versionId)
+  if (!current()) {
+    return false
+  }
+  if (before !== pinned.value?.versionId) {
     throw Error('The draft version changed. Review it before continuing.')
+  }
   return true
 }
 const insert = (parentId?: string, parentIndex?: number) =>
   run(async (current) => {
-    if (!(await prepareDraft(current))) return
+    if (!(await prepareDraft(current))) {
+      return
+    }
     const pin = adding.value
-    if (!pin) return
+    if (!pin) {
+      return
+    }
     const data = addComponentToParent(
       site.value,
       { id: vueComponentId, parentId, parentIndex },
@@ -261,7 +276,9 @@ const insert = (parentId?: string, parentIndex?: number) =>
           site.value.editor?.selectedComponent?.id,
         ),
     )
-    if (!data) throw Error('Choose a page first')
+    if (!data) {
+      throw Error('Choose a page first')
+    }
     data.name = pin.manifest.displayName
     data.sourceId = undefined
     data.inputs = {
@@ -283,10 +300,15 @@ const drag = computed(() =>
 )
 const update = () =>
   run(async (current) => {
-    if (!(await prepareDraft(current))) return
-    if (!selected.value || !switching.value) return
-    if (affected.value.length && !reset.value)
+    if (!(await prepareDraft(current))) {
+      return
+    }
+    if (!selected.value || !switching.value) {
+      return
+    }
+    if (affected.value.length && !reset.value) {
       throw Error('Confirm which overrides to clear')
+    }
     await saveEdit(
       [pinCommand(selected.value), ...affected.value.map((a) => a.command)],
       current,

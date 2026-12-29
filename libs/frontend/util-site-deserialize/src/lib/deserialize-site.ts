@@ -100,14 +100,18 @@ const deserializeTree = (
   const queue: ISerializedComponent[] = [root]
   for (;;) {
     const cur = queue.shift()
-    if (!cur) break
+    if (!cur) {
+      break
+    }
     components[cur.id] = deserializeComponent(cur)
     queue.push(...(cur.children ?? []))
   }
   queue.push(root)
   for (;;) {
     const cur = queue.shift()
-    if (!cur) break
+    if (!cur) {
+      break
+    }
     const c = components[cur.id]
     c.parent = cur.parentId ? components[cur.parentId] : undefined
     c.children = cur.children?.map((child) => components[child.id])
@@ -151,7 +155,9 @@ export const deserializePages = (
     let queue = [...(page.root.children ?? [])]
     for (;;) {
       const cur = queue.shift()
-      if (!cur) break
+      if (!cur) {
+        break
+      }
       const newCmp = deserializeComponent(cur)
       components[cur.id] = newCmp
       queue.push(...(cur.children ?? []))
@@ -160,7 +166,9 @@ export const deserializePages = (
     queue = [page.root]
     for (;;) {
       const cur = queue.shift()
-      if (!cur) break
+      if (!cur) {
+        break
+      }
       const c = components[cur.id]
       c.parent = cur.parentId ? components[cur.parentId] : undefined
       c.children = cur.children?.map((child) => components[child.id])

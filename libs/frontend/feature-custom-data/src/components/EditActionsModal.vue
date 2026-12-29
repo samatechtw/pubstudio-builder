@@ -114,11 +114,17 @@ const validateEvents = (): boolean => {
 }
 
 const save = async () => {
-  if (!validateEvents()) return
+  if (!validateEvents()) {
+    return
+  }
   const { errorKey, updateTableEvents } = useDataTable(siteId)
   for (const { options } of newEvents.value) {
-    if (!options.subject?.trim()) delete options.subject
-    if (!options.body?.trim()) delete options.body
+    if (!options.subject?.trim()) {
+      delete options.subject
+    }
+    if (!options.body?.trim()) {
+      delete options.body
+    }
   }
   saving.value = true
   await updateTableEvents(table.value.name, newEvents.value)

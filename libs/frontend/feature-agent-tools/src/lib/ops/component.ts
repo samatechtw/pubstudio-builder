@@ -439,10 +439,18 @@ export const editComponentOp = defineOp<IEditComponentData>()({
   resolve: (ctx, input) => {
     const component = mustResolveComponent(ctx.site, input.componentId)
     const fields: IEditComponentFields = {}
-    if (input.name !== undefined) fields.name = input.name
-    if (input.tag !== undefined) fields.tag = input.tag
-    if (input.role !== undefined) fields.role = input.role
-    if (input.content !== undefined) fields.content = input.content
+    if (input.name !== undefined) {
+      fields.name = input.name
+    }
+    if (input.tag !== undefined) {
+      fields.tag = input.tag
+    }
+    if (input.role !== undefined) {
+      fields.role = input.role
+    }
+    if (input.content !== undefined) {
+      fields.content = input.content
+    }
     if (!Object.keys(fields).length) {
       constraint('Pass at least one of name, tag, role or content.')
     }

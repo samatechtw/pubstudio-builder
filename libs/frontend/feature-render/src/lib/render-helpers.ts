@@ -45,7 +45,9 @@ export const computeEvents = (site: ISite, component: IComponent): IEventCollect
       ) {
         const key = interval.value.slice(1)
         const ms = Number(getInput(component, key) ?? getInput(customCmp, key))
-        if (!Number.isInteger(ms) || ms <= 0 || ms > 2147483647) continue
+        if (!Number.isInteger(ms) || ms <= 0 || ms > 2147483647) {
+          continue
+        }
         params = { ...params, interval: { ...interval, value: String(ms) } }
       }
       events.custom[name] = [eventHandler, params]
@@ -65,13 +67,17 @@ export const parseI18n = (
   lang: string,
   content: string | undefined,
 ): string | undefined => {
-  if (!content?.includes('${')) return content
+  if (!content?.includes('${')) {
+    return content
+  }
 
   const { i18n } = context
   let inputs: Record<string, unknown> | undefined
   const replaceToken = (token: string, key: string) => {
     const translation = i18n[lang]?.[key] ?? i18n.en?.[key]
-    if (typeof translation === 'string') return translation
+    if (typeof translation === 'string') {
+      return translation
+    }
 
     inputs ??= computeInputs(
       context,
@@ -82,7 +88,9 @@ export const parseI18n = (
     const value = Object.hasOwn(inputs, key) ? inputs[key] : undefined
     return value == null ? token : escapeText(value)
   }
-  if (!content.includes('<')) return content.replace(i18nVarRegex, replaceToken)
+  if (!content.includes('<')) {
+    return content.replace(i18nVarRegex, replaceToken)
+  }
 
   // Copy markup verbatim, including attributes and comments.
   let result = ''
@@ -97,7 +105,9 @@ export const parseI18n = (
         skipText = false
       },
       ontext(text) {
-        if (skipText || !text.includes('${')) return
+        if (skipText || !text.includes('${')) {
+          return
+        }
         result +=
           content.slice(offset, parser.startIndex) +
           text.replace(i18nVarRegex, replaceToken)

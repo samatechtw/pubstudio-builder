@@ -193,7 +193,9 @@ const importTable = async () => {
       })
     } catch (e) {
       if (skipError.value) {
-        if (errorStr) errorStr += ','
+        if (errorStr) {
+          errorStr += ','
+        }
         errorStr += ` ${i + 1}`
       } else {
         error.value = parseApiError(i18n, toApiError(e))

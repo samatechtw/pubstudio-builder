@@ -95,8 +95,9 @@ export const useSiteVersion = (options?: IUseSiteVersionOptions): IUseSiteVersio
       store.version.setActiveVersion(undefined)
       // The new draft starts its own collaboration history.
       const restored = await siteStore.restore()
-      if (!restored || restored.error)
+      if (!restored || restored.error) {
         throw Error(restored?.error ?? 'Draft could not be loaded')
+      }
       setRestoredSite(restored)
     } catch (e) {
       console.log('Failed to create draft', e)
@@ -165,12 +166,18 @@ export const useSiteVersion = (options?: IUseSiteVersionOptions): IUseSiteVersio
 
   const ensureDraft = async () => {
     await listVersions()
-    if (error.value || !versions.value.length) throw Error('Could not verify the draft')
+    if (error.value || !versions.value.length) {
+      throw Error('Could not verify the draft')
+    }
     if (sitePublished.value && !hasDraft.value) {
       await createDraft()
-      if (error.value) throw Error(error.value)
+      if (error.value) {
+        throw Error(error.value)
+      }
     }
-    if (store.version.activeVersionId.value) await setActiveVersion(VersionOption.Draft)
+    if (store.version.activeVersionId.value) {
+      await setActiveVersion(VersionOption.Draft)
+    }
   }
 
   return {

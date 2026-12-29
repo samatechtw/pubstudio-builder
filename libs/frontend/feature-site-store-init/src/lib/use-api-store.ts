@@ -168,7 +168,9 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
 
   const getClientId = (): string => {
     const stored = readSession<string>('client')
-    if (stored && !stored.includes('-')) return stored
+    if (stored && !stored.includes('-')) {
+      return stored
+    }
     const created = makeClientId()
     writeSession('client', created)
     return created
@@ -208,7 +210,9 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
   }
 
   const preserveRecovery = (reason: string, commands?: WireCommand[]) => {
-    if (!pendingSnapshot) return
+    if (!pendingSnapshot) {
+      return
+    }
     removeSession('pending')
     writeSession('recovery', {
       reason,
@@ -221,13 +225,17 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
   const pauseOutbound = (reason: string, commands?: WireCommand[]) => {
     outboundPaused = true
     preserveRecovery(reason, commands)
-    if (pendingSnapshot) savePrivateState(pendingSnapshot)
+    if (pendingSnapshot) {
+      savePrivateState(pendingSnapshot)
+    }
   }
 
   const revisionOf = (stored: IStoredSite | undefined) => stored?.revision ?? 0
 
   const saveState = computed(() => {
-    if (contentDirty.value || requestInFlight.value) return SiteSaveState.Saving
+    if (contentDirty.value || requestInFlight.value) {
+      return SiteSaveState.Saving
+    }
     return SiteSaveState.Saved
   })
 
@@ -288,7 +296,9 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
 
   // The preview page reads unsaved content from here
   const updateLocalCache = (contentUpdatedAt: number | undefined) => {
-    if (!pendingSnapshot) return
+    if (!pendingSnapshot) {
+      return
+    }
     store.site.setSite(pendingSnapshot)
     setLocalContentUpdatedAt(siteId.value, contentUpdatedAt)
   }
@@ -297,7 +307,9 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
     cleanHistory = pendingSnapshot?.history
     contentDirty.value = false
     pendingBatch = undefined
-    if (clearPending) removeSession('pending')
+    if (clearPending) {
+      removeSession('pending')
+    }
   }
 
   const rebasePending = (canonical: IStoredSite, pendingCommands: WireCommand[]) => {
@@ -320,7 +332,9 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
   // Merge durable catch-up or socket operations under this tab's pending edits.
   // Any gap, compaction, or unlogged revision bump requires a snapshot reload.
   const mergeOperations = (response: IOperationsResponse): void => {
-    if (!apiSnapshot) return
+    if (!apiSnapshot) {
+      return
+    }
     const revision = revisionOf(apiSnapshot)
     const operations = response.operations
       .filter((operation) => operation.revision > revision)
@@ -367,7 +381,9 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
     contentDirty.value =
       pendingCommands.length > 0 &&
       diffStoredSites(apiSnapshot, pendingSnapshot).length > 0
-    if (!contentDirty.value) markClean()
+    if (!contentDirty.value) {
+      markClean()
+    }
     updateLocalCache(response.content_updated_at)
     if (operations.some((operation) => operation.client_id !== clientId)) {
       canvasSnapshot ??= previousSnapshot
@@ -375,12 +391,18 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
   }
 
   const syncOperations = (): Promise<void> => {
-    if (syncPromise) return syncPromise
+    if (syncPromise) {
+      return syncPromise
+    }
     syncPromise = (async () => {
-      if (!apiSnapshot || !operationsFn) return
+      if (!apiSnapshot || !operationsFn) {
+        return
+      }
       const revision = revisionOf(apiSnapshot)
       const response = await operationsFn(siteId.value, revision)
-      if (!apiSnapshot || revisionOf(apiSnapshot) !== revision) return
+      if (!apiSnapshot || revisionOf(apiSnapshot) !== revision) {
+        return
+      }
       mergeOperations(response)
     })().finally(() => {
       syncPromise = undefined
@@ -392,7 +414,9 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
     operation: IAcceptedOperation,
     contentUpdatedAt: number,
   ) => {
-    if (!apiSnapshot || operation.revision <= revisionOf(apiSnapshot)) return
+    if (!apiSnapshot || operation.revision <= revisionOf(apiSnapshot)) {
+      return
+    }
     if (operation.revision !== revisionOf(apiSnapshot) + 1) {
       await syncOperations()
       return
@@ -407,8 +431,12 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
   }
 
   const notifyCollaboration = () => {
-    if (!canvasSnapshot && !snapshotRefreshRequired) return
-    for (const listener of collaborationListeners) listener()
+    if (!canvasSnapshot && !snapshotRefreshRequired) {
+      return
+    }
+    for (const listener of collaborationListeners) {
+      listener()
+    }
   }
 
   const handleSocketMessage = async (message: CollaborationServerMessage) => {
@@ -417,7 +445,9 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
         reconnectAttempt = 0
         // The server streams durable catch-up before its revision acknowledgement.
         // A write that failed while disconnected is retried as soon as the socket is back
-        if (retryWrite && !outboundPaused) startSaveTimer(0, retryWrite)
+        if (retryWrite && !outboundPaused) {
+          startSaveTimer(0, retryWrite)
+        }
         break
       case 'operation':
         await mergeSocketOperation(message.operation, message.content_updated_at)
@@ -449,7 +479,9 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
   }
 
   const scheduleReconnect = () => {
-    if (!socketWanted || reconnectTimer || typeof window === 'undefined') return
+    if (!socketWanted || reconnectTimer || typeof window === 'undefined') {
+      return
+    }
     const delay = Math.min(30_000, 500 * 2 ** reconnectAttempt) + Math.random() * 250
     reconnectAttempt += 1
     reconnectTimer = setTimeout(() => {
@@ -517,12 +549,16 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
       socketMessages = socketMessages
         .catch(() => undefined)
         .then(() => {
-          if (collaborationSocket === socket) return handleSocketMessage(message)
+          if (collaborationSocket === socket) {
+            return handleSocketMessage(message)
+          }
         })
         .catch((error) => console.log('Collaboration socket sync failed:', error))
     }
     socket.onclose = () => {
-      if (collaborationSocket !== socket) return
+      if (collaborationSocket !== socket) {
+        return
+      }
       collaborationSocket = undefined
       scheduleReconnect()
     }
@@ -551,7 +587,9 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
     connectCollaboration()
     return () => {
       collaborationListeners.delete(listener)
-      if (!collaborationListeners.size) disconnectCollaboration()
+      if (!collaborationListeners.size) {
+        disconnectCollaboration()
+      }
     }
   }
 
@@ -585,8 +623,12 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
   }
 
   const submitPending = async () => {
-    if (!apiSnapshot || !pendingSnapshot || outboundPaused) return
-    if (snapshotOnly) return replaceSnapshot(revisionOf(apiSnapshot))
+    if (!apiSnapshot || !pendingSnapshot || outboundPaused) {
+      return
+    }
+    if (snapshotOnly) {
+      return replaceSnapshot(revisionOf(apiSnapshot))
+    }
     saveError.value = undefined
     requestInFlight.value = true
     try {
@@ -622,7 +664,9 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
       recordSaveError(error, submitPending)
     } finally {
       requestInFlight.value = false
-      if (!outboundPaused) notifyCollaboration()
+      if (!outboundPaused) {
+        notifyCollaboration()
+      }
     }
   }
 
@@ -630,7 +674,9 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
   // the revision without logging operations, so other tabs reload the snapshot.
   const replaceSnapshot = async (revision: number | 'overwrite') => {
     let baseRevision = revision
-    if (!pendingSnapshot) return
+    if (!pendingSnapshot) {
+      return
+    }
     saveError.value = undefined
     requestInFlight.value = true
     try {
@@ -638,7 +684,9 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
       // Only an explicit overwrite may advance the precondition. Freeze it for retries.
       if (baseRevision === 'overwrite') {
         const latest = await getFn(siteId.value, 'latest')
-        if (!latest) throw new Error('Could not load the latest site revision')
+        if (!latest) {
+          throw new Error('Could not load the latest site revision')
+        }
         baseRevision = latest.revision
       }
       const payload: IUpdateSiteApiRequest = { base_revision: baseRevision }
@@ -662,8 +710,11 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
       } else {
         // Edits made while the PATCH was in flight still need a batch.
         contentDirty.value = diffStoredSites(apiSnapshot, pendingSnapshot).length > 0
-        if (contentDirty.value) startSaveTimer(3000)
-        else markClean()
+        if (contentDirty.value) {
+          startSaveTimer(3000)
+        } else {
+          markClean()
+        }
       }
       updateLocalCache(result.content_updated_at)
       markSaved()
@@ -679,14 +730,18 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
     const run: Promise<void> = (updatePromise ?? Promise.resolve())
       .then(write)
       .finally(() => {
-        if (updatePromise === run) updatePromise = undefined
+        if (updatePromise === run) {
+          updatePromise = undefined
+        }
       })
     updatePromise = run
     return run
   }
 
   const startSaveTimer = (timeout: number, write = submitPending) => {
-    if (saveTimer) clearTimeout(saveTimer)
+    if (saveTimer) {
+      clearTimeout(saveTimer)
+    }
     saveTimer = setTimeout(() => {
       saveTimer = undefined
       void enqueue(write)
@@ -736,7 +791,9 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
     contentDirty.value =
       !!apiSnapshot &&
       documentSections.some((section) => stored[section] !== apiSnapshot?.[section])
-    if (!contentDirty.value) return
+    if (!contentDirty.value) {
+      return
+    }
     if (options?.immediate) {
       await enqueue(submitPending)
     } else {
@@ -746,9 +803,13 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
 
   // Editor state and undo history are private to the tab
   const saveEditor = async (editor: IEditorContext): Promise<void> => {
-    if (!store.version.editingEnabled.value) return
+    if (!store.version.editingEnabled.value) {
+      return
+    }
     const serialized = serializeEditor(editor)
-    if (!serialized || !pendingSnapshot) return
+    if (!serialized || !pendingSnapshot) {
+      return
+    }
     const editorValue = JSON.stringify(serialized)
     pendingSnapshot.editor = editorValue
     store.site.setEditor(editorValue)
@@ -759,11 +820,17 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
 
   const restoreFull = async (): Promise<ISiteRestore | undefined> => {
     const versionId = activeVersionId()
-    if (versionId !== loadedVersionId) disconnectCollaboration()
+    if (versionId !== loadedVersionId) {
+      disconnectCollaboration()
+    }
     const siteData = await getFn(siteId.value, versionId)
-    if (!siteData) return undefined
+    if (!siteData) {
+      return undefined
+    }
     // The editor can save more changes after a reset arrives and before it closes.
-    if (snapshotRefreshRequired && versionId === loadedVersionId) persistPending()
+    if (snapshotRefreshRequired && versionId === loadedVersionId) {
+      persistPending()
+    }
     clearTimeout(saveTimer)
     saveTimer = undefined
     retryWrite = undefined
@@ -799,8 +866,11 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
         pendingBatch = persisted.batch
         cleanHistory = null
         contentDirty.value = diffStoredSites(apiSnapshot, pendingSnapshot).length > 0
-        if (contentDirty.value) startSaveTimer(3000)
-        else markClean()
+        if (contentDirty.value) {
+          startSaveTimer(3000)
+        } else {
+          markClean()
+        }
       } catch (error) {
         console.log('Discarding conflicting unsaved edits after reload:', error)
         preserveRecovery(
@@ -812,7 +882,9 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
       }
     }
     updateLocalCache(data.content_updated_at)
-    if (loadedVersionId === 'latest') connectCollaboration()
+    if (loadedVersionId === 'latest') {
+      connectCollaboration()
+    }
     return restoreSiteHelper(pendingSnapshot)
   }
 
@@ -827,7 +899,9 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
         return await restoreFull()
       }
       // Older versions are read-only; operations are logged against the latest version
-      if (loadedVersionId !== 'latest') return undefined
+      if (loadedVersionId !== 'latest') {
+        return undefined
+      }
       if (canvasSnapshot && pendingSnapshot) {
         canvasSnapshot = undefined
         return restoreSiteHelper(pendingSnapshot)
@@ -835,12 +909,16 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
       try {
         await syncOperations()
       } catch (error) {
-        if (toApiError(error)?.status === 401) throw error
+        if (toApiError(error)?.status === 401) {
+          throw error
+        }
         // A local rebase conflict is surfaced through saveError, not by replacing the site
         console.log('Collaboration sync failed:', error)
         return undefined
       }
-      if (snapshotRefreshRequired) return await restoreFull()
+      if (snapshotRefreshRequired) {
+        return await restoreFull()
+      }
       if (canvasSnapshot && pendingSnapshot) {
         canvasSnapshot = undefined
         return restoreSiteHelper(pendingSnapshot)
@@ -849,7 +927,9 @@ export const useApiStore = (props: IUseApiStoreProps): ISiteStore => {
     } catch (error) {
       console.log('Restore failed:', error)
       const apiError = toApiError(error)
-      if (apiError?.status === 401) throw error
+      if (apiError?.status === 401) {
+        throw error
+      }
       return restoreSiteError(parseApiErrorKey(apiError))
     }
   }
