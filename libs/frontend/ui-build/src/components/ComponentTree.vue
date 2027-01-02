@@ -4,7 +4,13 @@
       {{ levelStyles }}
     </component>
     <div class="component-tree">
-      <ComponentTreeItem v-if="root" :component="root" :level="0" :componentIndex="0" />
+      <ComponentTreeItem
+        v-if="root"
+        :component="root"
+        :level="0"
+        :componentIndex="0"
+        :highlightedSourceId="highlightedSourceId"
+      />
     </div>
   </div>
 </template>
@@ -14,11 +20,13 @@ import { computed } from 'vue'
 import ComponentTreeItem from './ComponentTreeItem.vue'
 import { IComponent } from '@pubstudio/shared/type-site'
 import { useSiteSource } from '@pubstudio/frontend/feature-site-store'
+import { builderContext } from '@pubstudio/frontend/util-builder'
 
-const { activePage } = useSiteSource()
-const { editor } = useSiteSource()
+const { activePage, editor, site } = useSiteSource()
 
 const root = computed(() => activePage.value?.root)
+
+const highlightedSourceId = builderContext.useHighlightedSourceId(site, root)
 
 const show = computed(() => editor.value?.showComponentTree)
 
@@ -170,6 +178,9 @@ const treeStyles = computed(() => {
     &.picking,
     &.picking .component-name {
       cursor: crosshair;
+    }
+    &.matching-instance {
+      background-color: rgba(55, 104, 255, 0.14);
     }
     &.selected {
       border-color: #3768ff;

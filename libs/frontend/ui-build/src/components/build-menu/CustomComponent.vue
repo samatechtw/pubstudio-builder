@@ -84,7 +84,6 @@ const observer = new ResizeObserver(([entry]) => {
   el.style.transform = `scale(${scale})`
 })
 onMounted(() => thumbnail.value && observer.observe(thumbnail.value))
-onUnmounted(() => observer.disconnect())
 
 const usageCount = computed(
   () => customComponentUsage(site.value, customComponent.value.id).instances.length,
@@ -121,8 +120,16 @@ const mouseEnter = () => {
 }
 
 const mouseLeave = () => {
-  builderContext.hoveredComponentIdInComponentTree.value = undefined
+  const hover = builderContext.hoveredComponentIdInComponentTree
+  if (hover.value === customComponent.value.id) {
+    hover.value = undefined
+  }
 }
+
+onUnmounted(() => {
+  observer.disconnect()
+  mouseLeave()
+})
 </script>
 
 <style lang="postcss" scoped>
