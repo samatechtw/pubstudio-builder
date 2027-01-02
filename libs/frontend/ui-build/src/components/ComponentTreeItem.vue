@@ -22,6 +22,8 @@
       :class="{
         [`cmp-title-${level}`]: true,
         selected: currentSelected,
+        'matching-instance':
+          highlightedSourceId && component.customSourceId === highlightedSourceId,
         picking: componentPicker,
       }"
       :draggable="canDrag"
@@ -61,6 +63,7 @@
         :component="child"
         :level="level + 1"
         :componentIndex="index"
+        :highlightedSourceId="highlightedSourceId"
       />
     </div>
   </div>
@@ -93,6 +96,7 @@ const props = defineProps<{
   component: IComponent
   level: number
   componentIndex: number
+  highlightedSourceId?: string
 }>()
 
 const { component, level, componentIndex } = toRefs(props)

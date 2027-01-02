@@ -1,3 +1,5 @@
+import { nextTick, shallowReactive, shallowRef } from 'vue'
+import { builderContext } from '@pubstudio/frontend/util-builder'
 import {
   makeAddInstanceData,
   makeDetachInstanceData,
@@ -74,6 +76,38 @@ describe('custom components', () => {
     expect(instance.customSourceId).toEqual(sourceId)
     expect(instance.children).toBeUndefined()
     expect(root.children?.indexOf(instance)).toEqual(sourceIndex)
+  })
+
+  it('temporarily highlights a hovered definition without changing the saved site', async () => {
+    site.editor = shallowReactive(site.editor!)
+    const otherId = add(site, root.id, { name: 'Other' })
+    convert(otherId)
+    const instance = site.context.components[instanceId]
+    setSelectedComponent(site, instance)
+    const saved = stringifySite(site)
+    const activeRoot = shallowRef(root)
+    const highlighted = builderContext.useHighlightedSourceId(
+      shallowRef(site),
+      activeRoot,
+    )
+    const hover = builderContext.hoveredComponentIdInComponentTree
+    expect(highlighted.value).toBe(sourceId)
+    hover.value = otherId
+    expect(highlighted.value).toBe(otherId)
+    expect(stringifySite(site)).toBe(saved)
+    hover.value = undefined
+    expect(highlighted.value).toBe(sourceId)
+
+    hover.value = otherId
+    activeRoot.value = { ...root, id: 'other-page', children: [] }
+    await nextTick()
+    expect(highlighted.value).toBeUndefined()
+    expect(stringifySite(site)).toBe(saved)
+
+    activeRoot.value = root
+    expect(highlighted.value).toBe(sourceId)
+    setSelectedComponent(site, undefined)
+    expect(highlighted.value).toBeUndefined()
   })
 
   it('undoes and redoes the conversion in place', () => {

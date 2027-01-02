@@ -1,9 +1,14 @@
 import { resetRuntimeContext } from '@pubstudio/frontend/util-runtime'
-import { Ref, ref } from 'vue'
+import { IComponent, ISite } from '@pubstudio/shared/type-site'
+import { computed, ComputedRef, Ref, ref, watch } from 'vue'
 
 export interface IBuilderContext {
   buildContentWindowSize: Ref<ISize>
   hoveredComponentIdInComponentTree: Ref<string | undefined>
+  useHighlightedSourceId: (
+    site: Ref<ISite>,
+    root: Ref<IComponent | undefined>,
+  ) => ComputedRef<string | undefined>
   buildDndState: Ref<IBuildDndState | undefined>
   rightMenuFocused: Ref<boolean>
   shiftPressed: Ref<boolean>
@@ -30,6 +35,27 @@ export type EventHandler = (e: Event) => void
 export const builderContext: IBuilderContext = {
   buildContentWindowSize: ref<ISize>({ width: 0, height: 0 }),
   hoveredComponentIdInComponentTree: ref<string>(),
+  useHighlightedSourceId(site, root) {
+    const hover = builderContext.hoveredComponentIdInComponentTree
+    watch(root, () => {
+      hover.value = undefined
+    })
+    return computed(() => {
+      const hoveredId = hover.value
+      if (hoveredId && site.value.context.customComponentIds.has(hoveredId)) {
+        return hoveredId
+      }
+      const selected = site.value.editor?.selectedComponent
+      if (!selected?.customSourceId) {
+        return undefined
+      }
+      let parent = selected
+      while (parent.parent) {
+        parent = parent.parent
+      }
+      return parent.id === root.value?.id ? selected.customSourceId : undefined
+    })
+  },
   buildDndState: ref<IBuildDndState>(),
   rightMenuFocused: ref(false),
   shiftPressed: ref(false),
